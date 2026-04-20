@@ -3,6 +3,7 @@ kind: Job
 metadata:
   # Must be generated later
   name: kaniko
+  namespace: build-pipeline
 spec:
   template:
     spec:
@@ -15,7 +16,13 @@ spec:
             # Must be supplied from user info (this whole job file can be inside code)
             - "--context=git://github.com/kofta999/test-kaniko"
             # Same here (at least image name)
-            - "--destination=kofta/kaniko"
+            - "--destination=zot.registry.svc.cluster.local:5000/kaniko"
+            # No need for TLS for now
+            - "--insecure"
+            - "--skip-tls-verify"
+            - "--insecure-pull"
+            # Might make `FROM nginx` pull from local reg directly
+            - "--registry-mirror=zot.registry.svc.cluster.local:5000"
 
           # Will be replaced by a private registry
           volumeMounts:
@@ -27,9 +34,9 @@ spec:
       volumes:
         - name: kaniko-secret
           secret:
-            secretName: regcred
+            secretName: registry-creds
             items:
-              - key: .dockerconfigjson
+              - key: config.json
                 path: config.json
         # - name: dockerfile-storage
         #   persistentVolumeClaim:
