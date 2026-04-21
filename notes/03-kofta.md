@@ -1,5 +1,3 @@
-## Kofta Day 2
-
 Nearly done of building pipeline service in Rust
 app name + repo + ref -> running Deployment + Gateway API URL when impl'd
 
@@ -16,3 +14,6 @@ This thing kills internet usage even for an `nginx:alpine` image
 
 
 But for normal images it works
+
+<img width="942" height="1020" alt="image" src="https://github.com/user-attachments/assets/915216b6-444e-4525-8d2f-519df8171d9d" />
+
