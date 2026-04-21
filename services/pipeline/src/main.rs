@@ -10,11 +10,11 @@ pub const BUILD_NAMESPACE: &str = "build-pipeline";
 pub const APPS_NAMESPACE: &str = "apps";
 
 #[tokio::main]
-async fn main() {
-    let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{PORT}"))
-        .await
-        .unwrap();
+async fn main() -> anyhow::Result<()> {
+    let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{PORT}")).await?;
     let app = create_router();
 
-    axum::serve(listener, app).await.unwrap();
+    axum::serve(listener, app).await?;
+
+    Ok(())
 }

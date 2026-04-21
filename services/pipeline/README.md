@@ -117,7 +117,6 @@ Service listens on `0.0.0.0:6969`.
 ## Notes for teammates
 
 - Status is stored in-memory (`DashMap`), so statuses are lost on restart.
-- `POST /deploy` currently uses `unwrap()` internally for Kubernetes client/job creation; failures will crash the request task instead of returning structured API errors.
 - URL generation is temporary until real ingress/gateway integration is implemented.
 - Deployments are server-side applied with field manager `pipeline-service` (idempotent updates).
 

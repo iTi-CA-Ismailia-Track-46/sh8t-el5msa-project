@@ -5,6 +5,7 @@ use crate::{
 use axum::{
     Json, Router,
     extract::{Path, State},
+    response,
     routing::{get, post},
 };
 use dashmap::DashMap;
@@ -52,8 +53,10 @@ struct DeployResponse {
 async fn deploy_handler(
     State(store): State<StatusStore>,
     Json(req): Json<DeployRequest>,
-) -> Json<DeployResponse> {
-    let client = Client::try_default().await.unwrap();
+) -> response::Result<Json<DeployResponse>> {
+    let client = Client::try_default()
+        .await
+        .map_err(|_| "Couldn't initialize Kube client")?;
     let job_name = create_build_job(
         &client,
         REGISTRY_URL,
@@ -62,7 +65,7 @@ async fn deploy_handler(
         &req.git_ref,
     )
     .await
-    .unwrap();
+    .map_err(|_| "Failed to run Kaniko job")?;
 
     store.insert(
         job_name.clone(),
@@ -74,10 +77,10 @@ async fn deploy_handler(
     let job_name_clone = job_name.clone();
     tokio::spawn(async move { watch_and_deploy(client, job_name_clone, req, store).await });
 
-    Json(DeployResponse {
+    response::Result::Ok(Json(DeployResponse {
         job_name,
         status: BuildStatus::Building,
-    })
+    }))
 }
 
 async fn status_handler(
