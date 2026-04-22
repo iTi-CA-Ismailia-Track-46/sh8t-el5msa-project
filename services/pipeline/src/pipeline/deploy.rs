@@ -5,6 +5,7 @@ use serde_json::json;
 pub async fn create_deployment(
     client: &Client,
     app_name: &str,
+    port: u16,
     image: &str,
     namespace: &str,
 ) -> anyhow::Result<String> {
@@ -28,9 +29,10 @@ pub async fn create_deployment(
                     "containers": [{
                         "name": app_name,
                         "image": image,
-                        "ports": [{ "containerPort": 3000 }],
+                        "ports": [{ "containerPort": port }],
                         // pull from local registry, no auth needed
-                        "imagePullPolicy": "Always"
+                        "imagePullPolicy": "Always",
+                        "env": [{"name": "PORT", "value": port}]
                     }]
                 }
             }
@@ -57,7 +59,7 @@ pub async fn create_deployment(
         },
         "spec": {
             "selector": { "app": app_name },
-            "ports": [{ "port": 80, "targetPort": 3000 }]
+            "ports": [{ "port": 80, "targetPort": port }]
         }
     }))?;
 

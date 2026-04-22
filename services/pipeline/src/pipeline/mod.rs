@@ -40,7 +40,7 @@ pub async fn watch_and_deploy(
 
     let image = format!("{REGISTRY_URL}/{}:{}", req.app_name, req.git_ref);
 
-    match create_deployment(&client, &req.app_name, &image, APPS_NAMESPACE).await {
+    match create_deployment(&client, &req.app_name, req.app_port, &image, APPS_NAMESPACE).await {
         Ok(url) => {
             store.insert(
                 job_name.clone(),

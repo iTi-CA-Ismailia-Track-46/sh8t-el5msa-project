@@ -42,6 +42,7 @@ pub struct DeployRequest {
     pub git_url: String,
     pub git_ref: String,
     pub app_name: String,
+    pub app_port: u16,
 }
 
 #[derive(Serialize)]
