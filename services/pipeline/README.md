@@ -36,7 +36,8 @@ Request body:
 {
   "git_url": "https://github.com/example/my-app.git",
   "git_ref": "main",
-  "app_name": "my-app"
+  "app_name": "my-app",
+  "app_port": 3000
 }
 ```
 
@@ -94,8 +95,8 @@ Build job behavior:
 Deploy behavior:
 
 - creates/updates `Deployment` and `Service` named `<app_name>` in `apps`
-- container port: `3000`
-- service port: `80 -> 3000`
+- container port: `<app_port>`
+- service port: `80 -> <app_port>`
 - image pull policy: `Always`
 - returned app URL is currently a placeholder format:
   - `http://<app_name>.<namespace>.iti.local`
