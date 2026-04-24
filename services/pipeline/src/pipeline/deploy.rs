@@ -32,7 +32,7 @@ pub async fn create_deployment(
                         "ports": [{ "containerPort": port }],
                         // pull from local registry, no auth needed
                         "imagePullPolicy": "Always",
-                        "env": [{"name": "PORT", "value": port}]
+                        "env": [{"name": "PORT", "value": port.to_string()}]
                     }]
                 }
             }
