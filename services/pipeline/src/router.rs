@@ -12,6 +12,7 @@ use dashmap::DashMap;
 use kube::Client;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+use tracing::{error, info, warn};
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "lowercase")]
@@ -55,9 +56,19 @@ async fn deploy_handler(
     State(store): State<StatusStore>,
     Json(req): Json<DeployRequest>,
 ) -> response::Result<Json<DeployResponse>> {
-    let client = Client::try_default()
-        .await
-        .map_err(|_| "Couldn't initialize Kube client")?;
+    info!(
+        app_name = %req.app_name,
+        git_ref = %req.git_ref,
+        git_url = %req.git_url,
+        app_port = req.app_port,
+        "received deploy request"
+    );
+
+    let client = Client::try_default().await.map_err(|e| {
+        error!(error = %e, "failed to initialize kube client");
+        "Couldn't initialize Kube client"
+    })?;
+
     let job_name = create_build_job(
         &client,
         REGISTRY_URL,
@@ -66,7 +77,21 @@ async fn deploy_handler(
         &req.git_ref,
     )
     .await
-    .map_err(|_| "Failed to run Kaniko job")?;
+    .map_err(|e| {
+        error!(
+            error = %e,
+            app_name = %req.app_name,
+            git_ref = %req.git_ref,
+            "failed to create kaniko build job"
+        );
+        "Failed to run Kaniko job"
+    })?;
+
+    info!(
+        job_name = %job_name,
+        app_name = %req.app_name,
+        "build job created; setting status=building"
+    );
 
     store.insert(
         job_name.clone(),
@@ -76,7 +101,12 @@ async fn deploy_handler(
     );
 
     let job_name_clone = job_name.clone();
-    tokio::spawn(async move { watch_and_deploy(client, job_name_clone, req, store).await });
+    tokio::spawn(async move {
+        info!(job_name = %job_name_clone, "spawned background build/deploy watcher");
+        watch_and_deploy(client, job_name_clone, req, store).await
+    });
+
+    info!(job_name = %job_name, "responding to deploy request");
 
     response::Result::Ok(Json(DeployResponse {
         job_name,
@@ -88,5 +118,23 @@ async fn status_handler(
     State(store): State<StatusStore>,
     Path(job_name): Path<String>,
 ) -> Json<Option<BuildStatus>> {
-    Json(store.get(&job_name).map(|s| s.status.clone()))
+    let status = store.get(&job_name).map(|s| s.status.clone());
+
+    match &status {
+        Some(BuildStatus::Building) => {
+            info!(job_name = %job_name, status = "building", "status lookup")
+        }
+        Some(BuildStatus::Deploying) => {
+            info!(job_name = %job_name, status = "deploying", "status lookup")
+        }
+        Some(BuildStatus::Running { url }) => {
+            info!(job_name = %job_name, status = "running", url = %url, "status lookup")
+        }
+        Some(BuildStatus::Failed { reason }) => {
+            warn!(job_name = %job_name, status = "failed", reason = %reason, "status lookup")
+        }
+        None => warn!(job_name = %job_name, "status lookup for unknown job"),
+    }
+
+    Json(status)
 }
