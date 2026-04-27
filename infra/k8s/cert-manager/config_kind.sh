@@ -3,7 +3,23 @@
 
 NODE_NAME="local-control-plane"
 REGISTRY_IP="10.96.163.253"
-HOSTNAME="zot.registry.svc.local"
+HOSTNAME="zot.registry.svc.cluster.local"
+
+
+# Create certificates
+kubectl apply -f https://github.com/cert-manager/cert-manager/releases/latest/download/cert-manager.yaml # Install cert-manager
+
+sleep 30 # Wait for cert-manager to be ready
+
+kubectl apply -f ./issuer.yml
+kubectl apply -f ./ca-cert.yml
+kubectl apply -f ./iti-issuer.yaml
+kubectl apply -f ./apps-cert.yml
+
+kubectl create namespace registry
+kubectl apply -f ./zot-cert.yml
+
+sleep 5
 
 echo "--- Extracting Root CA from K8s ---"
 kubectl get secret iti-ca-secret -n cert-manager -o jsonpath='{.data.tls\.crt}' | base64 -d > iti-root.crt
