@@ -25,7 +25,7 @@ pub async fn watch_and_deploy(
     let orchestration_span = info_span!(
         "pipeline.orchestration",
         app_name = %req.app_name,
-        git_ref = %req.git_ref,
+        git_branch = %req.git_branch,
         app_port = req.app_port
     );
     let _enter = orchestration_span.enter();
@@ -47,6 +47,7 @@ pub async fn watch_and_deploy(
         return;
     }
 
+    // NOTE: I guess this gets overridden quickly as create_deployment doesn't wait until resources are actually created
     info!("build succeeded, transitioning status to deploying");
     store.insert(
         job_name.clone(),
@@ -55,7 +56,7 @@ pub async fn watch_and_deploy(
         },
     );
 
-    let image = format!("{REGISTRY_URL}/{}:{}", req.app_name, req.git_ref);
+    let image = format!("{REGISTRY_URL}/{}:{}", req.app_name, req.git_branch);
     info!(%image, namespace = APPS_NAMESPACE, "starting deployment apply");
 
     let http_route_url =

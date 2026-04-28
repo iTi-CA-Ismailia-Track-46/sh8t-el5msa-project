@@ -41,7 +41,8 @@ pub fn create_router() -> Router {
 #[derive(Deserialize)]
 pub struct DeployRequest {
     pub git_url: String,
-    pub git_ref: String,
+    pub git_branch: String,
+    pub commit_sha: Option<String>,
     pub app_name: String,
     pub app_port: u16,
 }
@@ -58,7 +59,7 @@ async fn deploy_handler(
 ) -> response::Result<Json<DeployResponse>> {
     info!(
         app_name = %req.app_name,
-        git_ref = %req.git_ref,
+        git_branch = %req.git_branch,
         git_url = %req.git_url,
         app_port = req.app_port,
         "received deploy request"
@@ -74,14 +75,15 @@ async fn deploy_handler(
         REGISTRY_URL,
         &req.app_name,
         &req.git_url,
-        &req.git_ref,
+        &req.git_branch,
+        &req.commit_sha,
     )
     .await
     .map_err(|e| {
         error!(
             error = %e,
             app_name = %req.app_name,
-            git_ref = %req.git_ref,
+            git_branch = %req.git_branch,
             "failed to create kaniko build job"
         );
         "Failed to run Kaniko job"
