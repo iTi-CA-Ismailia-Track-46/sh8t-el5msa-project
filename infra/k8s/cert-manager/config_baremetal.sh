@@ -17,7 +17,7 @@ echo "$REGISTRY_IP $HOSTNAME" >> /etc/hosts
 # Create certificates
 kubectl apply -f https://github.com/cert-manager/cert-manager/releases/latest/download/cert-manager.yaml # Install cert-manager
 
-sleep 30 # Wait for cert-manager to be ready
+kubectl wait --for=condition=Available deployment/cert-manager -n cert-manager --timeout=60s
 
 kubectl apply -f ./issuer.yml
 kubectl apply -f ./ca-cert.yml
@@ -27,7 +27,7 @@ kubectl apply -f ./apps-cert.yml
 kubectl create namespace registry
 kubectl apply -f ./zot-cert.yml
 
-sleep 5
+kubectl wait --for=condition=Ready certificate/zot-tls -n registry --timeout=60s # I think this works
 
 echo "--- Fetching and Trusting Certificate ---"
 # We assume you have kubectl access from this node or the cert is available
