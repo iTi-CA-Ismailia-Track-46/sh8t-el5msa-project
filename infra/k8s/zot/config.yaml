@@ -48,3 +48,12 @@ httpGet:
 service:
   type: ClusterIP
   clusterIP: 10.96.163.253
+
+persistence:
+  enabled: true
+
+pvc:
+  create: true
+  name: zot-pvc
+  storage: 20Gi
+  storageClassName: local-path
