@@ -25,8 +25,6 @@ pub async fn create_build_job(
     let ref_dest = format!("{registry}/{app_name}:{reference}");
     let git_url = construct_git_url(repo_url, git_branch, commit_sha);
 
-    dbg!(&git_url, reference, &ref_dest);
-
     let job: Job = serde_json::from_value(json!({
     "apiVersion": "batch/v1",
     "kind": "Job",
