@@ -60,7 +60,7 @@ pub async fn watch_and_deploy(
     info!(%image, namespace = APPS_NAMESPACE, "starting deployment apply");
 
     let http_route_url =
-        match create_deployment(&client, &req.app_name, req.app_port, &image, APPS_NAMESPACE).await
+        match create_deployment(&client, &req.app_name, req.app_port, &image, APPS_NAMESPACE, &req.env_vars).await
         {
             Ok(_) => {
                 info!("deployment applied successfully, creating httproute");

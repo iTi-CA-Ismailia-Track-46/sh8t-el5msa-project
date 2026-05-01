@@ -4,13 +4,24 @@ use k8s_openapi::api::{apps::v1::Deployment, core::v1::Service};
 use kube::{Api, Client};
 use serde_json::json;
 
+use crate::router::EnvVar;
+
 pub async fn create_deployment(
     client: &Client,
     app_name: &str,
     port: u16,
     image: &str,
     namespace: &str,
+    env_vars: &[EnvVar],
 ) -> anyhow::Result<()> {
+    let mut env_json: Vec<_> = env_vars
+        .iter()
+        .filter(|EnvVar { name, .. }| name != "PORT")
+        .map(|EnvVar { name, value }| json!({ "name": name, "value": value}))
+        .collect();
+
+    env_json.push(json!({"name": "PORT", "value": port.to_string()}));
+
     let deployment: Deployment = serde_json::from_value(json!({
         "apiVersion": "apps/v1",
         "kind": "Deployment",
@@ -34,7 +45,7 @@ pub async fn create_deployment(
                         "ports": [{ "containerPort": port }],
                         // pull from local registry, no auth needed
                         "imagePullPolicy": "Always",
-                        "env": [{"name": "PORT", "value": port.to_string()}]
+                        "env": env_json
                     }]
                 }
             }

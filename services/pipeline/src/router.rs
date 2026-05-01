@@ -39,12 +39,19 @@ pub fn create_router() -> Router {
 }
 
 #[derive(Deserialize)]
+pub struct EnvVar {
+    pub name: String,
+    pub value: String,
+}
+
+#[derive(Deserialize)]
 pub struct DeployRequest {
     pub git_url: String,
     pub git_branch: String,
     pub commit_sha: Option<String>,
     pub app_name: String,
     pub app_port: u16,
+    pub env_vars: Vec<EnvVar>,
 }
 
 #[derive(Serialize)]
