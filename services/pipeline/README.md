@@ -35,7 +35,9 @@ Request body:
 ```json
 {
   "git_url": "https://github.com/example/my-app.git",
-  "git_ref": "main",
+  "git_branch": "main",
+  // Optional, will use the branch's latest commit if omitted
+  "commit_sha": "<sha>",
   "app_name": "my-app",
   "app_port": 3000
 }
@@ -87,19 +89,19 @@ Build job behavior:
 
 - job name format: `<app_name>-<8-char-uuid>`
 - image tags pushed:
-  - `<registry>/<app_name>:<git_ref>`
+  - `<registry>/<app_name>:<git_branch | commit_sha>`
   - `<registry>/<app_name>:latest`
 - Kaniko context is derived by replacing `https://` with `git://` in `git_url`
 - build jobs use `ttlSecondsAfterFinished: 120`
 
 Deploy behavior:
 
-- creates/updates `Deployment` and `Service` named `<app_name>` in `apps`
+- creates/updates `Deployment`, `Service` and `HTTPRoute` named `<app_name>` in `apps`
 - container port: `<app_port>`
 - service port: `80 -> <app_port>`
 - image pull policy: `Always`
 - returned app URL is currently a placeholder format:
-  - `http://<app_name>.<namespace>.iti.local`
+  - `http://<app_name>.app.iti`
 
 ## Running locally
 

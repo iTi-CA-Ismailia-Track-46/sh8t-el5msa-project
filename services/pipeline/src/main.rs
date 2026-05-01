@@ -9,6 +9,7 @@ mod router;
 const PORT: u16 = 6969;
 pub const REGISTRY_URL: &str = "zot.registry.svc.cluster.local:5000";
 pub const BUILD_NAMESPACE: &str = "build-pipeline";
+pub const MAX_BUILD_SECONDS: u16 = 300;
 // Subject to change (using namespace for each app)
 pub const APPS_NAMESPACE: &str = "apps";
 
