@@ -61,7 +61,7 @@ func (a *AuthService) Login(dto *LoginDTO) error {
 	var err error
 	var security *utils.SecurityLoginData = &a.config.LoginData.Security
 	const maxRetries = 3
-	for i := 0; i < maxRetries; i++ {
+	for range maxRetries {
 		security, err = a.getSecurityData(httpClient)
 		if err == nil {
 			break
