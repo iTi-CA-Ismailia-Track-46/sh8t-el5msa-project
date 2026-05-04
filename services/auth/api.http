@@ -1,0 +1,30 @@
+@baseUrl = http://localhost:8000/api/v1/auth
+@token = ACCESS_TOKEN
+@refreshToken = REFRESH_TOKEN
+
+### POST Login
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+    "userName": "UserName",
+    "password": "Password"
+}
+
+### GET Verify your login
+GET {{baseUrl}}/verify
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+### POST Refresh your access token with cookie
+POST {{baseUrl}}/refresh
+Content-Type: application/json
+Cookie: refresh_token={{refreshToken}}
+
+### POST Refresh your access token with Json
+POST {{baseUrl}}/refresh
+Content-Type: application/json
+
+{
+    "refreshToken": "{{refreshToken}}"
+}

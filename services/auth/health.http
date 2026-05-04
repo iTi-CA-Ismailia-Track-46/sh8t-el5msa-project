@@ -1,0 +1,9 @@
+@baseUrl = http://localhost:8000/api/v1
+@token = ACCESS_TOKEN
+@refreshToken = REFRESH_TOKEN
+
+### Get Health
+GET {{baseUrl}}/healthy
+
+### Get Ready
+GET {{baseUrl}}/ready
