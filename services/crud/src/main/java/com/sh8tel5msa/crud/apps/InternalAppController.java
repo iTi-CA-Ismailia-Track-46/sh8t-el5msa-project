@@ -22,8 +22,7 @@ public class InternalAppController {
         appService.updateDeploymentStatus(
             request.jobName(),
             request.status(),
-            request.imageTag(),
-            request.appUrl()
+            request.imageTag()
         );
     }
 }

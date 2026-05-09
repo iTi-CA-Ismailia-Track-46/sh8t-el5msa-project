@@ -23,7 +23,13 @@ public class SecurityConfig {
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+            .authorizeHttpRequests(auth ->
+                auth
+                    .requestMatchers("/internal/**")
+                    .permitAll()
+                    .anyRequest()
+                    .authenticated()
+            )
             .addFilterBefore(
                 authFilter,
                 UsernamePasswordAuthenticationFilter.class

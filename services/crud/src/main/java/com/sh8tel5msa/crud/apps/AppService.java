@@ -4,6 +4,7 @@ import com.sh8tel5msa.crud.apps.deployments.BuildStatus;
 import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentRepository;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
+import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExists;
 import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserRepository;
@@ -57,6 +58,7 @@ public class AppService {
     }
 
     public Deployment createDeployment(
+        Integer appId,
         String commitSha,
         String jobName,
         String imageTag,
@@ -64,11 +66,14 @@ public class AppService {
         TriggerType triggerType
     ) {
         var deployment = new Deployment();
+        var appRef = appRepository.getReferenceById(appId);
+
         deployment.setCommitSha(commitSha);
         deployment.setJobName(jobName);
         deployment.setImageTag(imageTag);
         deployment.setTriggeredBy(triggerType);
         deployment.setStatus(buildStatus);
+        deployment.setApp(appRef);
 
         return deploymentRepository.save(deployment);
     }
@@ -81,26 +86,33 @@ public class AppService {
     @Transactional
     public void updateDeploymentStatus(
         String jobName,
-        BuildStatus status,
-        String imageTag,
-        String appUrl
+        DeployStatus status,
+        String imageTag
     ) {
         // TODO: Add better errors
         var deployment = deploymentRepository
             .findByJobName(jobName)
             .orElseThrow();
-
-        deployment.setStatus(status);
-        deployment.setImageTag(imageTag);
-
         var app = deployment.getApp();
 
-        if (status == BuildStatus.SUCCESS) {
-            app.setStatus(AppStatus.RUNNING);
-            app.setUrl(appUrl);
-            app.setCurrentImage(imageTag);
-        } else {
-            app.setStatus(AppStatus.FAILED);
+        switch (status) {
+            case DeployStatus.Running(String url) -> {
+                app.setStatus(AppStatus.RUNNING);
+                app.setUrl(url);
+                app.setCurrentImage(imageTag);
+
+                deployment.setStatus(BuildStatus.SUCCESS);
+                deployment.setImageTag(imageTag);
+            }
+            case DeployStatus.Failed(String reason) -> {
+                System.out.println(reason);
+
+                deployment.setStatus(BuildStatus.FAILED);
+                app.setStatus(AppStatus.FAILED);
+            }
+            default -> {
+                System.out.println("UNEXPECTED CASE");
+            }
         }
 
         deploymentRepository.save(deployment);

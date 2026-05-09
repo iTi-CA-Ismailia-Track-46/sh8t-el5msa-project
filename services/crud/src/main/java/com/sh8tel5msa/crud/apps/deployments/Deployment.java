@@ -46,7 +46,7 @@ public class Deployment extends BaseAuditableEntity {
     @Column(nullable = false)
     private TriggerType triggeredBy;
 
-    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "app_id")
     private App app;
 }

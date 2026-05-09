@@ -76,6 +76,7 @@ public class AppController {
 
         // TODO: Get sha
         appService.createDeployment(
+            app.getId(),
             null,
             resp.jobName(),
             null,
