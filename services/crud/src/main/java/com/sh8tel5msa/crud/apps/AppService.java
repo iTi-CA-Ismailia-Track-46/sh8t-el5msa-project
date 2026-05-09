@@ -77,4 +77,32 @@ public class AppService {
         // Assume authenticated + authorized
         return appRepository.findAllByUser_Username(username);
     }
+
+    @Transactional
+    public void updateDeploymentStatus(
+        String jobName,
+        BuildStatus status,
+        String imageTag,
+        String appUrl
+    ) {
+        // TODO: Add better errors
+        var deployment = deploymentRepository
+            .findByJobName(jobName)
+            .orElseThrow();
+
+        deployment.setStatus(status);
+        deployment.setImageTag(imageTag);
+
+        var app = deployment.getApp();
+
+        if (status == BuildStatus.SUCCESS) {
+            app.setStatus(AppStatus.RUNNING);
+            app.setUrl(appUrl);
+            app.setCurrentImage(imageTag);
+        } else {
+            app.setStatus(AppStatus.FAILED);
+        }
+
+        deploymentRepository.save(deployment);
+    }
 }
