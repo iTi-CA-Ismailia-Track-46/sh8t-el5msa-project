@@ -19,9 +19,9 @@ mod watch;
 pub async fn watch_and_deploy(
     client: Client,
     job_name: String,
-    req: DeployRequest,
-    store: StatusStore,
-) {
+    req: &DeployRequest,
+    store: &StatusStore,
+) -> Option<String> {
     let orchestration_span = info_span!(
         "pipeline.orchestration",
         app_name = %req.app_name,
@@ -44,7 +44,7 @@ pub async fn watch_and_deploy(
                 },
             },
         );
-        return;
+        return None;
     }
 
     // NOTE: I guess this gets overridden quickly as create_deployment doesn't wait until resources are actually created
@@ -56,51 +56,61 @@ pub async fn watch_and_deploy(
         },
     );
 
+    // TODO: Use sha instead of branch
     let image = format!("{REGISTRY_URL}/{}:{}", req.app_name, req.git_branch);
     info!(%image, namespace = APPS_NAMESPACE, "starting deployment apply");
 
-    let http_route_url =
-        match create_deployment(&client, &req.app_name, req.app_port, &image, APPS_NAMESPACE, &req.env_vars).await
-        {
-            Ok(_) => {
-                info!("deployment applied successfully, creating httproute");
-                match create_http_route(&client, &req.app_name, APPS_NAMESPACE).await {
-                    Ok(url) => url,
-                    Err(e) => {
-                        error!(error = %e, "httproute creation failed, marking job as failed");
-                        store.insert(
-                            job_name.clone(),
-                            AppState {
-                                status: BuildStatus::Failed {
-                                    reason: e.to_string(),
-                                },
+    let http_route_url = match create_deployment(
+        &client,
+        &req.app_name,
+        req.app_port,
+        &image,
+        APPS_NAMESPACE,
+        &req.env_vars,
+    )
+    .await
+    {
+        Ok(_) => {
+            info!("deployment applied successfully, creating httproute");
+            match create_http_route(&client, &req.app_name, APPS_NAMESPACE).await {
+                Ok(url) => url,
+                Err(e) => {
+                    error!(error = %e, "httproute creation failed, marking job as failed");
+                    store.insert(
+                        job_name.clone(),
+                        AppState {
+                            status: BuildStatus::Failed {
+                                reason: e.to_string(),
                             },
-                        );
-                        return;
-                    }
+                        },
+                    );
+                    return None;
                 }
             }
-            Err(e) => {
-                error!(error = %e, "deployment failed, marking job as failed");
-                store.insert(
-                    job_name.clone(),
-                    AppState {
-                        status: BuildStatus::Failed {
-                            reason: e.to_string(),
-                        },
+        }
+        Err(e) => {
+            error!(error = %e, "deployment failed, marking job as failed");
+            store.insert(
+                job_name.clone(),
+                AppState {
+                    status: BuildStatus::Failed {
+                        reason: e.to_string(),
                     },
-                );
-                return;
-            }
-        };
+                },
+            );
+            return None;
+        }
+    };
 
     info!(%http_route_url, "httproute created successfully, transitioning to running");
     store.insert(
         job_name.clone(),
         AppState {
             status: BuildStatus::Running {
-                url: http_route_url,
+                url: http_route_url.clone(),
             },
         },
     );
+
+    return Some(image);
 }

@@ -4,6 +4,7 @@ use tracing_subscriber::{EnvFilter, fmt};
 
 mod pipeline;
 mod router;
+mod util;
 
 // Also set in Dockerfile
 const PORT: u16 = 6969;
@@ -12,9 +13,14 @@ pub const BUILD_NAMESPACE: &str = "build-pipeline";
 pub const MAX_BUILD_SECONDS: u16 = 300;
 // Subject to change (using namespace for each app)
 pub const APPS_NAMESPACE: &str = "apps";
+pub const UPDATE_DEPLOYMENT_URL: &str = "http://localhost:8080/internal/apps/deployments/status";
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    rustls::crypto::aws_lc_rs::default_provider()
+        .install_default()
+        .expect("failed to install rustls crypto provider");
+
     fmt()
         .with_env_filter(
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
