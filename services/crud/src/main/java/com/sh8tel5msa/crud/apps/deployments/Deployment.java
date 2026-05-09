@@ -7,9 +7,15 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
-import org.springframework.data.annotation.Id;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
+@Table(name = "deployments")
+@Getter
+@Setter
 public class Deployment extends BaseAuditableEntity {
 
     @Id
@@ -22,9 +28,14 @@ public class Deployment extends BaseAuditableEntity {
     @Column(name = "job_name")
     private String jobName;
 
+    @Column(name = "image_tag")
+    private String imageTag;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private BuildStatus status;
+
+    // TODO: Add env var snapshot
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

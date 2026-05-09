@@ -1,0 +1,87 @@
+package com.sh8tel5msa.crud.apps;
+
+import com.sh8tel5msa.crud.apps.deployments.BuildStatus;
+import com.sh8tel5msa.crud.apps.deployments.TriggerType;
+import com.sh8tel5msa.crud.apps.pipeline.DeployRequest;
+import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
+import com.sh8tel5msa.crud.apps.pipeline.PipelineService;
+import jakarta.validation.Valid;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/apps")
+@RequiredArgsConstructor
+public class AppController {
+
+    private final AppService appService;
+    private final PipelineService pipelineService;
+    private final AppMapper appMapper;
+
+    @PostMapping
+    public void createApp(@RequestBody @Valid CreateAppDto req) {
+        // validate
+        // save app
+        // contact webhook api
+        // if ok store sha
+        // if not return error
+        // use sha to deploy by contacting pipeline api
+        // store depl in db
+        // return and let pipeline service cook
+
+        // TODO: Contact webhook api when done
+        // for now don't use sha
+
+        var app = appService.createApp(
+            req.appName(),
+            req.repoUrl(),
+            req.branch(),
+            req.port(),
+            req.appType()
+        );
+
+        var deployRequest = new DeployRequest(
+            app.getRepoUrl(),
+            app.getBranch(),
+            null,
+            app.getAppName(),
+            app.getPort(),
+            req.envVars()
+        );
+
+        var resp = pipelineService.deploy(deployRequest);
+
+        System.out.println(resp);
+        System.out.println(app);
+
+        // TODO: Get sha
+        appService.createDeployment(
+            null,
+            resp.jobName(),
+            null,
+            resp.status() instanceof DeployStatus.Building
+                ? BuildStatus.BUILDING
+                : BuildStatus.FAILED,
+            TriggerType.INITIAL
+        );
+
+        // TODO: Decide deployment method based on AppType later
+    }
+
+    @GetMapping
+    public List<AppDto> getApps() {
+        // check auth, get userid
+        // return appdto, no up check (pod status), do in details route
+
+        return appService
+            .getAppsForUser(null)
+            .stream()
+            .map(appMapper::toDto)
+            .toList();
+    }
+}

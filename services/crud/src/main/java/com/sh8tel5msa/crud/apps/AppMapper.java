@@ -1,0 +1,9 @@
+package com.sh8tel5msa.crud.apps;
+
+import org.mapstruct.Mapper;
+
+@Mapper(componentModel = "spring")
+public interface AppMapper {
+    // Apps
+    AppDto toDto(App entity);
+}
