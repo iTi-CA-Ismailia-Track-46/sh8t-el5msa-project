@@ -5,5 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AppRepository extends JpaRepository<App, Integer> {
     boolean existsByAppName(String appName);
-    List<App> findAllByUserId(Integer userId);
+    List<App> findAllByUser_Username(String username);
 }

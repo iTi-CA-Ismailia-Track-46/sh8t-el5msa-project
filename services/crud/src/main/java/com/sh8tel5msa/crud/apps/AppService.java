@@ -5,9 +5,12 @@ import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentRepository;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExists;
+import com.sh8tel5msa.crud.users.User;
+import com.sh8tel5msa.crud.users.UserRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -15,8 +18,11 @@ public class AppService {
 
     private final AppRepository appRepository;
     private final DeploymentRepository deploymentRepository;
+    private final UserRepository userRepository;
 
+    @Transactional
     public App createApp(
+        String username,
         String appName,
         String repoUrl,
         String branch,
@@ -25,6 +31,14 @@ public class AppService {
     ) {
         // check if already exists
         // save
+
+        User user = userRepository
+            .findByUsername(username)
+            .orElseGet(() -> {
+                var u = new User();
+                u.setUsername(username);
+                return userRepository.save(u);
+            });
 
         if (appRepository.existsByAppName(appName)) {
             throw new ResourceAlreadyExists(App.class);
@@ -37,8 +51,7 @@ public class AppService {
         app.setBranch(branch);
         app.setPort(port);
         app.setAppType(appType);
-
-        // TODO: Set user
+        app.setUser(user);
 
         return appRepository.save(app);
     }
@@ -60,8 +73,8 @@ public class AppService {
         return deploymentRepository.save(deployment);
     }
 
-    public List<App> getAppsForUser(Integer userId) {
+    public List<App> getAppsForUser(String username) {
         // Assume authenticated + authorized
-        return appRepository.findAllByUserId(userId);
+        return appRepository.findAllByUser_Username(username);
     }
 }

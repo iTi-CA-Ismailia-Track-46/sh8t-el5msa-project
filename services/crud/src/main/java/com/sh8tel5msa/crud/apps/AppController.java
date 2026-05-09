@@ -8,6 +8,7 @@ import com.sh8tel5msa.crud.apps.pipeline.PipelineService;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,7 +25,10 @@ public class AppController {
     private final AppMapper appMapper;
 
     @PostMapping
-    public void createApp(@RequestBody @Valid CreateAppDto req) {
+    public void createApp(
+        @RequestBody @Valid CreateAppDto req,
+        Authentication auth
+    ) {
         // validate
         // save app
         // contact webhook api
@@ -37,7 +41,10 @@ public class AppController {
         // TODO: Contact webhook api when done
         // for now don't use sha
 
+        String username = (String) auth.getPrincipal();
+
         var app = appService.createApp(
+            username,
             req.appName(),
             req.repoUrl(),
             req.branch(),
@@ -56,9 +63,6 @@ public class AppController {
 
         var resp = pipelineService.deploy(deployRequest);
 
-        System.out.println(resp);
-        System.out.println(app);
-
         // TODO: Get sha
         appService.createDeployment(
             null,
@@ -74,12 +78,14 @@ public class AppController {
     }
 
     @GetMapping
-    public List<AppDto> getApps() {
+    public List<AppDto> getApps(Authentication auth) {
         // check auth, get userid
         // return appdto, no up check (pod status), do in details route
 
+        String username = (String) auth.getPrincipal();
+
         return appService
-            .getAppsForUser(null)
+            .getAppsForUser(username)
             .stream()
             .map(appMapper::toDto)
             .toList();
