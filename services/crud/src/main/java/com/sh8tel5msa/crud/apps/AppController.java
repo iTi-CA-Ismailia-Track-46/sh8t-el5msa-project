@@ -6,14 +6,19 @@ import com.sh8tel5msa.crud.apps.pipeline.DeployRequest;
 import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
 import com.sh8tel5msa.crud.apps.pipeline.PipelineService;
 import jakarta.validation.Valid;
+import java.net.URI;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/apps")
@@ -25,7 +30,8 @@ public class AppController {
     private final AppMapper appMapper;
 
     @PostMapping
-    public void createApp(
+    @ResponseStatus(code = HttpStatus.CREATED)
+    public ResponseEntity<AppCreatedDto> createApp(
         @RequestBody @Valid CreateAppDto req,
         Authentication auth
     ) {
@@ -63,18 +69,35 @@ public class AppController {
 
         var resp = pipelineService.deploy(deployRequest);
 
+        var initialStatus =
+            resp.status() instanceof DeployStatus.Building
+                ? BuildStatus.BUILDING
+                : BuildStatus.FAILED;
+
         // TODO: Get sha
         appService.createDeployment(
             null,
             resp.jobName(),
             null,
-            resp.status() instanceof DeployStatus.Building
-                ? BuildStatus.BUILDING
-                : BuildStatus.FAILED,
+            initialStatus,
             TriggerType.INITIAL
         );
 
         // TODO: Decide deployment method based on AppType later
+
+        AppDto appDto = appMapper.toDto(app);
+        DeploymentInfo deploymentInfo = new DeploymentInfo(
+            resp.jobName(),
+            initialStatus
+        );
+        AppCreatedDto responseBody = new AppCreatedDto(appDto, deploymentInfo);
+
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+            .path("/{id}")
+            .buildAndExpand(app.getId())
+            .toUri();
+
+        return ResponseEntity.created(location).body(responseBody);
     }
 
     @GetMapping
