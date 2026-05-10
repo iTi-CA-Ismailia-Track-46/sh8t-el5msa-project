@@ -10,6 +10,7 @@ import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserRepository;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -25,17 +26,7 @@ public class AppService {
     private final UserRepository userRepository;
 
     @Transactional
-    public App createApp(
-        String username,
-        String appName,
-        String repoUrl,
-        String branch,
-        Integer port,
-        AppType appType
-    ) {
-        // check if already exists
-        // save
-
+    public App createApp(String username, App app, List<EnvVar> envVars) {
         User user = userRepository
             .findByUsername(username)
             .orElseGet(() -> {
@@ -44,18 +35,12 @@ public class AppService {
                 return userRepository.save(u);
             });
 
-        if (appRepository.existsByAppName(appName)) {
+        if (appRepository.existsByAppName(app.getAppName())) {
             throw new ResourceAlreadyExistsException(App.class);
         }
 
-        var app = new App();
-
-        app.setAppName(appName);
-        app.setRepoUrl(repoUrl);
-        app.setBranch(branch);
-        app.setPort(port);
-        app.setAppType(appType);
         app.setUser(user);
+        envVars.forEach(app::addEnvVar);
 
         return appRepository.save(app);
     }
@@ -92,10 +77,11 @@ public class AppService {
         DeployStatus status,
         String imageTag
     ) {
-        // TODO: Add better errors
         var deployment = deploymentRepository
             .findByJobName(jobName)
-            .orElseThrow();
+            .orElseThrow(() ->
+                new ResourceNotFoundException(Deployment.class, null)
+            );
         var app = deployment.getApp();
 
         switch (status) {

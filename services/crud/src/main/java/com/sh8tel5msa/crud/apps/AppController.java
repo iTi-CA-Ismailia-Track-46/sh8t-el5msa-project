@@ -54,11 +54,8 @@ public class AppController {
 
         var app = appService.createApp(
             username,
-            req.appName(),
-            req.repoUrl(),
-            req.branch(),
-            req.port(),
-            req.appType()
+            appMapper.fromDto(req),
+            req.envVars().stream().map(appMapper::fromDto).toList()
         );
 
         var deployRequest = new DeployRequest(
