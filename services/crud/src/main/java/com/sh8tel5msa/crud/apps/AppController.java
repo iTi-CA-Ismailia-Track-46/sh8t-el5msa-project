@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -113,5 +114,22 @@ public class AppController {
             .stream()
             .map(appMapper::toDto)
             .toList();
+    }
+
+    @GetMapping("/{appId}")
+    public AppDetailsDto getAppDetails(
+        @PathVariable Integer appId,
+        Authentication auth
+    ) {
+        String username = (String) auth.getPrincipal();
+
+        // Will throw if the app isn't owned by user
+        var app = appService.getApp(appId, username);
+        var deployment = appService.getLatestDeployment(appId);
+
+        return new AppDetailsDto(
+            appMapper.toDto(app),
+            appMapper.toDto(deployment)
+        );
     }
 }

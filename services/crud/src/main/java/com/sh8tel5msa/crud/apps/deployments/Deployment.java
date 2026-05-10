@@ -2,7 +2,6 @@ package com.sh8tel5msa.crud.apps.deployments;
 
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.common.BaseAuditableEntity;
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

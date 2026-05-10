@@ -5,7 +5,8 @@ import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentRepository;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
-import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExists;
+import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
+import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserRepository;
 import java.util.List;
@@ -42,7 +43,7 @@ public class AppService {
             });
 
         if (appRepository.existsByAppName(appName)) {
-            throw new ResourceAlreadyExists(App.class);
+            throw new ResourceAlreadyExistsException(App.class);
         }
 
         var app = new App();
@@ -116,5 +117,20 @@ public class AppService {
         }
 
         deploymentRepository.save(deployment);
+    }
+
+    public App getApp(Integer appId, String username) {
+        return appRepository
+            .findByIdAndUser_Username(appId, username)
+            .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
+    }
+
+    /** NOTE: Does not check if the user owns the deployment */
+    public Deployment getLatestDeployment(Integer appId) {
+        return deploymentRepository
+            .findFirstByAppIdOrderByCreatedAtDesc(appId)
+            .orElseThrow(() ->
+                new ResourceNotFoundException(Deployment.class, appId)
+            );
     }
 }

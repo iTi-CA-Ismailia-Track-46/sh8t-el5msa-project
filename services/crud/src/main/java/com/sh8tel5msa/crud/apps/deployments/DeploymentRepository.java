@@ -7,4 +7,5 @@ public interface DeploymentRepository
     extends JpaRepository<Deployment, Integer>
 {
     Optional<Deployment> findByJobName(String jobName);
+    Optional<Deployment> findFirstByAppIdOrderByCreatedAtDesc(Integer appId);
 }
