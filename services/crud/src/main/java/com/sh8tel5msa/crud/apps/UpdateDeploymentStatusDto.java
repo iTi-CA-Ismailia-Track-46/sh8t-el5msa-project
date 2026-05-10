@@ -6,5 +6,6 @@ import jakarta.validation.constraints.NotNull;
 public record UpdateDeploymentStatusDto(
     @NotNull String jobName,
     @NotNull DeployStatus status,
-    @NotNull String imageTag
+    // Optional
+    String imageTag
 ) {}

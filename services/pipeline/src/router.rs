@@ -113,24 +113,21 @@ async fn deploy_handler(
     let job_name_clone = job_name.clone();
     tokio::spawn(async move {
         info!(job_name = %job_name_clone, "spawned background build/deploy watcher");
-        if let Some(image_tag) =
-            watch_and_deploy(client, job_name_clone.clone(), &req, &store).await
-        {
-            let current_status = store
-                .get(&job_name_clone)
-                .map(|s| s.status.clone())
-                .expect("job must be there");
+        let image_tag = watch_and_deploy(client, job_name_clone.clone(), &req, &store).await;
+        let current_status = store
+            .get(&job_name_clone)
+            .map(|s| s.status.clone())
+            .expect("job must be there");
 
-            let req = UpdateDeploymentStatusRequest {
-                job_name: job_name_clone.clone(),
-                status: current_status,
-                image_tag,
-            };
+        let req = UpdateDeploymentStatusRequest {
+            job_name: job_name_clone.clone(),
+            status: current_status,
+            image_tag,
+        };
 
-            info!(job_name = %job_name_clone, "triggering background status update to crud-api");
-            if let Err(e) = util::send_update_deployment_req(req).await {
-                error!(job_name = %job_name_clone, error = %e, "background status update failed");
-            }
+        info!(job_name = %job_name_clone, "triggering background status update to crud-api");
+        if let Err(e) = util::send_update_deployment_req(req).await {
+            error!(job_name = %job_name_clone, error = %e, "background status update failed");
         }
     });
 

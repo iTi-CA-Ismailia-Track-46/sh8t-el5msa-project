@@ -48,7 +48,7 @@ public class DataSeeder implements CommandLineRunner {
         // 2. Create App
         var app = new App();
         app.setUser(user);
-        app.setAppName("My Mock App");
+        app.setAppName("my-mock-app");
         app.setRepoUrl("https://github.com/example/mock-repo");
         app.setBranch("main");
         app.setAppType(AppType.SERVER);

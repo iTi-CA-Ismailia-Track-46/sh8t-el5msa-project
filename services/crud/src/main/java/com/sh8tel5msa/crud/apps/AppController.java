@@ -1,6 +1,7 @@
 package com.sh8tel5msa.crud.apps;
 
 import com.sh8tel5msa.crud.apps.deployments.BuildStatus;
+import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.pipeline.DeployRequest;
 import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
@@ -48,43 +49,19 @@ public class AppController {
         // TODO: Contact webhook api when done
         // for now don't use sha
 
+        // TODO: Decide deployment method based on AppType later
+
         var app = appService.createApp(
             appMapper.fromDto(req),
             req.envVars().stream().map(appMapper::fromDto).toList()
         );
 
-        var deployRequest = new DeployRequest(
-            app.getRepoUrl(),
-            app.getBranch(),
-            null,
-            app.getAppName(),
-            app.getPort(),
-            req.envVars()
-        );
-
-        var resp = pipelineService.deploy(deployRequest);
-
-        var initialStatus =
-            resp.status() instanceof DeployStatus.Building
-                ? BuildStatus.BUILDING
-                : BuildStatus.FAILED;
-
-        // TODO: Get sha
-        appService.createDeployment(
-            app.getId(),
-            null,
-            resp.jobName(),
-            null,
-            initialStatus,
-            TriggerType.INITIAL
-        );
-
-        // TODO: Decide deployment method based on AppType later
+        var deployment = deployOrRedeploy(app, TriggerType.INITIAL);
 
         AppDto appDto = appMapper.toDto(app);
         DeploymentInfo deploymentInfo = new DeploymentInfo(
-            resp.jobName(),
-            initialStatus
+            deployment.getJobName(),
+            deployment.getStatus()
         );
         AppCreatedDto responseBody = new AppCreatedDto(appDto, deploymentInfo);
 
@@ -158,5 +135,52 @@ public class AppController {
     @GetMapping("/{appId}/deployments/latest")
     public DeploymentDto getLatestDeployment(@PathVariable Integer appId) {
         return appMapper.toDto(appService.getLatestDeployment(appId));
+    }
+
+    @PostMapping("{appId}/redeploy")
+    @ResponseStatus(code = HttpStatus.CREATED)
+    public ResponseEntity<DeploymentDto> redeployApp(
+        @PathVariable Integer appId
+    ) {
+        var app = appService.getApp(appId);
+        var deployment = deployOrRedeploy(app, TriggerType.MANUAL);
+
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+            .path("/{id}/deployments/latest")
+            .buildAndExpand(app.getId())
+            .toUri();
+
+        return ResponseEntity.created(location).body(
+            appMapper.toDto(deployment)
+        );
+    }
+
+    // TODO: Refactor
+    private Deployment deployOrRedeploy(App app, TriggerType triggerType) {
+        var deployRequest = new DeployRequest(
+            app.getRepoUrl(),
+            app.getBranch(),
+            null,
+            app.getAppName(),
+            app.getPort(),
+            app.getEnvVars().stream().map(appMapper::toDto).toList()
+        );
+
+        var resp = pipelineService.deploy(deployRequest);
+
+        var initialStatus =
+            resp.status() instanceof DeployStatus.Building
+                ? BuildStatus.BUILDING
+                : BuildStatus.FAILED;
+
+        // TODO: Get sha
+        return appService.createDeployment(
+            app.getId(),
+            null,
+            resp.jobName(),
+            null,
+            initialStatus,
+            triggerType
+        );
     }
 }

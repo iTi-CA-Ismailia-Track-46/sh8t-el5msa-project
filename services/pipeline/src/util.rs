@@ -9,7 +9,7 @@ use crate::{UPDATE_DEPLOYMENT_URL, router::BuildStatus};
 pub struct UpdateDeploymentStatusRequest {
     pub job_name: String,
     pub status: BuildStatus,
-    pub image_tag: String,
+    pub image_tag: Option<String>,
 }
 
 pub async fn send_update_deployment_req(req: UpdateDeploymentStatusRequest) -> anyhow::Result<()> {
