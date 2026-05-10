@@ -1,5 +1,7 @@
 use crate::{
     REGISTRY_URL,
+    clients::CrudApiClient,
+    config::Config,
     pipeline::{create_build_job, watch_and_deploy},
     util::{self, UpdateDeploymentStatusRequest},
 };
@@ -30,13 +32,38 @@ pub struct AppState {
 
 pub type StatusStore = Arc<DashMap<String, AppState>>;
 
-pub fn create_router() -> Router {
-    let state: StatusStore = Arc::new(DashMap::new());
+#[derive(Clone)]
+pub struct Context {
+    pub config: Config,
+    pub kube_client: kube::Client,
+    pub crud_api_client: CrudApiClient,
+    // TODO: remove
+    pub status_store: StatusStore,
+}
 
-    Router::new()
+impl Context {
+    pub async fn try_initialize() -> anyhow::Result<Context> {
+        let config = Config::load()?;
+
+        Ok(Context {
+            kube_client: kube::Client::try_default().await?,
+            crud_api_client: CrudApiClient::new(
+                reqwest::Client::new(),
+                &config.update_deployment_url,
+            ),
+            status_store: Arc::new(DashMap::new()),
+            config,
+        })
+    }
+}
+
+pub async fn create_router() -> anyhow::Result<Router> {
+    let context = Context::try_initialize().await?;
+
+    Ok(Router::new()
         .route("/deploy", post(deploy_handler))
         .route("/status/{job_name}", get(status_handler))
-        .with_state(state)
+        .with_state(context))
 }
 
 #[derive(Deserialize)]
@@ -62,7 +89,10 @@ struct DeployResponse {
 }
 
 async fn deploy_handler(
-    State(store): State<StatusStore>,
+    State(Context {
+        status_store: store,
+        ..
+    }): State<Context>,
     Json(req): Json<DeployRequest>,
 ) -> response::Result<Json<DeployResponse>> {
     info!(
@@ -140,7 +170,10 @@ async fn deploy_handler(
 }
 
 async fn status_handler(
-    State(store): State<StatusStore>,
+    State(Context {
+        status_store: store,
+        ..
+    }): State<Context>,
     Path(job_name): Path<String>,
 ) -> Json<Option<BuildStatus>> {
     let status = store.get(&job_name).map(|s| s.status.clone());

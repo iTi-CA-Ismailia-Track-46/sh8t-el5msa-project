@@ -2,11 +2,12 @@ use crate::router::create_router;
 use tracing::info;
 use tracing_subscriber::{EnvFilter, fmt};
 
+mod config;
 mod pipeline;
 mod router;
 mod util;
+mod clients;
 
-// Also set in Dockerfile
 const PORT: u16 = 6969;
 pub const REGISTRY_URL: &str = "zot.registry.svc.cluster.local:5000";
 pub const BUILD_NAMESPACE: &str = "build-pipeline";
@@ -33,7 +34,7 @@ async fn main() -> anyhow::Result<()> {
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{PORT}")).await?;
     info!(addr = %listener.local_addr()?, "tcp listener bound");
 
-    let app = create_router();
+    let app = create_router().await?;
     info!("router initialized; serving requests");
 
     axum::serve(listener, app).await?;
