@@ -12,8 +12,6 @@ import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -38,7 +36,9 @@ public class DataSeeder implements CommandLineRunner {
             return;
         }
 
-        log.info("No mock data found. Seeding database with development entities...");
+        log.info(
+            "No mock data found. Seeding database with development entities..."
+        );
 
         // 1. Create User
         var user = new User();
@@ -55,7 +55,9 @@ public class DataSeeder implements CommandLineRunner {
         app.setPort(3000);
         app.setStatus(AppStatus.RUNNING);
         app.setUrl("http://my-mock-app.app.iti");
-        app.setCurrentImage("zot.registry.svc.cluster.local:5000/my-mock-app:latest");
+        app.setCurrentImage(
+            "zot.registry.svc.cluster.local:5000/my-mock-app:latest"
+        );
         appRepository.save(app);
 
         // 3. Create Deployment
@@ -65,7 +67,9 @@ public class DataSeeder implements CommandLineRunner {
         deployment.setStatus(BuildStatus.SUCCESS);
         deployment.setTriggeredBy(TriggerType.INITIAL);
         deployment.setCommitSha("a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2");
-        deployment.setImageTag("zot.registry.svc.cluster.local:5000/my-mock-app:latest");
+        deployment.setImageTag(
+            "zot.registry.svc.cluster.local:5000/my-mock-app:latest"
+        );
         deploymentRepository.save(deployment);
 
         log.info("Successfully seeded database for user '{}'", mockUsername);

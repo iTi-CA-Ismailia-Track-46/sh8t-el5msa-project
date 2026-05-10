@@ -3,7 +3,6 @@ package com.sh8tel5msa.crud.apps;
 import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 @Mapper(componentModel = "spring")
 public interface AppMapper {

@@ -6,11 +6,11 @@ import com.sh8tel5msa.crud.apps.deployments.DeploymentRepository;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
+import com.sh8tel5msa.crud.common.auth.UserContext;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserRepository;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -24,9 +24,11 @@ public class AppService {
     private final AppRepository appRepository;
     private final DeploymentRepository deploymentRepository;
     private final UserRepository userRepository;
+    private final UserContext userContext;
 
     @Transactional
-    public App createApp(String username, App app, List<EnvVar> envVars) {
+    public App createApp(App app, List<EnvVar> envVars) {
+        String username = userContext.getUsername();
         User user = userRepository
             .findByUsername(username)
             .orElseGet(() -> {
@@ -45,6 +47,7 @@ public class AppService {
         return appRepository.save(app);
     }
 
+    /** NOTE: Does not check if the user owns the deployment */
     public Deployment createDeployment(
         Integer appId,
         String commitSha,
@@ -66,9 +69,9 @@ public class AppService {
         return deploymentRepository.save(deployment);
     }
 
-    public List<App> getAppsForUser(String username) {
+    public List<App> getAppsForUser() {
         // Assume authenticated + authorized
-        return appRepository.findAllByUser_Username(username);
+        return appRepository.findAllByUser_Username(userContext.getUsername());
     }
 
     @Transactional
@@ -107,44 +110,52 @@ public class AppService {
         deploymentRepository.save(deployment);
     }
 
-    public App getApp(Integer appId, String username) {
+    public App getApp(Integer appId) {
         return appRepository
-            .findByIdAndUser_Username(appId, username)
+            .findByIdAndUser_Username(appId, userContext.getUsername())
             .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
     }
 
-    /** NOTE: Does not check if the user owns the deployment */
     public Deployment getLatestDeployment(Integer appId) {
         return deploymentRepository
-            .findFirstByAppIdOrderByCreatedAtDesc(appId)
+            .findFirstByAppIdAndAppUserUsernameOrderByCreatedAtDesc(
+                appId,
+                userContext.getUsername()
+            )
             .orElseThrow(() ->
                 new ResourceNotFoundException(Deployment.class, appId)
             );
     }
 
-    public Set<EnvVar> getEnvVarsForApp(Integer appId, String username) {
-        var app = appRepository
-            .findByIdAndUser_Username(appId, username)
+    public Set<EnvVar> getEnvVarsForApp(Integer appId) {
+        return appRepository
+            .findByIdAndUser_Username(appId, userContext.getUsername())
+            .map(App::getEnvVars)
             .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
-
-        return app.getEnvVars();
     }
 
-    public void addEnvVar(Integer appId, String username, EnvVar envVar) {
+    public void addEnvVar(Integer appId, EnvVar envVar) {
         var app = appRepository
-            .findByIdAndUser_Username(appId, username)
+            .findByIdAndUser_Username(appId, userContext.getUsername())
             .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
 
         app.addEnvVar(envVar);
         appRepository.save(app);
     }
 
-    public void deleteEnvVar(Integer appId, String key, String username) {
+    public void deleteEnvVar(Integer appId, String key) {
         var app = appRepository
-            .findByIdAndUser_Username(appId, username)
+            .findByIdAndUser_Username(appId, userContext.getUsername())
             .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
 
         app.deleteEnvVar(key);
         appRepository.save(app);
+    }
+
+    public List<Deployment> getAppDeployments(Integer appId) {
+        return deploymentRepository.findAllByAppIdAndAppUserUsername(
+            appId,
+            userContext.getUsername()
+        );
     }
 }

@@ -11,7 +11,6 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -35,8 +34,7 @@ public class AppController {
     @PostMapping
     @ResponseStatus(code = HttpStatus.CREATED)
     public ResponseEntity<AppCreatedDto> createApp(
-        @RequestBody @Valid CreateAppDto req,
-        Authentication auth
+        @RequestBody @Valid CreateAppDto req
     ) {
         // validate
         // save app
@@ -50,10 +48,7 @@ public class AppController {
         // TODO: Contact webhook api when done
         // for now don't use sha
 
-        String username = (String) auth.getPrincipal();
-
         var app = appService.createApp(
-            username,
             appMapper.fromDto(req),
             req.envVars().stream().map(appMapper::fromDto).toList()
         );
@@ -102,28 +97,21 @@ public class AppController {
     }
 
     @GetMapping
-    public List<AppDto> getApps(Authentication auth) {
+    public List<AppDto> getApps() {
         // check auth, get userid
         // return appdto, no up check (pod status), do in details route
 
-        String username = (String) auth.getPrincipal();
-
         return appService
-            .getAppsForUser(username)
+            .getAppsForUser()
             .stream()
             .map(appMapper::toDto)
             .toList();
     }
 
     @GetMapping("/{appId}")
-    public AppDetailsDto getAppDetails(
-        @PathVariable Integer appId,
-        Authentication auth
-    ) {
-        String username = (String) auth.getPrincipal();
-
+    public AppDetailsDto getAppDetails(@PathVariable Integer appId) {
         // Will throw if the app isn't owned by user
-        var app = appService.getApp(appId, username);
+        var app = appService.getApp(appId);
         var deployment = appService.getLatestDeployment(appId);
 
         return new AppDetailsDto(
@@ -133,14 +121,9 @@ public class AppController {
     }
 
     @GetMapping("/{appId}/env")
-    public List<EnvVarDto> getEnvVars(
-        @PathVariable Integer appId,
-        Authentication auth
-    ) {
-        String username = (String) auth.getPrincipal();
-
+    public List<EnvVarDto> getEnvVars(@PathVariable Integer appId) {
         return appService
-            .getEnvVarsForApp(appId, username)
+            .getEnvVarsForApp(appId)
             .stream()
             .map(appMapper::toDto)
             .toList();
@@ -149,23 +132,31 @@ public class AppController {
     @PutMapping("/{appId}/env")
     public void setEnvVar(
         @PathVariable Integer appId,
-        @RequestBody @Valid EnvVarDto envVar,
-        Authentication auth
+        @RequestBody @Valid EnvVarDto envVar
     ) {
-        String username = (String) auth.getPrincipal();
-
-        appService.addEnvVar(appId, username, appMapper.fromDto(envVar));
+        appService.addEnvVar(appId, appMapper.fromDto(envVar));
     }
 
     @DeleteMapping("/{appId}/env/{key}")
     @ResponseStatus(code = HttpStatus.NO_CONTENT)
     public void deleteEnvVar(
         @PathVariable Integer appId,
-        @PathVariable String key,
-        Authentication auth
+        @PathVariable String key
     ) {
-        String username = (String) auth.getPrincipal();
+        appService.deleteEnvVar(appId, key);
+    }
 
-        appService.deleteEnvVar(appId, key, username);
+    @GetMapping("/{appId}/deployments")
+    public List<DeploymentDto> getAppDeployments(@PathVariable Integer appId) {
+        return appService
+            .getAppDeployments(appId)
+            .stream()
+            .map(appMapper::toDto)
+            .toList();
+    }
+
+    @GetMapping("/{appId}/deployments/latest")
+    public DeploymentDto getLatestDeployment(@PathVariable Integer appId) {
+        return appMapper.toDto(appService.getLatestDeployment(appId));
     }
 }
