@@ -25,7 +25,11 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth ->
                 auth
-                    .requestMatchers("/internal/**")
+                    .requestMatchers(
+                        "/internal/**",
+                        "/v3/api-docs/**",
+                        "/reference/**"
+                    )
                     .permitAll()
                     .anyRequest()
                     .authenticated()

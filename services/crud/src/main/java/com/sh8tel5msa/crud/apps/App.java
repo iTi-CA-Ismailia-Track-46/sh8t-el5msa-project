@@ -77,4 +77,13 @@ public class App extends BaseAuditableEntity {
         orphanRemoval = true
     )
     private Set<Deployment> deployments = new HashSet<>();
+
+    public void addEnvVar(EnvVar envVar) {
+        envVar.setApp(this);
+        envVars.add(envVar);
+    }
+
+    public void deleteEnvVar(String key) {
+        envVars.removeIf(env -> env.getName().equals(key));
+    }
 }

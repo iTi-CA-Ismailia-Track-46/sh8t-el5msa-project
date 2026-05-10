@@ -1,3 +1,5 @@
 package com.sh8tel5msa.crud.apps;
 
-public record EnvVarDto(String name, String value) {}
+import jakarta.validation.constraints.NotBlank;
+
+public record EnvVarDto(@NotBlank String name, @NotBlank String value) {}

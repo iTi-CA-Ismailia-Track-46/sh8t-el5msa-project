@@ -12,9 +12,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -131,5 +133,42 @@ public class AppController {
             appMapper.toDto(app),
             appMapper.toDto(deployment)
         );
+    }
+
+    @GetMapping("/{appId}/env")
+    public List<EnvVarDto> getEnvVars(
+        @PathVariable Integer appId,
+        Authentication auth
+    ) {
+        String username = (String) auth.getPrincipal();
+
+        return appService
+            .getEnvVarsForApp(appId, username)
+            .stream()
+            .map(appMapper::toDto)
+            .toList();
+    }
+
+    @PutMapping("/{appId}/env")
+    public void setEnvVar(
+        @PathVariable Integer appId,
+        @RequestBody @Valid EnvVarDto envVar,
+        Authentication auth
+    ) {
+        String username = (String) auth.getPrincipal();
+
+        appService.addEnvVar(appId, username, appMapper.fromDto(envVar));
+    }
+
+    @DeleteMapping("/{appId}/env/{key}")
+    @ResponseStatus(code = HttpStatus.NO_CONTENT)
+    public void deleteEnvVar(
+        @PathVariable Integer appId,
+        @PathVariable String key,
+        Authentication auth
+    ) {
+        String username = (String) auth.getPrincipal();
+
+        appService.deleteEnvVar(appId, key, username);
     }
 }

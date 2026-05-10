@@ -4,12 +4,14 @@ import com.sh8tel5msa.crud.apps.deployments.BuildStatus;
 import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentRepository;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
+import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserRepository;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -132,5 +134,31 @@ public class AppService {
             .orElseThrow(() ->
                 new ResourceNotFoundException(Deployment.class, appId)
             );
+    }
+
+    public Set<EnvVar> getEnvVarsForApp(Integer appId, String username) {
+        var app = appRepository
+            .findByIdAndUser_Username(appId, username)
+            .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
+
+        return app.getEnvVars();
+    }
+
+    public void addEnvVar(Integer appId, String username, EnvVar envVar) {
+        var app = appRepository
+            .findByIdAndUser_Username(appId, username)
+            .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
+
+        app.addEnvVar(envVar);
+        appRepository.save(app);
+    }
+
+    public void deleteEnvVar(Integer appId, String key, String username) {
+        var app = appRepository
+            .findByIdAndUser_Username(appId, username)
+            .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
+
+        app.deleteEnvVar(key);
+        appRepository.save(app);
     }
 }
