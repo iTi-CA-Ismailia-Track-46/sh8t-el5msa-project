@@ -1,7 +1,7 @@
 use serde::Serialize;
 use tracing::{error, info};
 
-use crate::router::BuildStatus;
+use crate::api::dtos::BuildStatusDto;
 
 #[derive(Clone)]
 pub struct CrudApiClient {
@@ -19,8 +19,8 @@ impl CrudApiClient {
 
     pub async fn update_status(
         &self,
-        job_name: String,
-        status: BuildStatus,
+        job_name: &str,
+        status: BuildStatusDto,
         image_tag: Option<String>,
     ) -> anyhow::Result<()> {
         info!(
@@ -31,7 +31,7 @@ impl CrudApiClient {
 
         let req = UpdateRequest {
             image_tag: image_tag.as_deref(),
-            job_name: &job_name,
+            job_name,
             status,
         };
 
@@ -62,6 +62,6 @@ impl CrudApiClient {
 #[derive(Serialize)]
 struct UpdateRequest<'a> {
     job_name: &'a str,
-    status: BuildStatus,
+    status: BuildStatusDto,
     image_tag: Option<&'a str>,
 }

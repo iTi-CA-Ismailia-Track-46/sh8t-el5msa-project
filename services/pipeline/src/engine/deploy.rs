@@ -4,15 +4,17 @@ use k8s_openapi::api::{apps::v1::Deployment, core::v1::Service};
 use kube::{Api, Client};
 use serde_json::json;
 
-use crate::router::EnvVar;
+use crate::engine::types::{DeployParams, EnvVar};
 
-pub async fn create_deployment(
+pub async fn create_deployment<'a>(
     client: &Client,
-    app_name: &str,
-    port: u16,
-    image: &str,
-    namespace: &str,
-    env_vars: &[EnvVar],
+    DeployParams {
+        app_name,
+        image_name,
+        app_namespace,
+        port,
+        env_vars,
+    }: DeployParams<'a>,
 ) -> anyhow::Result<()> {
     let mut env_json: Vec<_> = env_vars
         .iter()
@@ -27,7 +29,7 @@ pub async fn create_deployment(
         "kind": "Deployment",
         "metadata": {
             "name": app_name,
-            "namespace": namespace
+            "namespace": app_namespace
         },
         "spec": {
             "replicas": 1,
@@ -41,7 +43,7 @@ pub async fn create_deployment(
                 "spec": {
                     "containers": [{
                         "name": app_name,
-                        "image": image,
+                        "image": image_name,
                         "ports": [{ "containerPort": port }],
                         // pull from local registry, no auth needed
                         "imagePullPolicy": "Always",
@@ -52,7 +54,7 @@ pub async fn create_deployment(
         }
     }))?;
 
-    let deployments: Api<Deployment> = Api::namespaced(client.clone(), namespace);
+    let deployments: Api<Deployment> = Api::namespaced(client.clone(), app_namespace);
 
     // use patch to handle both create and update (idempotent)
     deployments
@@ -68,7 +70,7 @@ pub async fn create_deployment(
         "kind": "Service",
         "metadata": {
             "name": app_name,
-            "namespace": namespace
+            "namespace": app_namespace
         },
         "spec": {
             "selector": { "app": app_name },
@@ -76,7 +78,7 @@ pub async fn create_deployment(
         }
     }))?;
 
-    let services: Api<Service> = Api::namespaced(client.clone(), namespace);
+    let services: Api<Service> = Api::namespaced(client.clone(), app_namespace);
     services
         .patch(
             app_name,
@@ -91,7 +93,7 @@ pub async fn create_deployment(
 pub async fn create_http_route(
     client: &Client,
     app_name: &str,
-    namespace: &str,
+    app_namespace: &str,
 ) -> anyhow::Result<String> {
     let deploy_url = format!("{app_name}.app.iti");
 
@@ -100,7 +102,7 @@ pub async fn create_http_route(
         "kind": "HTTPRoute",
         "metadata": {
             "name": app_name,
-            "namespace": namespace
+            "namespace": app_namespace
         },
         "spec": {
             "parentRefs": [
@@ -124,7 +126,7 @@ pub async fn create_http_route(
         }
     }))?;
 
-    let http_routes: Api<HTTPRoute> = Api::namespaced(client.clone(), namespace);
+    let http_routes: Api<HTTPRoute> = Api::namespaced(client.clone(), app_namespace);
 
     http_routes
         .patch(

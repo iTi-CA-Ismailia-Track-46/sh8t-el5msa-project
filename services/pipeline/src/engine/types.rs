@@ -1,0 +1,45 @@
+pub struct BuildParams<'a> {
+    pub image_registry: &'a str,
+    pub app_name: &'a str,
+    /// Includes sha or branch
+    pub repo_url: &'a str,
+    /// Either commit sha or branch
+    pub reference: &'a str,
+    pub build_namespace: &'a str,
+    pub max_build_seconds: u16,
+}
+
+pub struct DeployParams<'a> {
+    pub app_name: &'a str,
+    pub image_name: &'a str,
+    pub app_namespace: &'a str,
+    pub port: u16,
+    pub env_vars: &'a [EnvVar],
+}
+
+#[derive(Debug)]
+pub struct EnvVar {
+    pub name: String,
+    pub value: String,
+}
+
+#[derive(Debug)]
+pub struct DeploymentTaskParams {
+    pub app_name: String,
+    pub app_port: u16,
+    pub env_vars: Vec<EnvVar>,
+    pub repo_url: String,
+    pub reference: String,
+}
+
+#[derive(Clone)]
+pub enum PipelineStatus {
+    Building,
+    Deploying,
+    Running { url: String },
+    Failed { reason: String },
+}
+
+pub struct BuildState {
+    pub status: PipelineStatus,
+}

@@ -1,20 +1,12 @@
-use crate::router::create_router;
 use tracing::info;
 use tracing_subscriber::{EnvFilter, fmt};
 
-mod config;
-mod pipeline;
-mod router;
-mod util;
-mod clients;
+use crate::{api::create_router, config::Config};
 
-const PORT: u16 = 6969;
-pub const REGISTRY_URL: &str = "zot.registry.svc.cluster.local:5000";
-pub const BUILD_NAMESPACE: &str = "build-pipeline";
-pub const MAX_BUILD_SECONDS: u16 = 300;
-// Subject to change (using namespace for each app)
-pub const APPS_NAMESPACE: &str = "apps";
-pub const UPDATE_DEPLOYMENT_URL: &str = "http://localhost:8080/internal/apps/deployments/status";
+mod api;
+mod clients;
+mod config;
+mod engine;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -29,12 +21,14 @@ async fn main() -> anyhow::Result<()> {
         .with_target(true)
         .init();
 
-    info!(port = PORT, "starting pipeline service");
+    let config = Config::load()?;
 
-    let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{PORT}")).await?;
+    info!(port = config.app_port, "starting pipeline service");
+
+    let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{}", config.app_port)).await?;
     info!(addr = %listener.local_addr()?, "tcp listener bound");
 
-    let app = create_router().await?;
+    let app = create_router(config).await?;
     info!("router initialized; serving requests");
 
     axum::serve(listener, app).await?;
