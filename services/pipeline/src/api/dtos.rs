@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::engine::{self, types::PipelineStatus};
+use crate::engine::{self};
 
 #[derive(Deserialize)]
 pub struct EnvVarDto {
@@ -66,18 +66,6 @@ pub struct DeployResponseDto {
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum BuildStatusDto {
     Building,
-    Deploying,
     Running { url: String },
     Failed { reason: String },
-}
-
-impl From<PipelineStatus> for BuildStatusDto {
-    fn from(state: PipelineStatus) -> Self {
-        match state {
-            PipelineStatus::Building => BuildStatusDto::Building,
-            PipelineStatus::Deploying => BuildStatusDto::Deploying,
-            PipelineStatus::Running { url } => BuildStatusDto::Running { url },
-            PipelineStatus::Failed { reason } => BuildStatusDto::Failed { reason },
-        }
-    }
 }

@@ -1,6 +1,7 @@
 use crate::api::Context;
+use crate::api::dtos::BuildStatusDto;
 use crate::engine::deploy::{create_deployment, create_http_route};
-use crate::engine::types::{BuildState, DeployParams, DeploymentTaskParams, PipelineStatus};
+use crate::engine::types::{DeployParams, DeploymentTaskParams};
 use crate::engine::watch::wait_for_job;
 use tracing::{error, info, info_span, instrument};
 
@@ -11,16 +12,38 @@ mod deploy;
 pub mod types;
 mod watch;
 
+/// Spawns the pipeline orchestration in a background task.
+pub fn spawn_pipeline(context: Context, job_name: String, params: DeploymentTaskParams) {
+    tokio::spawn(async move {
+        info!(job_name = %job_name, "background execution thread started");
+
+        let (image_tag, status) = match orchestrate_pipeline(&context, &job_name, params).await {
+            Ok((image_tag, url)) => (Some(image_tag), BuildStatusDto::Running { url }),
+            Err(reason) => (None, BuildStatusDto::Failed { reason }),
+        };
+
+        info!(job_name = %job_name, "triggering pipeline status update to crud-api");
+        if let Err(e) = context
+            .crud_api_client
+            .update_status(&job_name, status, image_tag)
+            .await
+        {
+            error!(job_name = %job_name, error = %e, "background status update failed");
+        }
+    });
+}
+
+/// The synchronous/sequential pipeline execution logic.
 #[instrument(
     name = "pipeline.watch_and_deploy",
     skip(context),
     fields(job_name = %job_name)
 )]
-pub async fn watch_and_deploy(
+pub async fn orchestrate_pipeline(
     context: &Context,
     job_name: &str,
     params: DeploymentTaskParams,
-) -> Option<String> {
+) -> Result<(String, String), String> {
     let orchestration_span = info_span!(
         "pipeline.orchestration",
         app_name = %params.app_name,
@@ -40,36 +63,19 @@ pub async fn watch_and_deploy(
 
     if !success {
         error!("kaniko build failed, marking job as failed");
-        context.status_store.insert(
-            job_name.to_string(),
-            BuildState {
-                status: PipelineStatus::Failed {
-                    reason: "Kaniko build failed".into(),
-                },
-            },
-        );
-        return None;
+        return Err("Kaniko build failed".to_string());
     }
 
-    // NOTE: I guess this gets overridden quickly as create_deployment doesn't wait until resources are actually created
-    info!("build succeeded, transitioning status to deploying");
-    context.status_store.insert(
-        job_name.to_string(),
-        BuildState {
-            status: PipelineStatus::Deploying,
-        },
-    );
-
-    let image = format!(
+    let image_name = format!(
         "{}/{}:{}",
         context.config.registry_url, params.app_name, params.reference
     );
-    info!(%image, namespace = context.config.apps_namespace, "starting deployment apply");
+    info!(%image_name, namespace = context.config.apps_namespace, "starting deployment apply");
 
     let deployment_params = DeployParams {
         app_name: &params.app_name,
         app_namespace: &context.config.apps_namespace,
-        image_name: &image,
+        image_name: &image_name,
         port: params.app_port,
         env_vars: &params.env_vars,
     };
@@ -87,41 +93,17 @@ pub async fn watch_and_deploy(
                 Ok(url) => url,
                 Err(e) => {
                     error!(error = %e, "httproute creation failed, marking job as failed");
-                    context.status_store.insert(
-                        job_name.to_string(),
-                        BuildState {
-                            status: PipelineStatus::Failed {
-                                reason: e.to_string(),
-                            },
-                        },
-                    );
-                    return None;
+                    return Err(e.to_string());
                 }
             }
         }
         Err(e) => {
             error!(error = %e, "deployment failed, marking job as failed");
-            context.status_store.insert(
-                job_name.to_string(),
-                BuildState {
-                    status: PipelineStatus::Failed {
-                        reason: e.to_string(),
-                    },
-                },
-            );
-            return None;
+            return Err(e.to_string());
         }
     };
 
-    info!(%http_route_url, "httproute created successfully, transitioning to running");
-    context.status_store.insert(
-        job_name.to_string(),
-        BuildState {
-            status: PipelineStatus::Running {
-                url: http_route_url.to_string(),
-            },
-        },
-    );
+    info!(%http_route_url, "httproute created successfully");
 
-    return Some(image);
+    Ok((image_name, http_route_url.to_string()))
 }

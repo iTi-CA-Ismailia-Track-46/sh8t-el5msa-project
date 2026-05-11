@@ -17,7 +17,7 @@ pub async fn create_build_job<'a>(
         reference,
         build_namespace,
         max_build_seconds,
-    }: &BuildParams<'a>,
+    }: BuildParams<'a>,
 ) -> anyhow::Result<String> {
     let job_name = format!("{}-{}", app_name, &Uuid::new_v4().to_string()[..8]);
     let latest_dest = format!("{image_registry}/{app_name}:latest");
@@ -31,7 +31,7 @@ pub async fn create_build_job<'a>(
         },
         spec: Some(JobSpec {
             ttl_seconds_after_finished: Some(120),
-            active_deadline_seconds: Some(i64::from(*max_build_seconds)),
+            active_deadline_seconds: Some(i64::from(max_build_seconds)),
             template: PodTemplateSpec {
                 metadata: None,
                 spec: Some(PodSpec {

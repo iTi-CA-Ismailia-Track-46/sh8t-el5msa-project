@@ -31,15 +31,3 @@ pub struct DeploymentTaskParams {
     pub repo_url: String,
     pub reference: String,
 }
-
-#[derive(Clone)]
-pub enum PipelineStatus {
-    Building,
-    Deploying,
-    Running { url: String },
-    Failed { reason: String },
-}
-
-pub struct BuildState {
-    pub status: PipelineStatus,
-}

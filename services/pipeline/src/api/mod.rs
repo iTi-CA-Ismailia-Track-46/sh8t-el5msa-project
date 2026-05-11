@@ -1,21 +1,15 @@
-use crate::{clients::CrudApiClient, config::Config, engine::types::BuildState};
+use crate::{clients::CrudApiClient, config::Config};
 use axum::{Router, routing::post};
-use dashmap::DashMap;
-use std::sync::Arc;
 
 pub mod dtos;
-mod handlers;
 mod errors;
-
-pub type StatusStore = Arc<DashMap<String, BuildState>>;
+mod handlers;
 
 #[derive(Clone)]
 pub struct Context {
     pub config: Config,
     pub kube_client: kube::Client,
     pub crud_api_client: CrudApiClient,
-    // TODO: remove
-    pub status_store: StatusStore,
 }
 
 impl Context {
@@ -26,7 +20,6 @@ impl Context {
                 reqwest::Client::new(),
                 &config.update_deployment_url,
             ),
-            status_store: Arc::new(DashMap::new()),
             config,
         })
     }

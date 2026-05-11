@@ -13,10 +13,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;
             value = DeployStatus.Building.class
         ),
         @JsonSubTypes.Type(
-            name = "deploying",
-            value = DeployStatus.Deploying.class
-        ),
-        @JsonSubTypes.Type(
             name = "running",
             value = DeployStatus.Running.class
         ),
@@ -25,8 +21,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;
 )
 public sealed interface DeployStatus {
     public record Building() implements DeployStatus {}
-
-    public record Deploying() implements DeployStatus {}
 
     public record Running(String url) implements DeployStatus {}
 
