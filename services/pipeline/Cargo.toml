@@ -15,8 +15,8 @@ kube = { version = "3.1.0", features = ["runtime"] }
 reqwest = { version = "0.13.3", features = ["json"] }
 rustls = { version = "0.23", features = ["aws-lc-rs"] }
 schemars = "1.2.1"
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = "1.0.149"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 tokio = { version = "1.52.1", features = ["full"] }
 tracing = "0.1.41"
 tracing-subscriber = { version = "0.3.20", features = ["env-filter", "fmt"] }

@@ -60,6 +60,7 @@ impl CrudApiClient {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all="camelCase")]
 struct UpdateRequest<'a> {
     job_name: &'a str,
     status: BuildStatusDto,
