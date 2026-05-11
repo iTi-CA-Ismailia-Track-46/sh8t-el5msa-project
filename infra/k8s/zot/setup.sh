@@ -1,7 +1,8 @@
 #!/bin/bash
 
+kubectl create namespace registry
 # Add StorageClass
-kubectl apply -k ./
+kubectl apply -k ./kustomization.yaml
 
 helm repo add project-zot http://zotregistry.dev/helm-charts
 helm repo update project-zot
