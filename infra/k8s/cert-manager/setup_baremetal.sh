@@ -1,19 +1,15 @@
 #!/bin/bash
 
+cd "$(dirname "$0")"
+
 REGISTRY_IP="10.96.163.253"
 HOSTNAME="zot.registry.svc.cluster.local"
 
-# Check for root
-if [[ $EUID -ne 0 ]]; then
-   echo "This script must be run as root (sudo)"
-   exit 1
-fi
-
 echo "--- Updating /etc/hosts ---"
-sed -i "/$HOSTNAME/d" /etc/hosts
-echo "$REGISTRY_IP $HOSTNAME" >> /etc/hosts
+sudo sed -i "/$HOSTNAME/d" /etc/hosts
+echo "$REGISTRY_IP $HOSTNAME" | sudo tee /etc/hosts > /dev/null
 
-# Create certificates
+echo "--- Applying Certificates ---"
 kubectl apply -f https://github.com/cert-manager/cert-manager/releases/latest/download/cert-manager.yaml # Install cert-manager
 kubectl wait --for=condition=Available deployment/cert-manager -n cert-manager --timeout=60s
 
@@ -29,15 +25,15 @@ echo "--- Fetching and Trusting Certificate ---"
 # We assume you have kubectl access from this node or the cert is available
 # If running on a worker without kubectl, you'd scp the cert here first.
 if command -v kubectl &> /dev/null; then
-    kubectl get secret iti-ca-secret -n cert-manager -o jsonpath='{.data.tls\.crt}' | base64 -d > /usr/local/share/ca-certificates/iti.crt
-    kubectl get secret zot-tls-secret -n registry -o jsonpath='{.data.tls\.crt}' | base64 -d > /usr/local/share/ca-certificates/zot.crt
+    kubectl get secret iti-ca-secret -n cert-manager -o jsonpath='{.data.tls\.crt}' | base64 -d | sudo tee /usr/local/share/ca-certificates/iti.crt > /dev/null
+    kubectl get secret zot-tls-secret -n registry -o jsonpath='{.data.tls\.crt}' | base64 -d | sudo tee /usr/local/share/ca-certificates/zot.crt > /dev/null
 else
     echo "Warn: kubectl not found. Please ensure /usr/local/share/ca-certificates/iti.crt exists."
 fi
 
-update-ca-certificates
+sudo update-ca-certificates
 
 echo "--- Restarting Containerd ---"
-systemctl restart containerd
+sudo systemctl restart containerd
 
 echo "Done! Bare metal node now trusts $HOSTNAME"

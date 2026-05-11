@@ -1,5 +1,7 @@
 #!/bin/bash
 
+cd "$(dirname "$0")"
+
 REGISTRY_IP="10.96.163.253"
 HOSTNAME="zot.registry.svc.cluster.local"
 NODE_NAME="local-control-plane"

@@ -1,13 +1,15 @@
 #!/bin/bash
 
+cd "$(dirname "$0")"
+
 # Setup cert-manager and certificates (replace baremetal to kind when needed)
-sh ./cert-manager/setup_baremetal.sh
+bash ./cert-manager/setup_baremetal.sh
 
 # Setup Gateway API with Nginx gateway
-sh ./gateway/setup.sh
+bash ./gateway/setup.sh
 
 # Setup kaniko namespaces (assumes Kubectl is installed)
 kubectl apply -f ./kaniko
 
 # Setup zot (assumes Kubectl and Helm are installed)
-sh ./zot/install.sh
+bash ./zot/setup.sh
