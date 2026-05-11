@@ -1,5 +1,7 @@
-!#/bin/bash
+#!/bin/bash
+cd "$(dirname "$0")/.."
+set -e
 
-docker build -t crud:local .
-docker tag crud:local zot.registry.svc.cluster.local:5000/crud:latest
-docker push zot.registry.svc.cluster.local:5000/crud:latest
+podman build -t crud:local .
+podman tag crud:local zot.registry.svc.cluster.local:5000/crud:latest
+podman push zot.registry.svc.cluster.local:5000/crud:latest

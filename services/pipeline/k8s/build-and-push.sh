@@ -1,5 +1,7 @@
-!#/bin/bash
+#!/bin/bash
+cd "$(dirname "$0")/.."
+set -e
 
-docker build -t pipeline:local .
-docker tag pipeline:local zot.registry.svc.cluster.local:5000/pipeline:latest
-docker push zot.registry.svc.cluster.local:5000/pipeline:latest
+podman build -t pipeline:local .
+podman tag pipeline:local zot.registry.svc.cluster.local:5000/pipeline:latest
+podman push zot.registry.svc.cluster.local:5000/pipeline:latest

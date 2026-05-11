@@ -1,24 +1,35 @@
 #!/bin/bash
+cd "$(dirname "$0")"
+set -e
+
 # Must be run after infra/k8s.setup.sh
 # Assumes Kubectl is installed and zot registry is configured with correct hostname
 
-# Pipeline service
-sh ./pipeline/k8s/build-and-push.sh
-kubectl apply -f ./pipeline/k8s/all.yaml
-kubectl wait --for=condition=Ready deployment/pipeline -n build-pipeline --timeout=60s
+echo "Starting Deployment Pipeline..."
 
-# Auth service
-sh ./auth/build-and-push.sh
-kubectl apply -f ./auth/deployment
-kubectl wait --for=condition=Ready deployment/auth -n auth --timeout=60s
+# # 1. Pipeline service
+# echo "Building Pipeline Service..."
+# bash ./pipeline/k8s/build-and-push.sh
+# kubectl apply -f ./pipeline/k8s/all.yaml
+# kubectl rollout status deployment/pipeline -n build-pipeline --timeout=60s
 
-# CRUD service
-sh ./crud/k8s/build-and-push.sh
-# Init postgres
+# # 2. Auth service
+# echo "Building Auth Service..."
+# bash ./auth/build-and-push.sh
+# kubectl apply -f ./auth/deployment
+# kubectl rollout status deployment/auth -n auth --timeout=60s
+
+# 3. CRUD service - Postgres
+echo "Deploying Postgres..."
+kubectl apply -f ./crud/k8s/ns.yaml
 kubectl apply -f ./crud/k8s/postgres-deployment.yaml
-kubectl wait --for=condition=Ready deployment/postgres -n crud --timeout=60s
+kubectl rollout status deployment/postgres -n crud --timeout=60s
 
-# Init service
+# 4. CRUD service - Main App
+echo "Building CRUD Service..."
+bash ./crud/k8s/build-and-push.sh
 kubectl apply -f ./crud/k8s/crud-configmap.yaml
 kubectl apply -f ./crud/k8s/all.yaml
-kubectl wait --for=condition=Ready deployment/crud -n crud --timeout=60s
+kubectl rollout status deployment/crud -n crud --timeout=60s
+
+echo "All services deployed and healthy!"

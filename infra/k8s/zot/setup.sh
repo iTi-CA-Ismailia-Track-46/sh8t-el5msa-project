@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 
 kubectl create namespace registry
 # Add StorageClass
-kubectl apply -k ./kustomization.yml
+kubectl apply -k ./
 
 helm repo add project-zot http://zotregistry.dev/helm-charts
 helm repo update project-zot
