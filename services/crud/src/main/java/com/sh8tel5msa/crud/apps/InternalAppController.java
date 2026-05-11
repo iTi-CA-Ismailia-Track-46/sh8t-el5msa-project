@@ -28,13 +28,24 @@ public class InternalAppController {
         @RequestBody @Valid UpdateDeploymentStatusDto request
     ) {
         // TODO: Workaround, fix later
-        var parts = request.imageTag().split(":");
-        appService.updateDeploymentStatus(
-            request.jobName(),
-            request.status(),
-            parts[parts.length - 1],
-            request.imageTag()
-        );
+        var tag = request.imageTag();
+
+        if (tag == null) {
+            appService.updateDeploymentStatus(
+                request.jobName(),
+                request.status(),
+                null,
+                request.imageTag()
+            );
+        } else {
+            var parts = tag.split(":");
+            appService.updateDeploymentStatus(
+                request.jobName(),
+                request.status(),
+                parts[parts.length - 1],
+                request.imageTag()
+            );
+        }
     }
 
     @PostMapping("/deploy")
