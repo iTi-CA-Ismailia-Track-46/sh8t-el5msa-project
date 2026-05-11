@@ -12,6 +12,7 @@ use crate::{
 use axum::{Json, extract::State, response};
 use tracing::{error, info};
 
+/// Handles application deployment
 pub async fn deploy_handler(
     State(context): State<Context>,
     Json(req): Json<DeployRequestDto>,
@@ -60,4 +61,19 @@ pub async fn deploy_handler(
         job_name,
         status: BuildStatusDto::Building,
     }))
+}
+
+/// Liveness probe - Quick check if the process is alive.
+pub async fn healthz_handler() -> &'static str {
+    "OK"
+}
+
+/// Readiness probe - Verifies dependencies are accessible before accepting traffic.
+pub async fn readyz_handler(State(context): State<Context>) -> Result<&'static str, AppError> {
+    context.kube_client.apiserver_version().await.map_err(|e| {
+        error!(error = %e, "Readiness check failed: Kubernetes API server unreachable");
+        AppError::Internal("Kubernetes API unreachable".to_string())
+    })?;
+
+    Ok("OK")
 }

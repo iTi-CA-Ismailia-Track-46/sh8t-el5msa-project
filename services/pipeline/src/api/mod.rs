@@ -1,5 +1,8 @@
 use crate::{clients::CrudApiClient, config::Config};
-use axum::{Router, routing::post};
+use axum::{
+    Router,
+    routing::{get, post},
+};
 
 pub mod dtos;
 mod errors;
@@ -30,6 +33,7 @@ pub async fn create_router(config: Config) -> anyhow::Result<Router> {
 
     Ok(Router::new()
         .route("/deploy", post(handlers::deploy_handler))
-        // .route("/status/{job_name}", get(status_handler))
+        .route("/healthz", get(handlers::healthz_handler))
+        .route("/readyz", get(handlers::readyz_handler))
         .with_state(context))
 }
