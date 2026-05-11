@@ -3,9 +3,12 @@ package com.sh8tel5msa.crud.apps;
 import com.sh8tel5msa.crud.apps.deployments.BuildStatus;
 import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
+import com.sh8tel5msa.crud.apps.github.GitHubService;
+import com.sh8tel5msa.crud.apps.github.VerifyRequest;
 import com.sh8tel5msa.crud.apps.pipeline.DeployRequest;
 import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
 import com.sh8tel5msa.crud.apps.pipeline.PipelineService;
+import com.sh8tel5msa.crud.common.errors.GitHubValidationException;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -30,6 +33,7 @@ public class AppController {
 
     private final AppService appService;
     private final PipelineService pipelineService;
+    private final GitHubService gitHubService;
     private final AppMapper appMapper;
 
     @PostMapping
@@ -51,12 +55,24 @@ public class AppController {
 
         // TODO: Decide deployment method based on AppType later
 
+        var verifyResponse = gitHubService.verify(
+            new VerifyRequest(req.repoUrl(), req.branch())
+        );
+
+        if (!verifyResponse.success()) {
+            throw new GitHubValidationException(verifyResponse.error());
+        }
+
         var app = appService.createApp(
             appMapper.fromDto(req),
             req.envVars().stream().map(appMapper::fromDto).toList()
         );
 
-        var deployment = deployOrRedeploy(app, TriggerType.INITIAL);
+        var deployment = deployOrRedeploy(
+            app,
+            TriggerType.INITIAL,
+            verifyResponse.commitSha()
+        );
 
         AppDto appDto = appMapper.toDto(app);
         DeploymentInfo deploymentInfo = new DeploymentInfo(
@@ -143,7 +159,11 @@ public class AppController {
         @PathVariable Integer appId
     ) {
         var app = appService.getApp(appId);
-        var deployment = deployOrRedeploy(app, TriggerType.MANUAL);
+        var deployment = deployOrRedeploy(
+            app,
+            TriggerType.MANUAL,
+            app.getCurrentSha()
+        );
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
             .path("/{id}/deployments/latest")
@@ -156,11 +176,15 @@ public class AppController {
     }
 
     // TODO: Refactor
-    private Deployment deployOrRedeploy(App app, TriggerType triggerType) {
+    private Deployment deployOrRedeploy(
+        App app,
+        TriggerType triggerType,
+        String commitSha
+    ) {
         var deployRequest = new DeployRequest(
             app.getRepoUrl(),
             app.getBranch(),
-            null,
+            commitSha,
             app.getAppName(),
             app.getPort(),
             app.getEnvVars().stream().map(appMapper::toDto).toList()
@@ -173,10 +197,9 @@ public class AppController {
                 ? BuildStatus.BUILDING
                 : BuildStatus.FAILED;
 
-        // TODO: Get sha
         return appService.createDeployment(
             app.getId(),
-            null,
+            commitSha,
             resp.jobName(),
             null,
             initialStatus,

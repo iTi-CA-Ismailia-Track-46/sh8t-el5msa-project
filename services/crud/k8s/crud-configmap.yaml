@@ -8,4 +8,8 @@ data:
   # e.g., SPRING_DATASOURCE_URL will override spring.datasource.url
   SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres.crud.svc.cluster.local:5432/demo"
   SPRING_JPA_HIBERNATE_DDL_AUTO: "validate"
-  APP_AUTH_SERVER-URL: "http://auth.auth.svc.cluster.local/api/v1/auth/verify"
+  SPRINGDOC_SWAGGER-UI_ENABLED: "true" # From springdoc.swagger-ui.enabled
+  AUTH_SERVICE_AUTH-URL: "http://auth.auth.svc.cluster.local/api/v1/auth/verify" # From auth.service.auth-url
+  PIPELINE_SERVICE_SERVER-URL: "http://pipeline.build-pipeline.svc.cluster.local:6969" # From pipeline.service.server-url
+  GITHUB_SERVICE_SERVER-URL: "http://webhook.webhook.svc.cluster.local:3001" # From github.service.server-url
+  GITHUB_APP-CREATION-URL: "https://github.com/apps/sh8t-el5msa-platform/installations/new" # From github.app-creation-url

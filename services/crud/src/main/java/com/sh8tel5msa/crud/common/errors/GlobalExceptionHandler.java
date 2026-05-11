@@ -46,13 +46,13 @@ public class GlobalExceptionHandler {
             });
 
         var problem = buildProblemDetail(
-            HttpStatus.BAD_REQUEST,
+            HttpStatus.UNPROCESSABLE_CONTENT,
             "Validation failed",
             request
         );
         problem.setProperty("fieldErrors", fieldErrors);
 
-        return new ResponseEntity<>(problem, HttpStatus.BAD_REQUEST);
+        return new ResponseEntity<>(problem, HttpStatus.UNPROCESSABLE_CONTENT);
     }
 
     @ExceptionHandler(BadCredentialsException.class)
@@ -95,6 +95,21 @@ public class GlobalExceptionHandler {
         );
 
         return new ResponseEntity<>(problem, HttpStatus.CONFLICT);
+    }
+
+    @ExceptionHandler(GitHubValidationException.class)
+    public ResponseEntity<ProblemDetail> handleGitHubValidationException(
+        GitHubValidationException ex,
+        HttpServletRequest request
+    ) {
+        var problem = buildProblemDetail(
+            HttpStatus.BAD_REQUEST,
+            ex.getMessage(),
+            request
+        );
+        problem.setProperty("installationUrl", ex.getAppCreationUrl());
+
+        return new ResponseEntity<>(problem, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler

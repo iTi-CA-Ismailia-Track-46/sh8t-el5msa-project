@@ -24,7 +24,7 @@ public class AuthFilter extends OncePerRequestFilter {
     private final RestClient restClient = RestClient.builder().build();
     private final UserContext userContext;
 
-    @Value("${app.auth.server-url}")
+    @Value("${auth.service.auth-url}")
     private String AUTH_URL;
 
     @Override
