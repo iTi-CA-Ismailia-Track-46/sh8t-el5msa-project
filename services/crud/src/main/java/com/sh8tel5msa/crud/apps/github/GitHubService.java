@@ -4,7 +4,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.service.annotation.HttpExchange;
 import org.springframework.web.service.annotation.PostExchange;
 
-@HttpExchange(url = "${github.service.service-url}")
+@HttpExchange(url = "${github.service.server-url}")
 public interface GitHubService {
     @PostExchange("/internal/github/verify")
     VerifyResponse verify(@RequestBody VerifyRequest request);
