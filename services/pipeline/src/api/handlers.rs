@@ -5,6 +5,7 @@ use crate::{
     api::{
         BuildState, Context,
         dtos::{BuildStatusDto, DeployRequestDto, DeployResponseDto},
+        errors::AppError,
     },
     engine::{
         self,
@@ -15,7 +16,7 @@ use crate::{
 pub async fn deploy_handler(
     State(context): State<Context>,
     Json(req): Json<DeployRequestDto>,
-) -> response::Result<Json<DeployResponseDto>> {
+) -> response::Result<Json<DeployResponseDto>, AppError> {
     info!(
         app_name = %req.app_name,
         git_branch = %req.git_branch,
@@ -43,7 +44,7 @@ pub async fn deploy_handler(
                 reference = %deploy_params.reference,
                 "failed to create kaniko build job"
             );
-            "Failed to run Kaniko job"
+            AppError::KubeError("Failed to create kaniko job".to_string())
         })?;
 
     info!(
@@ -62,7 +63,7 @@ pub async fn deploy_handler(
     let job_name_clone = job_name.clone();
     tokio::spawn(async move {
         info!(job_name = %job_name_clone, "spawned background build/deploy watcher");
-        let image_tag = engine::start_pipeline(&context, &job_name_clone, deploy_params).await;
+        let image_tag = engine::watch_and_deploy(&context, &job_name_clone, deploy_params).await;
         let current_status = context
             .status_store
             .get(&job_name_clone)

@@ -16,7 +16,7 @@ mod watch;
     skip(context),
     fields(job_name = %job_name)
 )]
-pub async fn start_pipeline(
+pub async fn watch_and_deploy(
     context: &Context,
     job_name: &str,
     params: DeploymentTaskParams,

@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 pub mod dtos;
 mod handlers;
+mod errors;
 
 pub type StatusStore = Arc<DashMap<String, BuildState>>;
 
