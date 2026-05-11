@@ -29,7 +29,7 @@ kubectl rollout status deployment/postgres -n sh8t-el5msa --timeout=60s
 echo "Building CRUD Service..."
 bash ./crud/k8s/build-and-push.sh
 kubectl apply -f ./crud/k8s/crud-configmap.yaml
-kubectl apply -f ./crud/k8s/all.yaml
+kubectl rollout restart deployment/crud -n sh8t-el5msa
 kubectl rollout status deployment/crud -n sh8t-el5msa --timeout=60s
 
 echo "All services deployed and healthy!"

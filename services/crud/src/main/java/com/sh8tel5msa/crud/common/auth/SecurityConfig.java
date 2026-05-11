@@ -28,6 +28,7 @@ public class SecurityConfig {
                     .requestMatchers(
                         "/internal/**",
                         "/v3/api-docs/**",
+                        "/swagger-ui/**",
                         "/reference/**"
                     )
                     .permitAll()
