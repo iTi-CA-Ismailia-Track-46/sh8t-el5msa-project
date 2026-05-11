@@ -83,7 +83,7 @@ public class AppService {
         var deployment = deploymentRepository
             .findByJobName(jobName)
             .orElseThrow(() ->
-                new ResourceNotFoundException(Deployment.class, null)
+                new ResourceNotFoundException(Deployment.class, jobName)
             );
         var app = deployment.getApp();
 
@@ -114,6 +114,14 @@ public class AppService {
         return appRepository
             .findByIdAndUser_Username(appId, userContext.getUsername())
             .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
+    }
+
+    public App getApp(String repoUrl, String branch) {
+        return appRepository
+            .findByRepoUrlAndBranch(repoUrl, branch)
+            .orElseThrow(() ->
+                new ResourceNotFoundException(App.class, repoUrl)
+            );
     }
 
     public Deployment getLatestDeployment(Integer appId) {

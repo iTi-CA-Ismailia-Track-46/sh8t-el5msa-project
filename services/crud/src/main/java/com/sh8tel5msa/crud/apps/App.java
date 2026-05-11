@@ -17,13 +17,22 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.Getter;
 import lombok.Setter;
 
 @Entity
-@Table(name = "apps")
+@Table(
+    name = "apps",
+    uniqueConstraints = {
+        @UniqueConstraint(
+            name = "uc_repo_url_branch",
+            columnNames = { "repo_url", "branch" }
+        ),
+    }
+)
 @Getter
 @Setter
 public class App extends BaseAuditableEntity {

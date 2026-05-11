@@ -11,4 +11,7 @@ public interface AppRepository extends JpaRepository<App, Integer> {
 
     @EntityGraph(attributePaths = { "envVars" })
     Optional<App> findByIdAndUser_Username(Integer appId, String username);
+
+    @EntityGraph(attributePaths = { "envVars" })
+    Optional<App> findByRepoUrlAndBranch(String repoUrl, String branch);
 }
