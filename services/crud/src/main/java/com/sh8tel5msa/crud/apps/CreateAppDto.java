@@ -13,4 +13,15 @@ public record CreateAppDto(
     @NotNull AppType appType,
     @NotNull @Positive Integer port,
     @NotNull List<EnvVarDto> envVars
-) {}
+) {
+    public CreateAppDto {
+        if (repoUrl != null) {
+            // Trim whitespace
+            // Remove trailing slash
+            // Remove .git (case-insensitive)
+            repoUrl = repoUrl.trim()
+                .replaceAll("/$", "")
+                .replaceAll("(?i)\\.git$", "");
+        }
+    }
+}
