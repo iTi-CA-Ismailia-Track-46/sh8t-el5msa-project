@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
     name: pipeline
-    namespace: build-pipeline
+    namespace: sh8t-el5msa
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -62,7 +62,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
     name: pipeline-config
-    namespace: build-pipeline
+    namespace: sh8t-el5msa
 data:
     RUST_LOG: "info"
     APP_PORT: "6969"
@@ -71,13 +71,13 @@ data:
     MAX_BUILD_SECONDS: "300"
     APPS_NAMESPACE: "apps"
     # Use the internal service DNS name for the crud service
-    UPDATE_DEPLOYMENT_URL: "http://crud.crud.svc.cluster.local/internal/apps/deployments/status"
+    UPDATE_DEPLOYMENT_URL: "http://crud.sh8t-el5msa.svc.cluster.local/internal/apps/deployments/status"
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
     name: pipeline
-    namespace: build-pipeline
+    namespace: sh8t-el5msa
     labels:
         app: pipeline
 spec:
@@ -93,7 +93,7 @@ spec:
             serviceAccountName: pipeline
             containers:
                 - name: pipeline
-                  image: zot.registry.svc.cluster.local:5000/pipeline:latest
+                  image: zot.registry.svc.cluster.local:5000/sh8t-el5msa/pipeline:latest
                   imagePullPolicy: Always
                   ports:
                       - containerPort: 6969
@@ -118,7 +118,7 @@ apiVersion: v1
 kind: Service
 metadata:
     name: pipeline
-    namespace: build-pipeline
+    namespace: sh8t-el5msa
     labels:
         app: pipeline
 spec:

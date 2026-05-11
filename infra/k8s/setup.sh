@@ -2,6 +2,8 @@
 
 cd "$(dirname "$0")"
 
+kubectl create namespace sh8t-el5msa
+
 # Setup cert-manager and certificates (replace baremetal to kind when needed)
 bash ./cert-manager/setup_baremetal.sh
 

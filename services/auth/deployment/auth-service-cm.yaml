@@ -1,26 +1,26 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: auth-service-cm
-  namespace: auth
+    name: auth-service-cm
+    namespace: sh8t-el5msa
 data:
-  HOST: "0.0.0.0"
-  PORT: "8000"
-  AUTH_URL: "https://apps.iti.gov.eg/ManagementSystem/intlogin.aspx"
-  AUTH_SUCCESS_URL: "https://apps.iti.gov.eg/ManagementSystem/Student/CourseEval.aspx"
-  JWT_SECRET: "change-me-to-a-strong-random-secret"
-  JWT_AUDIENCE: "apps.iti"
-  JWT_ISSUER: "auth.service.apps.iti"
-  REFRESH_TOKEN_SECRET: "change-me-to-a-strong-random-secret"
-  ACCESS_TOKEN_EXPIRE_IN_MINUTES: "15"
-  REFRESH_EXPIRE_IN_MINUTES: "1440"
-  LOGIN_DATA_USERNAME_ID: "txtUsername"
-  LOGIN_DATA_PASSWORD_ID: "txtpassword"
-  LOGIN_DATA_BTN_ID: "btnlogin"
-  LOGIN_DATA_BTN_VALUE: "Login"
-  LOGIN_DATA_VIEWSTATE_ID: "__VIEWSTATE"
-  LOGIN_DATA_VIEWSTATE_VALUE: "/wEPDwUKLTQ2Mzg4ODU0MA9kFgICBA9kFgQCAQ8PFgIeCEltYWdlVXJsBR5+L2Fzc2V0cy9pbWFnZXMvdXNlckxvZ2luMi5wbmdkZAIDDw8WAh4EVGV4dGVkZGTq7a7BeUE+Z7zUemQcVCc5+YfOKg=="
-  LOGIN_DATA_VIEWSTATE_GENERATOR_ID: "__VIEWSTATEGENERATOR"
-  LOGIN_DATA_VIEWSTATE_GENERATOR_VALUE: "EE67C178"
-  LOGIN_DATA_EVENT_VALIDATION_ID: "__EVENTVALIDATION"
-  LOGIN_DATA_EVENT_VALIDATION_VALUE: "/wEdAATdx7HPzvdqojmBp1BhJcD3VK7BrRAtEiqu9nGFEI+jB5xpWckI3qdmfEJVCu2f5cF3f3AwSKugaKAa3qX7zRfqMOtuHVdR42p+0rMIarkM3olW/l0="
+    HOST: "0.0.0.0"
+    PORT: "8000"
+    AUTH_URL: "https://apps.iti.gov.eg/ManagementSystem/intlogin.aspx"
+    AUTH_SUCCESS_URL: "https://apps.iti.gov.eg/ManagementSystem/Student/CourseEval.aspx"
+    JWT_SECRET: "change-me-to-a-strong-random-secret"
+    JWT_AUDIENCE: "apps.iti"
+    JWT_ISSUER: "auth.service.apps.iti"
+    REFRESH_TOKEN_SECRET: "change-me-to-a-strong-random-secret"
+    ACCESS_TOKEN_EXPIRE_IN_MINUTES: "15"
+    REFRESH_EXPIRE_IN_MINUTES: "1440"
+    LOGIN_DATA_USERNAME_ID: "txtUsername"
+    LOGIN_DATA_PASSWORD_ID: "txtpassword"
+    LOGIN_DATA_BTN_ID: "btnlogin"
+    LOGIN_DATA_BTN_VALUE: "Login"
+    LOGIN_DATA_VIEWSTATE_ID: "__VIEWSTATE"
+    LOGIN_DATA_VIEWSTATE_VALUE: "/wEPDwUKLTQ2Mzg4ODU0MA9kFgICBA9kFgQCAQ8PFgIeCEltYWdlVXJsBR5+L2Fzc2V0cy9pbWFnZXMvdXNlckxvZ2luMi5wbmdkZAIDDw8WAh4EVGV4dGVkZGTq7a7BeUE+Z7zUemQcVCc5+YfOKg=="
+    LOGIN_DATA_VIEWSTATE_GENERATOR_ID: "__VIEWSTATEGENERATOR"
+    LOGIN_DATA_VIEWSTATE_GENERATOR_VALUE: "EE67C178"
+    LOGIN_DATA_EVENT_VALIDATION_ID: "__EVENTVALIDATION"
+    LOGIN_DATA_EVENT_VALIDATION_VALUE: "/wEdAATdx7HPzvdqojmBp1BhJcD3VK7BrRAtEiqu9nGFEI+jB5xpWckI3qdmfEJVCu2f5cF3f3AwSKugaKAa3qX7zRfqMOtuHVdR42p+0rMIarkM3olW/l0="
