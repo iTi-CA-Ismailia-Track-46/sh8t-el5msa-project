@@ -55,9 +55,7 @@ public class DataSeeder implements CommandLineRunner {
         app.setPort(3000);
         app.setStatus(AppStatus.RUNNING);
         app.setUrl("http://my-mock-app.app.iti");
-        app.setCurrentImage(
-            "zot.registry.svc.cluster.local:5000/my-mock-app:latest"
-        );
+        app.setCurrentSha("a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2");
         appRepository.save(app);
 
         // 3. Create Deployment

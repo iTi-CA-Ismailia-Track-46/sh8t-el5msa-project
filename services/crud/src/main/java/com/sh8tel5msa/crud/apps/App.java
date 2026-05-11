@@ -62,9 +62,9 @@ public class App extends BaseAuditableEntity {
     @Column(name = "current_job_name")
     private String currentJobName;
 
-    /** last successfully built image tag */
-    @Column(name = "current_image")
-    private String currentImage;
+    /** last successfully built commit sha*/
+    @Column(name = "current_sha")
+    private String currentSha;
 
     /** assigned gateway URL */
     private String url;

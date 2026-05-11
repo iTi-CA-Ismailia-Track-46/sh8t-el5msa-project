@@ -48,6 +48,7 @@ public class AppService {
     }
 
     /** NOTE: Does not check if the user owns the deployment */
+    @Transactional
     public Deployment createDeployment(
         Integer appId,
         String commitSha,
@@ -58,6 +59,8 @@ public class AppService {
     ) {
         var deployment = new Deployment();
         var appRef = appRepository.getReferenceById(appId);
+        appRef.setCurrentJobName(jobName);
+        appRef.setCurrentSha(commitSha);
 
         deployment.setCommitSha(commitSha);
         deployment.setJobName(jobName);
@@ -66,6 +69,7 @@ public class AppService {
         deployment.setStatus(buildStatus);
         deployment.setApp(appRef);
 
+        appRepository.save(appRef);
         return deploymentRepository.save(deployment);
     }
 
@@ -78,6 +82,7 @@ public class AppService {
     public void updateDeploymentStatus(
         String jobName,
         DeployStatus status,
+        String commitSha,
         String imageTag
     ) {
         var deployment = deploymentRepository
@@ -91,7 +96,7 @@ public class AppService {
             case DeployStatus.Running(String url) -> {
                 app.setStatus(AppStatus.RUNNING);
                 app.setUrl(url);
-                app.setCurrentImage(imageTag);
+                app.setCurrentSha(commitSha);
 
                 deployment.setStatus(BuildStatus.SUCCESS);
                 deployment.setImageTag(imageTag);
