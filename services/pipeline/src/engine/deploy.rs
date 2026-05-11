@@ -1,10 +1,19 @@
-use anyhow::Ok;
-use gateway_api::httproutes::HTTPRoute;
-use k8s_openapi::api::{apps::v1::Deployment, core::v1::Service};
-use kube::{Api, Client};
-use serde_json::json;
-
 use crate::engine::types::{DeployParams, EnvVar};
+use anyhow::Ok;
+use gateway_api::httproutes::{
+    HTTPRoute, HttpRouteParentRefs, HttpRouteRules, HttpRouteRulesBackendRefs,
+    HttpRouteRulesMatches, HttpRouteRulesMatchesPath, HttpRouteRulesMatchesPathType, HttpRouteSpec,
+};
+use k8s_openapi::api::apps::v1::{Deployment, DeploymentSpec};
+use k8s_openapi::api::core::v1::{
+    Container, ContainerPort, EnvVar as K8sEnvVar, PodSpec, PodTemplateSpec, Service, ServicePort,
+    ServiceSpec,
+};
+use k8s_openapi::apimachinery::pkg::apis::meta::v1::LabelSelector;
+use k8s_openapi::apimachinery::pkg::util::intstr::IntOrString;
+use kube::api::ObjectMeta;
+use kube::{Api, Client};
+use std::collections::BTreeMap;
 
 pub async fn create_deployment<'a>(
     client: &Client,
@@ -16,43 +25,62 @@ pub async fn create_deployment<'a>(
         env_vars,
     }: DeployParams<'a>,
 ) -> anyhow::Result<()> {
-    let mut env_json: Vec<_> = env_vars
+    let mut env: Vec<K8sEnvVar> = env_vars
         .iter()
         .filter(|EnvVar { name, .. }| name != "PORT")
-        .map(|EnvVar { name, value }| json!({ "name": name, "value": value}))
+        .map(|EnvVar { name, value }| K8sEnvVar {
+            // Need to clone as env_vars is a reference
+            name: name.clone(),
+            value: Some(value.clone()),
+            ..Default::default()
+        })
         .collect();
 
-    env_json.push(json!({"name": "PORT", "value": port.to_string()}));
+    env.push(K8sEnvVar {
+        name: "PORT".to_string(),
+        value: Some(port.to_string()),
+        ..Default::default()
+    });
 
-    let deployment: Deployment = serde_json::from_value(json!({
-        "apiVersion": "apps/v1",
-        "kind": "Deployment",
-        "metadata": {
-            "name": app_name,
-            "namespace": app_namespace
+    let mut labels = BTreeMap::new();
+    labels.insert("app".to_string(), app_name.to_string());
+
+    let deployment = Deployment {
+        metadata: ObjectMeta {
+            name: Some(app_name.to_string()),
+            namespace: Some(app_namespace.to_string()),
+            ..Default::default()
         },
-        "spec": {
-            "replicas": 1,
-            "selector": {
-                "matchLabels": { "app": app_name }
+        spec: Some(DeploymentSpec {
+            replicas: Some(1),
+            selector: LabelSelector {
+                match_labels: Some(labels.clone()),
+                ..Default::default()
             },
-            "template": {
-                "metadata": {
-                    "labels": { "app": app_name }
-                },
-                "spec": {
-                    "containers": [{
-                        "name": app_name,
-                        "image": image_name,
-                        "ports": [{ "containerPort": port }],
-                        // pull from local registry, no auth needed
-                        "imagePullPolicy": "Always",
-                        "env": env_json
-                    }]
-                }
-            }
-        }
-    }))?;
+            template: PodTemplateSpec {
+                metadata: Some(ObjectMeta {
+                    labels: Some(labels.clone()),
+                    ..Default::default()
+                }),
+                spec: Some(PodSpec {
+                    containers: vec![Container {
+                        name: app_name.to_string(),
+                        image: Some(image_name.to_string()),
+                        ports: Some(vec![ContainerPort {
+                            container_port: i32::from(port),
+                            ..Default::default()
+                        }]),
+                        image_pull_policy: Some("Always".to_string()),
+                        env: Some(env),
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }),
+            },
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
 
     let deployments: Api<Deployment> = Api::namespaced(client.clone(), app_namespace);
 
@@ -65,18 +93,23 @@ pub async fn create_deployment<'a>(
         )
         .await?;
 
-    let service: Service = serde_json::from_value(json!({
-        "apiVersion": "v1",
-        "kind": "Service",
-        "metadata": {
-            "name": app_name,
-            "namespace": app_namespace
+    let service = Service {
+        metadata: ObjectMeta {
+            name: Some(app_name.to_string()),
+            namespace: Some(app_namespace.to_string()),
+            ..Default::default()
         },
-        "spec": {
-            "selector": { "app": app_name },
-            "ports": [{ "port": 80, "targetPort": port }]
-        }
-    }))?;
+        spec: Some(ServiceSpec {
+            selector: Some(labels),
+            ports: Some(vec![ServicePort {
+                port: 80,
+                target_port: Some(IntOrString::Int(i32::from(port))),
+                ..Default::default()
+            }]),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
 
     let services: Api<Service> = Api::namespaced(client.clone(), app_namespace);
     services
@@ -97,34 +130,37 @@ pub async fn create_http_route(
 ) -> anyhow::Result<String> {
     let deploy_url = format!("{app_name}.app.iti");
 
-    let http_route: HTTPRoute = serde_json::from_value(json!({
-        "apiVersion": "gateway.networking.k8s.io/v1",
-        "kind": "HTTPRoute",
-        "metadata": {
-            "name": app_name,
-            "namespace": app_namespace
+    let http_route = HTTPRoute {
+        metadata: ObjectMeta {
+            name: Some(app_name.to_string()),
+            namespace: Some(app_namespace.to_string()),
+            ..Default::default()
         },
-        "spec": {
-            "parentRefs": [
-                {
-                    "name": "apps-gateway",
-                    "namespace": "default"
-                }
-            ],
-            "hostnames": [deploy_url],
-            "rules": [
-                {
-                    "matches": [
-                        {"path": {"type": "PathPrefix", "value": "/"}}
-                    ],
-                    "backendRefs": [
-                        // NOTE: Port must be 80 to align with svc port
-                        {"name": app_name, "port": 80}
-                    ]
-                }
-            ]
-        }
-    }))?;
+        spec: HttpRouteSpec {
+            parent_refs: Some(vec![HttpRouteParentRefs {
+                name: "apps-gateway".to_string(),
+                namespace: Some("default".to_string()),
+                ..Default::default()
+            }]),
+            hostnames: Some(vec![deploy_url.clone()]),
+            rules: Some(vec![HttpRouteRules {
+                matches: Some(vec![HttpRouteRulesMatches {
+                    path: Some(HttpRouteRulesMatchesPath {
+                        r#type: Some(HttpRouteRulesMatchesPathType::PathPrefix),
+                        value: Some("/".to_string()),
+                    }),
+                    ..Default::default()
+                }]),
+                backend_refs: Some(vec![HttpRouteRulesBackendRefs {
+                    name: app_name.to_string(),
+                    port: Some(80),
+                    ..Default::default()
+                }]),
+                ..Default::default()
+            }]),
+        },
+        status: None,
+    };
 
     let http_routes: Api<HTTPRoute> = Api::namespaced(client.clone(), app_namespace);
 
