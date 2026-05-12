@@ -209,4 +209,11 @@ public class AppController {
             triggerType
         );
     }
+
+    @DeleteMapping("/{appId}")
+    public ResponseEntity<Void> deleteApp(@PathVariable Integer appId) {
+        return appService.deleteApp(appId)
+            ? ResponseEntity.status(HttpStatus.NO_CONTENT).build()
+            : ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    }
 }

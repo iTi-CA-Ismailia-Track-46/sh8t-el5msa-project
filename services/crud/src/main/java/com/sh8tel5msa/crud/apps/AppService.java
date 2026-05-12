@@ -171,4 +171,12 @@ public class AppService {
             userContext.getUsername()
         );
     }
+
+    public boolean deleteApp(Integer appId) {
+        if (!appRepository.existsById(appId)) {
+            throw new ResourceNotFoundException(App.class, appId);
+        }
+        appRepository.deleteById(appId);
+        return true;
+    }
 }
