@@ -1,0 +1,15 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: sh8t-el5msa-project-sealed-secrets-key
+  namespace: kube-system
+spec:
+  secretName: sh8t-el5msa-project-sealed-secrets-key
+  isCA: true
+  commonName: "sealed-secret"
+  issuerRef:
+    name: iti-ca-issuer
+    kind: ClusterIssuer
+  secretTemplate:
+    labels:
+      sealedsecrets.bitnami.com/sealed-secrets-key: "active"

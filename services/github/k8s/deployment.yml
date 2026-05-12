@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: github
+  namespace: sh8t-el5msa
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: github
+  template:
+    metadata:
+      labels:
+        app: github
+    spec:
+      containers:
+        - name: github
+          image: zot.registry.svc.cluster.local:5000/sh8t-el5msa/github:latest
+          ports:
+            - containerPort: 3001
+          envFrom:
+            - configMapRef:
+                name: github-config
+          env:
+            - name: GITHUB_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: github-webhook-secret
+                  key: webhook-secret
+          volumeMounts:
+            - name: github-private-key
+              mountPath: /run/secrets/github-app-key.pem
+              subPath: github-app-key.pem
+              readOnly: true
+      volumes:
+        - name: github-private-key
+          secret:
+            secretName: github-app-secret
+            items:
+              - key: github-private-key
+                path: github-app-key.pem
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: github
+  namespace: sh8t-el5msa
+spec:
+  selector:
+    app: github
+  ports:
+    - port: 80
+      targetPort: 3001
+      nodePort: 30001
+      name: http
+      protocol: TCP
+  type: NodePort

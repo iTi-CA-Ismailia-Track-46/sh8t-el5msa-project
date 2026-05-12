@@ -1,0 +1,10 @@
+node_modules;
+dist;
+k8s;
+.env.example;
+.git;
+.gitignore;
+README.md;
+temp_listener.cjs;
+*.sh;
+sh8t-el5msa-platform.2026-05-02.private-key.pem
