@@ -1,3 +1,4 @@
+#!/bin/bash
 cd "$(dirname "$0")"
 
 helm repo add stakater https://stakater.github.io/stakater-charts
