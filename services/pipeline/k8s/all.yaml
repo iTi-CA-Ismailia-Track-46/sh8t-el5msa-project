@@ -63,6 +63,8 @@ kind: Deployment
 metadata:
   name: pipeline
   namespace: build-pipeline
+  annotations:
+    reloader.stakater.com/auto: "true"
   labels:
     app: pipeline
 spec:
