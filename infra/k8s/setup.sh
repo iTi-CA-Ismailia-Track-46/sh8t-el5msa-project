@@ -15,3 +15,6 @@ kubectl apply -f ./kaniko
 
 # Setup zot (assumes Kubectl and Helm are installed)
 bash ./zot/setup.sh
+
+# Setup reloader (assumes Kubectl and Helm are installed)
+bash ./reloader/setup.sh
