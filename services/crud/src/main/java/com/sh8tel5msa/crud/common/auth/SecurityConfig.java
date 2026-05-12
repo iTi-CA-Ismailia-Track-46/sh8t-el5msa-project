@@ -29,7 +29,10 @@ public class SecurityConfig {
                         "/internal/**",
                         "/v3/api-docs/**",
                         "/swagger-ui/**",
-                        "/reference/**"
+                        "/reference/**",
+                        "/api/v1/api-docs/**",
+                        "/scalar/**",
+                        "/scalar"
                     )
                     .permitAll()
                     .anyRequest()
