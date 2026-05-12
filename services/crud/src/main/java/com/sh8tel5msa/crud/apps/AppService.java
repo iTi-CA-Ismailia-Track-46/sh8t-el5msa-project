@@ -11,6 +11,7 @@ import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserRepository;
+
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -179,4 +180,7 @@ public class AppService {
         appRepository.deleteById(appId);
         return true;
     }
+
+
+    
 }
