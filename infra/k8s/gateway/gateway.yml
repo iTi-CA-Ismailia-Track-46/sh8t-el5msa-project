@@ -9,14 +9,14 @@ spec:
         - name: http
           port: 80
           protocol: HTTP
-          hostname: "*.sh8t-el5msa.ddns.net"
+          hostname: "*.sh8t-el5msa.opik.net"
           allowedRoutes:
               namespaces:
                   from: All
         - name: https
           port: 443
           protocol: HTTPS
-          hostname: "*.sh8t-el5msa.ddns.net"
+          hostname: "*.sh8t-el5msa.opik.net"
           tls:
               mode: Terminate
               certificateRefs:

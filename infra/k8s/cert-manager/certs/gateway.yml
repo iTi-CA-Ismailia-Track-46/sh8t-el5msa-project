@@ -9,4 +9,4 @@ spec:
         name: iti-ca-issuer
         kind: ClusterIssuer
     dnsNames:
-        - "*.sh8t-el5msa.ddns.net"
+        - "*.sh8t-el5msa.opik.net"
