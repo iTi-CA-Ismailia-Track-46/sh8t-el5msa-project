@@ -101,7 +101,7 @@ Deploy behavior:
 - service port: `80 -> <app_port>`
 - image pull policy: `Always`
 - returned app URL is currently a placeholder format:
-  - `http://<app_name>.app.iti`
+  - `http://<app_name>.sh8t-el5msa.opik.net`
 
 ## Running locally
 

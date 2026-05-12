@@ -127,8 +127,9 @@ pub async fn create_http_route(
     client: &Client,
     app_name: &str,
     app_namespace: &str,
+    domain_name: &str
 ) -> anyhow::Result<String> {
-    let deploy_url = format!("{app_name}.app.iti");
+    let deploy_url = format!("{app_name}.{domain_name}");
 
     let http_route = HTTPRoute {
         metadata: ObjectMeta {
