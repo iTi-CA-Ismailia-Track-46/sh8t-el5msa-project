@@ -18,20 +18,15 @@ spec:
           image: zot.registry.svc.cluster.local:5000/sh8t-el5msa/github:latest
           ports:
             - containerPort: 3001
+          envFrom:
+            - configMapRef:
+                name: github-config
           env:
-            - name: GITHUB_APP_ID
-              value: "3576497"
             - name: GITHUB_WEBHOOK_SECRET
               valueFrom:
                 secretKeyRef:
                   name: github-webhook-secret
                   key: webhook-secret
-            - name: DEPLOY_TARGET_URL
-              value: "http://crud.sh8t-el5msa.svc.cluster.local/internal/apps/deploy"
-            - name: PORT
-              value: "3001"
-            - name: GITHUB_PRIVATE_KEY_PATH
-              value: "/run/secrets/github-app-key.pem"
           volumeMounts:
             - name: github-private-key
               mountPath: /run/secrets/github-app-key.pem
