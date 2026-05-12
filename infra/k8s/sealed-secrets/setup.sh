@@ -1,3 +1,5 @@
+cd "$(dirname "$0")"
+
 kubectl apply -f ./certificate.yml
 
 helm repo add sealed-secrets https://bitnami-labs.github.io/sealed-secrets
@@ -12,6 +14,6 @@ if [ -z "$KUBESEAL_VERSION" ]; then
     exit 1
 fi
 
-curl -OL "https://github.com/bitnami-labs/sealed-secrets/releases/download/v${KUBESEAL_VERSION}/kubeseal-${KUBESEAL_VERSION}-linux-amd64.tar.gz"
-tar -xvzf kubeseal-${KUBESEAL_VERSION}-linux-amd64.tar.gz kubeseal
-sudo install -m 755 kubeseal /usr/local/bin/kubeseal
+curl -o "/tmp/kubeseal-${KUBESEAL_VERSION}-linux-amd64.tar.gz" -OL "https://github.com/bitnami-labs/sealed-secrets/releases/download/v${KUBESEAL_VERSION}/kubeseal-${KUBESEAL_VERSION}-linux-amd64.tar.gz"
+tar -xvzf "/tmp/kubeseal-${KUBESEAL_VERSION}-linux-amd64.tar.gz" -C /tmp
+sudo install -m 755 /tmp/kubeseal /usr/local/bin/kubeseal

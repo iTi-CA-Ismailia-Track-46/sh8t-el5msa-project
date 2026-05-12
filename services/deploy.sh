@@ -22,13 +22,16 @@ kubectl rollout status deployment/auth -n sh8t-el5msa --timeout=60s
 # 3. CRUD service - Postgres
 echo "Deploying Postgres..."
 kubectl apply -f ./crud/k8s/ns.yaml
+kubectl apply -f ./crud/k8s/postgres-sealed-secret.yaml
 kubectl apply -f ./crud/k8s/postgres-deployment.yaml
 kubectl rollout status deployment/postgres -n sh8t-el5msa --timeout=60s
 
 # 4. CRUD service - Main App
 echo "Building CRUD Service..."
 bash ./crud/k8s/build-and-push.sh
+kubectl apply -f ./crud/k8s/crud-db-sealed-secret.yaml
 kubectl apply -f ./crud/k8s/crud-configmap.yaml
+kubectl apply -f ./crud/k8s/all.yaml
 kubectl rollout restart deployment/crud -n sh8t-el5msa
 kubectl rollout status deployment/crud -n sh8t-el5msa --timeout=60s
 

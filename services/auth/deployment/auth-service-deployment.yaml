@@ -30,6 +30,8 @@ spec:
                   envFrom:
                       - configMapRef:
                             name: auth-service-cm
+                      - secretRef:
+                            name: auth-service-secret
                   ports:
                       - containerPort: 8000
                         name: http
