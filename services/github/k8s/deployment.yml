@@ -53,7 +53,5 @@ spec:
   ports:
     - port: 80
       targetPort: 3001
-      nodePort: 30001
       name: http
       protocol: TCP
-  type: NodePort
