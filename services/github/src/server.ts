@@ -62,6 +62,8 @@ webhooks.on("push", async (event) => {
     const commitSha = after;
     const cloneUrl = repository.clone_url;
     const installationId = installation?.id;
+    // Will use no `.git` suffix convention (CRUD already uses this)
+    const repoUrl = cloneUrl.replace(/\.git$/, "").replace(/\/$/, "");
 
     const log = logger.child({
         event: "push",
@@ -73,7 +75,7 @@ webhooks.on("push", async (event) => {
 
     log.info("Processing push webhook");
 
-    const deployRequest = { repoUrl: cloneUrl, branch, commitSha };
+    const deployRequest = { repoUrl, branch, commitSha };
 
     try {
         log.debug(
