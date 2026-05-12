@@ -11,6 +11,7 @@ pub struct Config {
     pub apps_namespace: String,
     /// Used to contact CRUD API
     pub update_deployment_url: String,
+    pub base_domain_name: String,
 }
 
 impl Config {

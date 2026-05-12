@@ -87,6 +87,7 @@ pub async fn orchestrate_pipeline(
                 &context.kube_client,
                 &params.app_name,
                 &context.config.apps_namespace,
+                &context.config.base_domain_name,
             )
             .await
             {

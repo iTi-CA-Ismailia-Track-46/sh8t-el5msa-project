@@ -54,7 +54,7 @@ public class DataSeeder implements CommandLineRunner {
         app.setAppType(AppType.SERVER);
         app.setPort(3000);
         app.setStatus(AppStatus.RUNNING);
-        app.setUrl("http://my-mock-app.app.iti");
+        app.setUrl("http://my-mock-app.sh8t-el5msa.opik.net");
         app.setCurrentSha("a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2");
         appRepository.save(app);
 
