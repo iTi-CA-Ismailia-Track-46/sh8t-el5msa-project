@@ -3,6 +3,8 @@ kind: Deployment
 metadata:
     name: auth
     namespace: sh8t-el5msa
+    annotations:
+      reloader.stakater.com/auto: "true"
     labels:
         app: auth
 spec:

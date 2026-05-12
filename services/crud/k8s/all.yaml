@@ -39,6 +39,8 @@ kind: Deployment
 metadata:
     name: crud
     namespace: sh8t-el5msa
+    annotations:
+        reloader.stakater.com/auto: "true"
     labels:
         app: crud
 spec:

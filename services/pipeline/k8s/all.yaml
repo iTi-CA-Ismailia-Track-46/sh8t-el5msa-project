@@ -77,6 +77,8 @@ kind: Deployment
 metadata:
     name: pipeline
     namespace: sh8t-el5msa
+    annotations:
+      reloader.stakater.com/auto: "true"
     labels:
         app: pipeline
 spec:
