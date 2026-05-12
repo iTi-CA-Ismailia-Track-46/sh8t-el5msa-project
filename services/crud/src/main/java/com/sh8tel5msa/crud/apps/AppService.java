@@ -173,12 +173,10 @@ public class AppService {
         );
     }
 
-    public boolean deleteApp(Integer appId) {
-        if (!appRepository.existsById(appId)) {
-            throw new ResourceNotFoundException(App.class, appId);
-        }
+    public App deleteApp(Integer appId) {
+        App app = appRepository.findById(appId).orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
         appRepository.deleteById(appId);
-        return true;
+        return app;
     }
 
 

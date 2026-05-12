@@ -36,13 +36,15 @@ public class KubeService {
                 .withName(appName)
                 .get() != null;
 
+                System.out.println(deploymentExists + ", " + serviceExists + ", " + routeExists);
+
             return deploymentExists && serviceExists && routeExists;
         } catch (Exception e) {
             return false;
         }
     }
 
-    public boolean deleteAppFromCluster(String namespace, String appName) {
+    public void deleteAppFromCluster(String namespace, String appName) {
         
         
             if(!checkIfAppExistsInCluster(namespace, appName)) {
@@ -69,10 +71,6 @@ public class KubeService {
                 .inNamespace(namespace)
                 .withName(appName)
                 .delete();
-
-                return true;
-
-        
     }
     
 }
