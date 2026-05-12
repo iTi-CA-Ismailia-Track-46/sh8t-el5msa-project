@@ -70,7 +70,6 @@ data:
     BUILD_NAMESPACE: "build-pipeline"
     MAX_BUILD_SECONDS: "300"
     APPS_NAMESPACE: "apps"
-    # Use the internal service DNS name for the crud service
     UPDATE_DEPLOYMENT_URL: "http://crud.sh8t-el5msa.svc.cluster.local/internal/apps/deployments/status"
 ---
 apiVersion: apps/v1

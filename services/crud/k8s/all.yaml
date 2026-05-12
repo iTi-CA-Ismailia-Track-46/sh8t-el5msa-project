@@ -34,15 +34,6 @@ subjects:
       name: crud
       namespace: sh8t-el5msa
 ---
-apiVersion: v1
-kind: Secret
-metadata:
-    name: crud-db-credentials
-    namespace: sh8t-el5msa
-stringData:
-    SPRING_DATASOURCE_USERNAME: "demo"
-    SPRING_DATASOURCE_PASSWORD: "demo"
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:

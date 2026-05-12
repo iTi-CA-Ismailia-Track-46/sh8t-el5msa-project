@@ -1,14 +1,3 @@
-# TODO: Credentials should be moved to a sealed secret
-apiVersion: v1
-kind: Secret
-metadata:
-    name: postgres-credentials
-    namespace: sh8t-el5msa
-stringData:
-    POSTGRES_DB: "demo"
-    POSTGRES_USER: "demo"
-    POSTGRES_PASSWORD: "demo"
----
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
