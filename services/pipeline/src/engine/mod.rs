@@ -1,0 +1,109 @@
+use crate::api::Context;
+use crate::api::dtos::BuildStatusDto;
+use crate::engine::deploy::{create_deployment, create_http_route};
+use crate::engine::types::{DeployParams, DeploymentTaskParams};
+use crate::engine::watch::wait_for_job;
+use tracing::{error, info, info_span, instrument};
+
+pub use build::create_build_job;
+
+mod build;
+mod deploy;
+pub mod types;
+mod watch;
+
+/// Spawns the pipeline orchestration in a background task.
+pub fn spawn_pipeline(context: Context, job_name: String, params: DeploymentTaskParams) {
+    tokio::spawn(async move {
+        info!(job_name = %job_name, "background execution thread started");
+
+        let (image_tag, status) = match orchestrate_pipeline(&context, &job_name, params).await {
+            Ok((image_tag, url)) => (Some(image_tag), BuildStatusDto::Running { url }),
+            Err(reason) => (None, BuildStatusDto::Failed { reason }),
+        };
+
+        info!(job_name = %job_name, "triggering pipeline status update to crud-api");
+        if let Err(e) = context
+            .crud_api_client
+            .update_status(&job_name, status, image_tag)
+            .await
+        {
+            error!(job_name = %job_name, error = %e, "background status update failed");
+        }
+    });
+}
+
+/// The synchronous/sequential pipeline execution logic.
+#[instrument(
+    name = "pipeline.watch_and_deploy",
+    skip(context),
+    fields(job_name = %job_name)
+)]
+pub async fn orchestrate_pipeline(
+    context: &Context,
+    job_name: &str,
+    params: DeploymentTaskParams,
+) -> Result<(String, String), String> {
+    let orchestration_span = info_span!(
+        "pipeline.orchestration",
+        app_name = %params.app_name,
+        reference = %params.reference,
+        app_port = params.app_port
+    );
+    let _enter = orchestration_span.enter();
+
+    info!("waiting for build job completion");
+    let success = wait_for_job(
+        context.kube_client.clone(),
+        job_name,
+        &context.config.build_namespace,
+    )
+    .await;
+    info!(build_succeeded = success, "build job watcher completed");
+
+    if !success {
+        error!("kaniko build failed, marking job as failed");
+        return Err("Kaniko build failed".to_string());
+    }
+
+    let image_name = format!(
+        "{}/{}:{}",
+        context.config.registry_url, params.app_name, params.reference
+    );
+    info!(%image_name, namespace = context.config.apps_namespace, "starting deployment apply");
+
+    let deployment_params = DeployParams {
+        app_name: &params.app_name,
+        app_namespace: &context.config.apps_namespace,
+        image_name: &image_name,
+        port: params.app_port,
+        env_vars: &params.env_vars,
+    };
+
+    let http_route_url = match create_deployment(&context.kube_client, deployment_params).await {
+        Ok(_) => {
+            info!("deployment applied successfully, creating httproute");
+            match create_http_route(
+                &context.kube_client,
+                &params.app_name,
+                &context.config.apps_namespace,
+            )
+            .await
+            {
+                Ok(url) => url,
+                Err(e) => {
+                    error!(error = %e, "httproute creation failed, marking job as failed");
+                    return Err(e.to_string());
+                }
+            }
+        }
+        Err(e) => {
+            error!(error = %e, "deployment failed, marking job as failed");
+            return Err(e.to_string());
+        }
+    };
+
+    info!(%http_route_url, "httproute created successfully");
+
+    Ok((image_name, http_route_url.to_string()))
+}

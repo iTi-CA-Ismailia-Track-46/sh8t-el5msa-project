@@ -1,0 +1,17 @@
+#!/bin/bash
+
+cd "$(dirname "$0")"
+
+kubectl create namespace sh8t-el5msa
+
+# Setup cert-manager and certificates (replace baremetal to kind when needed)
+bash ./cert-manager/setup_baremetal.sh
+
+# Setup Gateway API with Nginx gateway
+bash ./gateway/setup.sh
+
+# Setup kaniko namespaces (assumes Kubectl is installed)
+kubectl apply -f ./kaniko
+
+# Setup zot (assumes Kubectl and Helm are installed)
+bash ./zot/setup.sh

@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+    name: crud-config
+    namespace: sh8t-el5msa
+data:
+    # These properties will be loaded as environment variables by Spring Boot
+    # e.g., SPRING_DATASOURCE_URL will override spring.datasource.url
+    SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres.sh8t-el5msa.svc.cluster.local:5432/demo"
+    # TODO: Use migrations later
+    SPRING_JPA_HIBERNATE_DDL_AUTO: "update"
+    SPRINGDOC_SWAGGER-UI_ENABLED: "true" # From springdoc.swagger-ui.enabled
+    AUTH_SERVICE_AUTH-URL: "http://auth.sh8t-el5msa.svc.cluster.local/api/v1/auth/verify" # From auth.service.auth-url
+    PIPELINE_SERVICE_SERVER-URL: "http://pipeline.sh8t-el5msa.svc.cluster.local" # From pipeline.service.server-url
+    GITHUB_SERVICE_SERVER-URL: "http://github.sh8t-el5msa.svc.cluster.local" # From github.service.server-url
+    GITHUB_APP-CREATION-URL: "https://github.com/apps/sh8t-el5msa-platform/installations/new" # From github.app-creation-url
+    SCALAR_ENABLED: "true"
+    SCALAR_URL: http://localhost:8080/v3/api-docs
+    SCALAR_PATH: /docs

@@ -1,0 +1,11 @@
+# Namespace for deploying user apps
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: apps
+---
+# Namespace for running kaniko jobs and pipeline api
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: build-pipeline

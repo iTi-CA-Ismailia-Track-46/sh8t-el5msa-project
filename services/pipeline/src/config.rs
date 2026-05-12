@@ -1,0 +1,20 @@
+use serde::Deserialize;
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct Config {
+    // Also should be set in Dockerfile
+    pub app_port: u16,
+    pub registry_url: String,
+    pub build_namespace: String,
+    pub max_build_seconds: u16,
+    /// NOTE: Subject to change (by using namespace for each app)
+    pub apps_namespace: String,
+    /// Used to contact CRUD API
+    pub update_deployment_url: String,
+}
+
+impl Config {
+    pub fn load() -> envy::Result<Config> {
+        envy::from_env()
+    }
+}
