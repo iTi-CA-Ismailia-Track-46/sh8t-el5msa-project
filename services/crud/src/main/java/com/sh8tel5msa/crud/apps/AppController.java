@@ -35,6 +35,7 @@ public class AppController {
     private final PipelineService pipelineService;
     private final GitHubService gitHubService;
     private final AppMapper appMapper;
+    private final KubeService kubeService;
 
     @PostMapping
     @ResponseStatus(code = HttpStatus.CREATED)
@@ -208,5 +209,12 @@ public class AppController {
             initialStatus,
             triggerType
         );
+    }
+
+    @DeleteMapping("/{appId}")
+    public ResponseEntity<Void> deleteApp(@PathVariable Integer appId) {
+        App app = appService.deleteApp(appId);
+        kubeService.deleteAppFromCluster("apps", app.getAppName());
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }
