@@ -1,34 +1,35 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: auth
-  labels:
-    app: auth
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: auth
-  template:
-    metadata:
-      labels:
+    name: auth
+    namespace: sh8t-el5msa
+    labels:
         app: auth
-    spec:
-      containers:
-        - name: auth
-          image: zot.registry.svc.cluster.local:5000/auth:latest
-          imagePullPolicy: Always ## Keep it always cause the image tag is latest
-          resources:
-            ## TODO add GOMEMLIMIT and GOMAXPROCS ENV vars
-            limits:
-              cpu: 0.1m
-              memory: 100Mi
-            requests:
-              cpu: 0.02m
-              memory: 20Mi
-          envFrom:
-            - configMapRef:
-                name: auth-service-cm
-          ports:
-            - containerPort: 8000
-              name: http
+spec:
+    replicas: 1
+    selector:
+        matchLabels:
+            app: auth
+    template:
+        metadata:
+            labels:
+                app: auth
+        spec:
+            containers:
+                - name: auth
+                  image: zot.registry.svc.cluster.local:5000/sh8t-el5msa/auth:latest
+                  imagePullPolicy: Always ## Keep it always cause the image tag is latest
+                  resources:
+                      ## TODO add GOMEMLIMIT and GOMAXPROCS ENV vars
+                      limits:
+                          cpu: 0.1m
+                          memory: 100Mi
+                      requests:
+                          cpu: 0.02m
+                          memory: 20Mi
+                  envFrom:
+                      - configMapRef:
+                            name: auth-service-cm
+                  ports:
+                      - containerPort: 8000
+                        name: http
