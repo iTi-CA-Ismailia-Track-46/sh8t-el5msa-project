@@ -27,8 +27,9 @@ public class KubeService {
 
             ResourceDefinitionContext routeContext = new ResourceDefinitionContext.Builder()
                 .withGroup("gateway.networking.k8s.io")
-                .withVersion("v1")
+                .withVersion("v1") 
                 .withPlural("httproutes")
+                .withNamespaced(true)
                 .build();
 
             boolean routeExists = kubernetesClient.genericKubernetesResources(routeContext)
@@ -65,6 +66,7 @@ public class KubeService {
                 .withGroup("gateway.networking.k8s.io")
                 .withVersion("v1") 
                 .withPlural("httproutes")
+                .withNamespaced(true)
                 .build();
 
             kubernetesClient.genericKubernetesResources(routeContext)
