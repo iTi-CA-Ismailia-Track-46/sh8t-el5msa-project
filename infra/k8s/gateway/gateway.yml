@@ -24,14 +24,3 @@ spec:
           allowedRoutes:
               namespaces:
                   from: All
-        - name: github
-          port: 3001
-          protocol: HTTPS
-          hostname: "github.internal.sh8t-el5msa.opik.net"
-          tls:
-              mode: Terminate
-              certificateRefs:
-                  - name: app-wildcard-tls
-          allowedRoutes:
-              namespaces:
-                  from: All
