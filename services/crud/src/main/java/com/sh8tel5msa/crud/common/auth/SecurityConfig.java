@@ -31,8 +31,8 @@ public class SecurityConfig {
                         "/swagger-ui/**",
                         "/reference/**",
                         "/api/v1/api-docs/**",
-                        "/scalar/**",
-                        "/scalar"
+                        "/scalar",
+                        "/scalar/**"
                     )
                     .permitAll()
                     .anyRequest()
