@@ -9,14 +9,25 @@ spec:
         - name: http
           port: 80
           protocol: HTTP
-          hostname: "*.app.iti"
+          hostname: "*.sh8t-el5msa.opik.net"
           allowedRoutes:
               namespaces:
                   from: All
         - name: https
           port: 443
           protocol: HTTPS
-          hostname: "*.app.iti"
+          hostname: "*.sh8t-el5msa.opik.net"
+          tls:
+              mode: Terminate
+              certificateRefs:
+                  - name: app-wildcard-tls
+          allowedRoutes:
+              namespaces:
+                  from: All
+        - name: github
+          port: 3001
+          protocol: HTTPS
+          hostname: "github.internal.sh8t-el5msa.opik.net"
           tls:
               mode: Terminate
               certificateRefs:
