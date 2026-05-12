@@ -37,8 +37,6 @@ public class KubeService {
                 .withName(appName)
                 .get() != null;
 
-                System.out.println(deploymentExists + ", " + serviceExists + ", " + routeExists);
-
             return deploymentExists && serviceExists && routeExists;
         } catch (Exception e) {
             return false;
