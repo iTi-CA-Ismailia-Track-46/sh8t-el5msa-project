@@ -38,3 +38,22 @@ bun run lint
 bun run check
 bun run build
 ```
+
+## Docker
+
+```sh
+docker build -t frontend:local .
+docker run --rm -p 3000:3000 \
+  -e PUBLIC_AUTH_API_BASE_URL=http://localhost:8000/api/v1 \
+  -e PUBLIC_CRUD_API_BASE_URL=http://localhost:8080 \
+  frontend:local
+```
+
+## Kubernetes
+
+```sh
+bash ./k8s/build-and-push.sh
+kubectl apply -f ./k8s/config-map.yml
+kubectl apply -f ./k8s/deployment.yml
+kubectl apply -f ./k8s/httproute.yml
+```
