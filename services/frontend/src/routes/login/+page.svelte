@@ -5,7 +5,7 @@
 	import { login } from '$lib/api/auth';
 	import { ApiError } from '$lib/api/error';
 	import { redirectIfAuthenticated } from '$lib/auth/guards';
-	import { setAccessToken } from '$lib/auth/token';
+	import { setTokenPair } from '$lib/auth/token';
 
 	let userName = $state('');
 	let password = $state('');
@@ -23,7 +23,7 @@
 
 		try {
 			const response = await login({ userName, password });
-			setAccessToken(response.data.accessToken);
+			setTokenPair(response.data.accessToken, response.data.refreshToken);
 			await goto(resolve('/apps'));
 		} catch (err) {
 			if (err instanceof ApiError) {

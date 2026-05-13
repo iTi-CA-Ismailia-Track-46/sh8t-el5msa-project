@@ -5,9 +5,13 @@ export const proxyJson = async (
 ): Promise<Response> => {
 	const headers = new Headers();
 	const authHeader = request.headers.get('authorization');
+	const cookieHeader = request.headers.get('cookie');
 
 	if (authHeader) {
 		headers.set('authorization', authHeader);
+	}
+	if (cookieHeader) {
+		headers.set('cookie', cookieHeader);
 	}
 
 	let body: string | undefined;
@@ -32,7 +36,10 @@ export const proxyJson = async (
 
 	const setCookie = upstream.headers.get('set-cookie');
 	if (setCookie) {
-		responseHeaders.set('set-cookie', setCookie);
+		responseHeaders.set(
+			'set-cookie',
+			setCookie.replace(/Path=\/api\/v1\/auth\/refresh/gi, 'Path=/api/auth/refresh')
+		);
 	}
 
 	return new Response(upstream.body, {

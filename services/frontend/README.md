@@ -13,8 +13,8 @@ SvelteKit + TypeScript frontend for the Sh8t El5msa platform.
 
 The app uses internal SvelteKit server routes under `/api/**` as a proxy to avoid browser CORS issues.
 
-- Auth API: `POST /api/v1/auth`, `GET /api/v1/auth/verify`
-- CRUD API: `/apps`, `/apps/{id}`, `/apps/{id}/redeploy`, `/apps/{id}` (DELETE)
+- Auth API: `POST /api/v1/auth`, `POST /api/v1/auth/refresh`, `GET /api/v1/auth/verify`
+- CRUD API: `/apps`, `/apps/{id}`, `/apps/{id}/redeploy`, `/apps/{id}` (DELETE), `/apps/{id}/env` (GET, PUT), `/apps/{id}/env/{key}` (DELETE)
 
 ## Environment variables
 
