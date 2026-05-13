@@ -1,0 +1,30 @@
+replicaCount: 1
+deploymentType: "statefulset"
+
+mode:
+  distributed:
+    enabled: false
+  standalone:
+    enabled: true
+
+auth:
+  enabled: false 
+
+ingress:
+  enabled: false
+
+consoleIngress:
+  enabled: false
+
+secret:
+  existingSecret: rustfs-auth
+
+config:
+  volumes: "/data/drive{0..3}"
+  domain: "app.sh8t-el5msa.opik.net"
+  consoleEnabled: true
+
+storageclass:
+  name: local-path
+  logStorageSize: 1Gi
+  dataStorageSize: 10Gi
