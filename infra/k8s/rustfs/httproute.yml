@@ -5,7 +5,7 @@ metadata:
   namespace: storage
 spec:
   hostnames:
-    - "admin.sh8t-el5msa.opik.net"
+    - "admin.rustfs.sh8t-el5msa.opik.net"
   parentRefs:
     - name: apps-gateway
       namespace: default
