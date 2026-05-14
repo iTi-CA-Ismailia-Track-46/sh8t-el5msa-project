@@ -125,64 +125,6 @@ webhooks.on("push", async (event) => {
     }
 });
 
-// webhooks.on("push", async (event) => {
-//     const { repository, ref, after, installation } = event.payload;
-//     const branch = ref.replace("refs/heads/", "");
-//     const commitSha = after;
-//     const cloneUrl = repository.clone_url;
-//     const installationId = installation?.id;
-//     // Will use no `.git` suffix convention (CRUD already uses this)
-//     const repoUrl = cloneUrl.replace(/\.git$/, "").replace(/\/$/, "");
-
-//     const log = logger.child({
-//         event: "push",
-//         repo: repository.full_name,
-//         branch,
-//         commitSha,
-//         installationId,
-//     });
-
-//     log.info("Processing push webhook");
-
-//     const deployRequest = { repoUrl, branch, commitSha };
-
-//     try {
-//         log.debug(
-//             { deployTarget: DEPLOY_TARGET_URL, payload: deployRequest },
-//             "Posting to deploy endpoint",
-//         );
-
-//         const response = await fetch(DEPLOY_TARGET_URL, {
-//             method: "POST",
-//             headers: { "Content-Type": "application/json" },
-//             body: JSON.stringify(deployRequest),
-//         });
-
-//         const responseText = await response.text();
-
-//         if (!response.ok) {
-//             log.error(
-//                 {
-//                     statusCode: response.status,
-//                     body: responseText,
-//                     deployTarget: DEPLOY_TARGET_URL,
-//                 },
-//                 "Deploy endpoint returned non-2xx response",
-//             );
-//         } else {
-//             log.info(
-//                 { statusCode: response.status, body: responseText },
-//                 "Deploy request accepted",
-//             );
-//         }
-//     } catch (err) {
-//         log.error(
-//             { err, deployTarget: DEPLOY_TARGET_URL },
-//             "Failed to reach deploy endpoint",
-//         );
-//     }
-// });
-
 webhooks.onError((error) => {
     logger.error({ err: error }, "Unhandled webhook error");
 });
@@ -272,58 +214,21 @@ app.post("/internal/github/verify", async (req: Request, res: Response) => {
     log.info({ repoFullName, branch }, "Verifying repository access");
 
     try {
-        const { data: installations } = await githubApp.octokit.request(
-            "GET /app/installations",
+        const { data: installation } = await githubApp.octokit.request(
+            "GET /repos/{owner}/{repo}/installation",
+            { owner, repo },
         );
-        log.debug({ count: installations.length }, "Fetched app installations");
 
-        let targetInstallation = null;
-
-        for (const installation of installations) {
-            try {
-                const octokit = await githubApp.getInstallationOctokit(
-                    installation.id,
-                );
-                const { data } = await octokit.request(
-                    "GET /installation/repositories",
-                );
-                const match = data.repositories.find(
-                    (r) =>
-                        r.full_name.toLowerCase() ===
-                        repoFullName.toLowerCase(),
-                );
-
-                if (match) {
-                    log.info(
-                        { installationId: installation.id, repoFullName },
-                        "Found installation with repo access",
-                    );
-                    targetInstallation = installation;
-                    break;
-                }
-            } catch (err) {
-                log.debug(
-                    { err, installationId: installation.id },
-                    "Installation does not have access — skipping",
-                );
-            }
-        }
-
-        if (!targetInstallation) {
-            log.warn(
-                { repoFullName },
-                "No installation found with access to repository",
-            );
-            return res.status(403).json({
-                error: "No GitHub App installation found with access to this repository",
-                success: false,
-            });
-        }
-
-        const octokit = await githubApp.getInstallationOctokit(
-            targetInstallation.id,
+        log.info(
+            { installationId: installation.id, repoFullName },
+            "Found installation with repo access",
         );
-        const { data: branchData } = await octokit.request(
+
+        const installationOctokit = await githubApp.getInstallationOctokit(
+            installation.id,
+        );
+
+        const { data: branchData } = await installationOctokit.request(
             "GET /repos/{owner}/{repo}/branches/{branch}",
             { owner, repo, branch },
         );
@@ -335,7 +240,18 @@ app.post("/internal/github/verify", async (req: Request, res: Response) => {
         );
 
         return res.json({ commitSha, success: true });
-    } catch (err) {
+    } catch (err: any) {
+        if (err.status === 404) {
+            log.warn(
+                { repoFullName },
+                "No installation found with access to repository",
+            );
+            return res.status(403).json({
+                error: "GitHub App is not installed on this repository or repository does not exist",
+                success: false,
+            });
+        }
+
         log.error(
             { err, repoFullName, branch },
             "Unexpected error during repository verification",
