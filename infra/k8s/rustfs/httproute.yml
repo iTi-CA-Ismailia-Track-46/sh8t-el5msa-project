@@ -42,13 +42,13 @@ spec:
                 type: ReplaceFullPath
                 replaceFullPath: /index.html
         backendRefs:
-          - name: rustfs-svc
-            port: 9000
+          - name: spa-nginx
+            port: 80
       # Catch all other paths
       - matches:
           - path:
               type: PathPrefix
               value: /
         backendRefs:
-          - name: rustfs-svc
-            port: 9000
+          - name: spa-nginx
+            port: 80
