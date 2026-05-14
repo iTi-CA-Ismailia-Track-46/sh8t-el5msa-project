@@ -8,6 +8,13 @@ pub struct EnvVarDto {
     pub value: String,
 }
 
+#[derive(Deserialize, Clone, Debug)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum AppTypeDto {
+    Server,
+    Static,
+}
+
 impl From<EnvVarDto> for engine::types::EnvVar {
     fn from(value: EnvVarDto) -> Self {
         Self {
@@ -23,6 +30,7 @@ pub struct DeployRequestDto {
     pub git_branch: String,
     pub commit_sha: Option<String>,
     pub app_name: String,
+    pub app_type: AppTypeDto,
     pub app_port: u16,
     pub env_vars: Vec<EnvVarDto>,
 }

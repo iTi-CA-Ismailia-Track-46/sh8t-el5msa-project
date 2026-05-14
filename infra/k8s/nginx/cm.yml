@@ -1,64 +1,43 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: spa-nginx-config
-  namespace: storage
-
+    name: spa-nginx-config
+    namespace: storage
 data:
-  default.conf: |
-    # Extract bucket name from subdomain
-    # kofta.sh8t-el5msa.opik.net -> kofta
-    map $host $bucket_name {
-      default "";
-      "~^(?<bucket>[^.]+)\.sh8t-el5msa\.opik\.net$" $bucket;
-    }
+    default.conf: |
+        map $host $bucket_name {
+          default "";
+          "~^(?<bucket>[^.]+)\.sh8t-el5msa\.opik\.net$" $bucket;
+        }
 
-    server {
-      listen 80;
-      server_name _;
+        # log_format debug_storage '$remote_addr - $remote_user [$time_local] '
+        #                         '"$request" $status $body_bytes_sent '
+        #                         'mapped_bucket="$bucket_name" '
+        #                         'upstream_addr="$upstream_addr" '
+        #                         'upstream_status="$upstream_status" '
+        #                         'proxy_host="$host" '
+        #                         'target_uri="$uri"';
 
-      #
-      # CRITICAL FIX:
-      # Do NOT modify XML bodies (remove sub_filter entirely)
-      #
+        server {
+          listen 80;
+          server_name _;
 
-      proxy_intercept_errors on;
+          # access_log /var/log/nginx/access.log debug_storage;
+          # error_log /var/log/nginx/error.log debug;
 
-      #
-      # Convert RustFS bucket errors into real 404
-      #
-      error_page 400 403 = @not_found;
+          resolver 10.96.0.10 valid=5s;
+          proxy_intercept_errors on;
 
-      location @not_found {
-        return 404;
-      }
+          location / {
+            proxy_pass http://rustfs-svc.storage.svc.cluster.local:9000/$bucket_name$uri;
+            proxy_set_header Host rustfs-svc.storage.svc.cluster.local:9000;
 
-      #
-      # Static assets
-      #
-      location ~* \.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|map|json)$ {
-        proxy_pass http://rustfs-svc:9000/$bucket_name$request_uri;
-        proxy_set_header Host rustfs-svc:9000;
-      }
+            error_page 404 = @spa_fallback;
+          }
 
-      #
-      # Main SPA handling
-      #
-      location / {
-        proxy_pass http://rustfs-svc:9000/$bucket_name$request_uri;
-        proxy_set_header Host rustfs-svc:9000;
-
-        proxy_intercept_errors on;
-
-        # SPA fallback ONLY for real 404s
-        error_page 404 = /index.html;
-      }
-
-      #
-      # SPA entrypoint
-      #
-      location = /index.html {
-        proxy_pass http://rustfs-svc:9000/$bucket_name$request_uri;
-        proxy_set_header Host rustfs-svc:9000;
-      }
-    }
+          location @spa_fallback {
+            set $fallback_path "/$bucket_name/index.html";
+            proxy_pass http://rustfs-svc.storage.svc.cluster.local:9000$fallback_path;
+            proxy_set_header Host rustfs-svc.storage.svc.cluster.local:9000;
+          }
+        }

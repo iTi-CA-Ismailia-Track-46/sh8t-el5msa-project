@@ -56,12 +56,9 @@ public class AppController {
 
         // TODO: Decide deployment method based on AppType later
 
-        System.out.println(req);
         var verifyResponse = gitHubService.verify(
             new VerifyRequest(req.repoUrl(), req.branch())
         );
-
-        System.out.println("test");
 
         if (!verifyResponse.success()) {
             throw new GitHubValidationException(verifyResponse.error());
@@ -191,6 +188,7 @@ public class AppController {
             commitSha,
             app.getAppName(),
             app.getPort(),
+            app.getAppType(),
             app.getEnvVars().stream().map(appMapper::toDto).toList()
         );
 

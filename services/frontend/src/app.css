@@ -1,0 +1,121 @@
+:root {
+	font-family:
+		Inter,
+		system-ui,
+		-apple-system,
+		Segoe UI,
+		Roboto,
+		sans-serif;
+	color: #111827;
+	background: #f8fafc;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+}
+
+.container {
+	max-width: 960px;
+	margin: 0 auto;
+	padding: 1rem;
+}
+
+.app-header {
+	background: #0f172a;
+	color: #f8fafc;
+}
+
+.nav {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.brand {
+	color: inherit;
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.links {
+	display: flex;
+	gap: 1rem;
+	align-items: center;
+}
+
+.links button {
+	width: auto;
+}
+
+.app-header a {
+	color: #f8fafc;
+}
+
+a {
+	color: #2563eb;
+	text-decoration: none;
+}
+
+form {
+	display: grid;
+	gap: 0.75rem;
+}
+
+label {
+	font-weight: 600;
+}
+
+input,
+select,
+button,
+textarea {
+	width: 100%;
+	padding: 0.6rem 0.7rem;
+	border: 1px solid #cbd5e1;
+	border-radius: 0.5rem;
+	font: inherit;
+}
+
+button {
+	cursor: pointer;
+	background: #2563eb;
+	color: white;
+	border: none;
+}
+
+button.danger {
+	background: #dc2626;
+}
+
+button.secondary {
+	background: #334155;
+}
+
+.card {
+	background: white;
+	border-radius: 0.75rem;
+	padding: 1rem;
+	box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+	margin-bottom: 1rem;
+}
+
+.row {
+	display: flex;
+	gap: 0.75rem;
+}
+
+.status {
+	display: inline-block;
+	padding: 0.15rem 0.5rem;
+	border-radius: 999px;
+	font-size: 0.8rem;
+	background: #e2e8f0;
+}
+
+.error {
+	color: #b91c1c;
+}

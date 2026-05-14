@@ -57,6 +57,7 @@ public class InternalAppController {
             request.commitSha(),
             app.getAppName(),
             app.getPort(),
+            app.getAppType(),
             app.getEnvVars().stream().map(appMapper::toDto).toList()
         );
 
