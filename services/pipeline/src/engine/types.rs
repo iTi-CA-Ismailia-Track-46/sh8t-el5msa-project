@@ -1,9 +1,19 @@
-pub enum DeploymentType {
-    Server,
-    Static,
+pub struct StaticBuildParams<'a> {
+    pub app_name: &'a str,
+    /// Doesn't include sha or branch, and with https scheme
+    pub repo_url: &'a str,
+    /// Either commit sha or branch
+    pub reference: &'a str,
+    pub build_namespace: &'a str,
+    pub max_build_seconds: u16,
+    pub build_command: &'a str,
+    pub dist_folder: &'a str,
+    pub minio_server_url: &'a str,
+    pub minio_access_key: &'a str,
+    pub minio_secret_key: &'a str,
 }
 
-pub struct BuildParams<'a> {
+pub struct ServerBuildParams<'a> {
     pub image_registry: &'a str,
     pub app_name: &'a str,
     /// Includes sha or branch

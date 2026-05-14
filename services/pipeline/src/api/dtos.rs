@@ -8,7 +8,7 @@ pub struct EnvVarDto {
     pub value: String,
 }
 
-#[derive(Deserialize, Clone)]
+#[derive(Deserialize, Clone, Debug)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum AppTypeDto {
     Server,

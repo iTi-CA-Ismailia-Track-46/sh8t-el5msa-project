@@ -1,12 +1,11 @@
 use crate::api::Context;
-use crate::api::dtos::BuildStatusDto;
+use crate::api::dtos::{AppTypeDto, BuildStatusDto};
 use crate::engine::deploy::{create_deployment, create_http_route};
 use crate::engine::types::{DeployParams, DeploymentTaskParams};
 use crate::engine::watch::wait_for_job;
 use tracing::{error, info, info_span, instrument};
 
-pub use build::create_image_build_job;
-pub use build::create_static_build_job;
+pub use build::create_build_job;
 
 mod build;
 mod deploy;
@@ -14,13 +13,28 @@ pub mod types;
 mod watch;
 
 /// Spawns the pipeline orchestration in a background task.
-pub fn spawn_pipeline(context: Context, job_name: String, params: DeploymentTaskParams) {
+pub fn spawn_pipeline(
+    context: Context,
+    job_name: String,
+    params: DeploymentTaskParams,
+    app_type: AppTypeDto,
+) {
     tokio::spawn(async move {
-        info!(job_name = %job_name, "background execution thread started");
+        info!(job_name = %job_name, app_type = ?app_type, "background execution thread started");
 
-        let (image_tag, status) = match orchestrate_pipeline(&context, &job_name, params).await {
-            Ok((image_tag, url)) => (Some(image_tag), BuildStatusDto::Running { url }),
-            Err(reason) => (None, BuildStatusDto::Failed { reason }),
+        let (image_tag, status) = match app_type {
+            AppTypeDto::Server => {
+                match orchestrate_server_pipeline(&context, &job_name, params).await {
+                    Ok((image_tag, url)) => (Some(image_tag), BuildStatusDto::Running { url }),
+                    Err(reason) => (None, BuildStatusDto::Failed { reason }),
+                }
+            }
+            AppTypeDto::Static => {
+                match orchestrate_static_pipeline(&context, &job_name, params).await {
+                    Ok(url) => (None, BuildStatusDto::Running { url }),
+                    Err(reason) => (None, BuildStatusDto::Failed { reason }),
+                }
+            }
         };
 
         info!(job_name = %job_name, "triggering pipeline status update to crud-api");
@@ -34,13 +48,13 @@ pub fn spawn_pipeline(context: Context, job_name: String, params: DeploymentTask
     });
 }
 
-/// The synchronous/sequential pipeline execution logic.
+/// Orchestration for server apps: build image → deploy → create route
 #[instrument(
     name = "pipeline.watch_and_deploy",
     skip(context),
     fields(job_name = %job_name)
 )]
-pub async fn orchestrate_pipeline(
+pub async fn orchestrate_server_pipeline(
     context: &Context,
     job_name: &str,
     params: DeploymentTaskParams,
@@ -108,4 +122,41 @@ pub async fn orchestrate_pipeline(
     info!(%http_route_url, "httproute created successfully");
 
     Ok((image_name, http_route_url.to_string()))
+}
+
+/// Orchestration for static apps: just wait for build job
+#[instrument(
+    name = "pipeline.static_build",
+    skip(context),
+    fields(job_name = %job_name)
+)]
+pub async fn orchestrate_static_pipeline(
+    context: &Context,
+    job_name: &str,
+    params: DeploymentTaskParams,
+) -> Result<String, String> {
+    info!("waiting for static build job completion");
+    let success = wait_for_job(
+        context.kube_client.clone(),
+        job_name,
+        &context.config.build_namespace,
+    )
+    .await;
+    info!(
+        build_succeeded = success,
+        "static build job watcher completed"
+    );
+
+    if !success {
+        error!("static build job failed, marking as failed");
+        return Err("Static build failed".to_string());
+    }
+
+    let static_url = format!(
+        "http://{}.{}",
+        params.app_name, context.config.base_domain_name
+    );
+    info!(%static_url, "static app built successfully");
+
+    Ok(static_url)
 }
