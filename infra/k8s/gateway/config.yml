@@ -6,9 +6,3 @@ nginx:
         listenerPort: 80
       - port: 30443
         listenerPort: 443
-
-nginxGateway:
-  snippets:
-    enable: true
-  snippetsFilters:
-    enable: true
