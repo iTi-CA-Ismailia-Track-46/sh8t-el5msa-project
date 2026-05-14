@@ -72,7 +72,7 @@ data:
     APPS_NAMESPACE: "apps"
     UPDATE_DEPLOYMENT_URL: "http://crud.sh8t-el5msa.svc.cluster.local/internal/apps/deployments/status"
     BASE_DOMAIN_NAME: "sh8t-el5msa.opik.net"
-    MINIO_SERVER_URL: "rustfs.storage.svc.cluster.local:9000"
+    MINIO_SERVER_URL: "http://rustfs-svc.storage.svc.cluster.local:9000"
 ---
 apiVersion: bitnami.com/v1alpha1
 kind: SealedSecret
