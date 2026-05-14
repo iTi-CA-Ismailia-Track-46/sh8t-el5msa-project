@@ -1,5 +1,6 @@
 package com.sh8tel5msa.crud.common.auth;
 
+import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -8,6 +9,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class AuthFilter extends OncePerRequestFilter {
@@ -49,6 +52,10 @@ public class AuthFilter extends OncePerRequestFilter {
                 .get()
                 .uri(AUTH_URL)
                 .header("Authorization", "Bearer " + token)
+                .header(
+                    CorrelationIdContext.CORRELATION_ID_HEADER,
+                    CorrelationIdContext.getOrCreate()
+                )
                 .retrieve()
                 .toEntity(
                     new ParameterizedTypeReference<Map<String, Object>>() {}
@@ -74,9 +81,10 @@ public class AuthFilter extends OncePerRequestFilter {
                 userContext.setUsername(username);
             }
         } catch (Exception e) {
-            logger.error(
-                "Failed to authenticate token with external server",
-                e
+            log.error(
+                "auth_verification_failed endpoint={} error={}",
+                AUTH_URL,
+                e.getMessage()
             );
             SecurityContextHolder.clearContext();
         }

@@ -9,15 +9,17 @@ use crate::{
         types::{DeploymentTaskParams, ServerBuildParams, StaticBuildParams},
     },
 };
-use axum::{Json, extract::State, response};
+use axum::{Json, extract::{Extension, State}, response};
 use tracing::{error, info};
 
 /// Handles application deployment
 pub async fn deploy_handler(
     State(context): State<Context>,
+    Extension(correlation_id): Extension<String>,
     Json(req): Json<DeployRequestDto>,
 ) -> response::Result<Json<DeployResponseDto>, AppError> {
     info!(
+        correlationId = %correlation_id,
         app_name = %req.app_name,
         git_branch = %req.git_branch,
         git_url = %req.git_url,
@@ -97,7 +99,13 @@ pub async fn deploy_handler(
         }
     };
 
-    engine::spawn_pipeline(context.clone(), job_name.clone(), deploy_params, app_type);
+    engine::spawn_pipeline(
+        context.clone(),
+        job_name.clone(),
+        deploy_params,
+        app_type,
+        correlation_id,
+    );
 
     info!(job_name = %job_name, "responding to deploy request");
 
@@ -115,7 +123,10 @@ pub async fn healthz_handler() -> &'static str {
 /// Readiness probe - Verifies dependencies are accessible before accepting traffic.
 pub async fn readyz_handler(State(context): State<Context>) -> Result<&'static str, AppError> {
     context.kube_client.apiserver_version().await.map_err(|e| {
-        error!(error = %e, "Readiness check failed: Kubernetes API server unreachable");
+        error!(
+            error = %e,
+            "Readiness check failed: Kubernetes API server unreachable"
+        );
         AppError::Internal("Kubernetes API unreachable".to_string())
     })?;
 

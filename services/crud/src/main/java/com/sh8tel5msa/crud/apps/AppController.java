@@ -9,10 +9,12 @@ import com.sh8tel5msa.crud.apps.pipeline.DeployRequest;
 import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
 import com.sh8tel5msa.crud.apps.pipeline.PipelineService;
 import com.sh8tel5msa.crud.common.errors.GitHubValidationException;
+import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+@Slf4j
 @RestController
 @RequestMapping("/apps")
 @RequiredArgsConstructor
@@ -56,11 +59,26 @@ public class AppController {
 
         // TODO: Decide deployment method based on AppType later
 
+        log.info(
+            "app_create_requested repoUrl={} branch={} appName={} appType={}",
+            req.repoUrl(),
+            req.branch(),
+            req.appName(),
+            req.appType()
+        );
+
         var verifyResponse = gitHubService.verify(
+            CorrelationIdContext.getOrCreate(),
             new VerifyRequest(req.repoUrl(), req.branch())
         );
 
         if (!verifyResponse.success()) {
+            log.warn(
+                "app_create_repo_verification_failed repoUrl={} branch={} error={}",
+                req.repoUrl(),
+                req.branch(),
+                verifyResponse.error()
+            );
             throw new GitHubValidationException(verifyResponse.error());
         }
 
@@ -73,6 +91,12 @@ public class AppController {
             app,
             TriggerType.INITIAL,
             verifyResponse.commitSha()
+        );
+        log.info(
+            "app_create_deployment_started appId={} jobName={} status={}",
+            app.getId(),
+            deployment.getJobName(),
+            deployment.getStatus()
         );
 
         AppDto appDto = appMapper.toDto(app);
@@ -95,15 +119,18 @@ public class AppController {
         // check auth, get userid
         // return appdto, no up check (pod status), do in details route
 
-        return appService
+        var apps = appService
             .getAppsForUser()
             .stream()
             .map(appMapper::toDto)
             .toList();
+        log.info("apps_list_requested count={}", apps.size());
+        return apps;
     }
 
     @GetMapping("/{appId}")
     public AppDetailsDto getAppDetails(@PathVariable Integer appId) {
+        log.info("app_details_requested appId={}", appId);
         // Will throw if the app isn't owned by user
         var app = appService.getApp(appId);
         var deployment = appService.getLatestDeployment(appId);
@@ -159,11 +186,18 @@ public class AppController {
     public ResponseEntity<DeploymentDto> redeployApp(
         @PathVariable Integer appId
     ) {
+        log.info("app_redeploy_requested appId={}", appId);
         var app = appService.getApp(appId);
         var deployment = deployOrRedeploy(
             app,
             TriggerType.MANUAL,
             app.getCurrentSha()
+        );
+        log.info(
+            "app_redeploy_started appId={} jobName={} status={}",
+            appId,
+            deployment.getJobName(),
+            deployment.getStatus()
         );
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -182,6 +216,13 @@ public class AppController {
         TriggerType triggerType,
         String commitSha
     ) {
+        log.info(
+            "pipeline_deploy_requested appId={} appName={} trigger={} reference={}",
+            app.getId(),
+            app.getAppName(),
+            triggerType,
+            commitSha
+        );
         var deployRequest = new DeployRequest(
             app.getRepoUrl(),
             app.getBranch(),
@@ -192,7 +233,16 @@ public class AppController {
             app.getEnvVars().stream().map(appMapper::toDto).toList()
         );
 
-        var resp = pipelineService.deploy(deployRequest);
+        var resp = pipelineService.deploy(
+            CorrelationIdContext.getOrCreate(),
+            deployRequest
+        );
+        log.info(
+            "pipeline_deploy_accepted appId={} jobName={} statusType={}",
+            app.getId(),
+            resp.jobName(),
+            resp.status().getClass().getSimpleName()
+        );
 
         var initialStatus =
             resp.status() instanceof DeployStatus.Building
@@ -211,8 +261,10 @@ public class AppController {
 
     @DeleteMapping("/{appId}")
     public ResponseEntity<Void> deleteApp(@PathVariable Integer appId) {
+        log.info("app_delete_requested appId={}", appId);
         App app = appService.deleteApp(appId);
         kubeService.deleteAppFromCluster("apps", app.getAppName());
+        log.info("app_delete_completed appId={} appName={}", appId, app.getAppName());
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }

@@ -18,9 +18,15 @@ pub fn spawn_pipeline(
     job_name: String,
     params: DeploymentTaskParams,
     app_type: AppTypeDto,
+    correlation_id: String,
 ) {
     tokio::spawn(async move {
-        info!(job_name = %job_name, app_type = ?app_type, "background execution thread started");
+        info!(
+            correlationId = %correlation_id,
+            job_name = %job_name,
+            app_type = ?app_type,
+            "background execution thread started"
+        );
 
         let (image_tag, status) = match app_type {
             AppTypeDto::Server => {
@@ -37,13 +43,22 @@ pub fn spawn_pipeline(
             }
         };
 
-        info!(job_name = %job_name, "triggering pipeline status update to crud-api");
+        info!(
+            correlationId = %correlation_id,
+            job_name = %job_name,
+            "triggering pipeline status update to crud-api"
+        );
         if let Err(e) = context
             .crud_api_client
-            .update_status(&job_name, status, image_tag)
+            .update_status(&job_name, status, image_tag, &correlation_id)
             .await
         {
-            error!(job_name = %job_name, error = %e, "background status update failed");
+            error!(
+                correlationId = %correlation_id,
+                job_name = %job_name,
+                error = %e,
+                "background status update failed"
+            );
         }
     });
 }
@@ -74,7 +89,10 @@ pub async fn orchestrate_server_pipeline(
         &context.config.build_namespace,
     )
     .await;
-    info!(build_succeeded = success, "build job watcher completed");
+    info!(
+        build_succeeded = success,
+        "build job watcher completed"
+    );
 
     if !success {
         error!("kaniko build failed, marking job as failed");
@@ -85,7 +103,11 @@ pub async fn orchestrate_server_pipeline(
         "{}/{}:{}",
         context.config.registry_url, params.app_name, params.reference
     );
-    info!(%image_name, namespace = context.config.apps_namespace, "starting deployment apply");
+    info!(
+        %image_name,
+        namespace = context.config.apps_namespace,
+        "starting deployment apply"
+    );
 
     let deployment_params = DeployParams {
         app_name: &params.app_name,
@@ -108,13 +130,19 @@ pub async fn orchestrate_server_pipeline(
             {
                 Ok(url) => url,
                 Err(e) => {
-                    error!(error = %e, "httproute creation failed, marking job as failed");
+                    error!(
+                        error = %e,
+                        "httproute creation failed, marking job as failed"
+                    );
                     return Err(e.to_string());
                 }
             }
         }
         Err(e) => {
-            error!(error = %e, "deployment failed, marking job as failed");
+            error!(
+                error = %e,
+                "deployment failed, marking job as failed"
+            );
             return Err(e.to_string());
         }
     };

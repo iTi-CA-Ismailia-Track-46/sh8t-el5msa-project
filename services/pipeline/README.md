@@ -75,6 +75,12 @@ Defined in `src/main.rs`:
 - `BUILD_NAMESPACE = build-pipeline`
 - `APPS_NAMESPACE = apps`
 
+Logging:
+
+- default output format is structured JSON
+- set `LOG_FORMAT=pretty` for local, human-readable logs
+- request logs include and return `x-correlation-id` (`x-request-id` alias)
+
 ## Kubernetes dependencies and assumptions
 
 This service assumes the cluster already has:

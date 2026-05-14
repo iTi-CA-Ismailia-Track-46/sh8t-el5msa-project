@@ -1,8 +1,12 @@
+import { getOrCreateCorrelationId, logHttp, setCorrelationHeaders } from '$lib/server/logger';
+
 export const proxyJson = async (
 	request: Request,
 	url: string,
 	method: 'GET' | 'POST' | 'PUT' | 'DELETE'
 ): Promise<Response> => {
+	const correlationId = getOrCreateCorrelationId(request);
+	const startedAt = Date.now();
 	const headers = new Headers();
 	const authHeader = request.headers.get('authorization');
 	const cookieHeader = request.headers.get('cookie');
@@ -13,6 +17,7 @@ export const proxyJson = async (
 	if (cookieHeader) {
 		headers.set('cookie', cookieHeader);
 	}
+	setCorrelationHeaders(headers, correlationId);
 
 	let body: string | undefined;
 	if (method === 'POST' || method === 'PUT') {
@@ -22,17 +27,31 @@ export const proxyJson = async (
 		}
 	}
 
-	const upstream = await fetch(url, {
-		method,
-		headers,
-		body
-	});
+	let upstream: Response;
+	try {
+		upstream = await fetch(url, {
+			method,
+			headers,
+			body
+		});
+	} catch (error) {
+		logHttp('error', {
+			correlationId,
+			method,
+			path: new URL(url).pathname,
+			status: 502,
+			durationMs: Date.now() - startedAt,
+			error: error instanceof Error ? error.message : String(error)
+		});
+		throw error;
+	}
 
 	const responseHeaders = new Headers();
 	const contentType = upstream.headers.get('content-type');
 	if (contentType) {
 		responseHeaders.set('content-type', contentType);
 	}
+	setCorrelationHeaders(responseHeaders, correlationId);
 
 	const setCookie = upstream.headers.get('set-cookie');
 	if (setCookie) {
@@ -41,6 +60,16 @@ export const proxyJson = async (
 			setCookie.replace(/Path=\/api\/v1\/auth\/refresh/gi, 'Path=/api/auth/refresh')
 		);
 	}
+
+	const status = upstream.status;
+	const level = status >= 500 ? 'error' : status >= 400 ? 'warn' : 'info';
+	logHttp(level, {
+		correlationId,
+		method,
+		path: new URL(url).pathname,
+		status,
+		durationMs: Date.now() - startedAt
+	});
 
 	return new Response(upstream.body, {
 		status: upstream.status,

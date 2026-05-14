@@ -65,6 +65,7 @@ metadata:
     namespace: sh8t-el5msa
 data:
     RUST_LOG: "info"
+    LOG_FORMAT: "pretty"
     APP_PORT: "6969"
     REGISTRY_URL: "zot.registry.svc.cluster.local:5000"
     BUILD_NAMESPACE: "build-pipeline"

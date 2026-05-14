@@ -1,8 +1,10 @@
 package com.sh8tel5msa.crud.common.errors;
 
+import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -112,15 +115,23 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(problem, HttpStatus.BAD_REQUEST);
     }
 
-    @ExceptionHandler
+    @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ProblemDetail> catchAll(
         RuntimeException ex,
         HttpServletRequest request
     ) {
+        var safeErrorMessage = ex.getMessage() == null
+            ? "n/a"
+            : ex.getMessage().replace("\"", "'").replaceAll("[\\r\\n]+", " ");
+        log.error(
+            "request_failed path={} errorType={} error={}",
+            request.getRequestURI(),
+            ex.getClass().getSimpleName(),
+            safeErrorMessage
+        );
         var problem = buildProblemDetail(
             HttpStatus.INTERNAL_SERVER_ERROR,
-            // TODO: Replace with "Something went wrong" after testing
-            ex.getMessage(),
+            "Something went wrong",
             request
         );
 
@@ -135,6 +146,10 @@ public class GlobalExceptionHandler {
         var problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setTitle(status.getReasonPhrase());
         problem.setProperty("path", request.getRequestURI());
+        problem.setProperty(
+            "correlationId",
+            CorrelationIdContext.getOrCreate()
+        );
         return problem;
     }
 }
