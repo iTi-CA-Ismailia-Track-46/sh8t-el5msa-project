@@ -52,8 +52,8 @@ impl<'a> BuildConfig for ServerBuildParams<'a> {
     }
 
     fn build_args(&self) -> Option<Vec<String>> {
-        let latest_dest = format!("{}:latest", self.image_registry);
-        let ref_dest = format!("{}:{}", self.image_registry, self.reference);
+        let latest_dest = format!("{}/{}:latest", self.image_registry, self.app_name);
+        let ref_dest = format!("{}/{}:{}", self.image_registry,self.app_name, self.reference);
 
         Some(vec![
             format!("--context={}", self.repo_url),
