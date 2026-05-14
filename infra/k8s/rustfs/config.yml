@@ -22,9 +22,11 @@ secret:
 config:
   volumes: "/data/drive{0..3}"
   consoleEnabled: true
-  rustfs:
-    serverDomains: "sh8t-el5msa.opik.net"
-    domains: "sh8t-el5msa.opik.net"
+  # rustfs:
+  #   serverDomains: "sh8t-el5msa.opik.net"
+  #   domains: "sh8t-el5msa.opik.net"
+  s3:
+    forcePathStyle: true
 
 storageclass:
   name: local-path

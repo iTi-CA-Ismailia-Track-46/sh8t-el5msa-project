@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spa-nginx
+  namespace: storage
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: spa-nginx
+  template:
+    metadata:
+      labels:
+        app: spa-nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: nginx-config
+              mountPath: /etc/nginx/conf.d
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+      volumes:
+        - name: nginx-config
+          configMap:
+            name: spa-nginx-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spa-nginx
+  namespace: storage
+spec:
+  selector:
+    app: spa-nginx
+  ports:
+    - port: 80
+      targetPort: 80
