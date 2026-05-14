@@ -12,6 +12,9 @@ pub struct Config {
     /// Used to contact CRUD API
     pub update_deployment_url: String,
     pub base_domain_name: String,
+    pub minio_server_url: String,
+    pub minio_access_key: String,
+    pub minio_secret_key: String,
 }
 
 impl Config {

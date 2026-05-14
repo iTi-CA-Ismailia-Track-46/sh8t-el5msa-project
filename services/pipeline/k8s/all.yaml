@@ -72,6 +72,22 @@ data:
     APPS_NAMESPACE: "apps"
     UPDATE_DEPLOYMENT_URL: "http://crud.sh8t-el5msa.svc.cluster.local/internal/apps/deployments/status"
     BASE_DOMAIN_NAME: "sh8t-el5msa.opik.net"
+    MINIO_SERVER_URL: "http://rustfs-svc.storage.svc.cluster.local:9000"
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+    name: pipeline-minio-secret
+    namespace: sh8t-el5msa
+spec:
+    encryptedData:
+        MINIO_ACCESS_KEY: AQCi6CW2eOGwZzLZz48J7glElcU9wcAG7BdTyJOorCoan7kOmBHqwnMrqQgEea6/ogMK8i1rF+HeYJdsN9gjX3SbJaAJHaW3egZOiGoBLt2bERcwi16jiTBaFzNfdPRPrH/Uxj7XYLywigtRl+MHrIb/GT2t/IkA6VDwXxRNwYYNzlM+VyWDPOJZ2uubW/dw0lBrufakea668PMAHfpu+rmCMYYDRa8Mqa4HUGwRc9CyLFcbar1gxHXltP+KunQtdTYcGt2NAUE7+8Ox2uxKUWZLPOlDoFL58rKdW+XZwhBnR3zmKt9o9NewFlatYzyTtl7qnp2DmfPCetTGfk4LHNQ6k7oF59NQI527yil3C+5H2H/VsiD4XDUAKvkZlRdBMO/nOfUg
+        MINIO_SECRET_KEY: AQCB/OCXbMX/gkXvaalwFKLHUOw/5+5siPPN3lbEkxGHvSHy4XvC0qF1i6EwOvT/gQgBe2AvWZuVF606BCkwhG3Z1ZGKC4zzWLBeS6NWDUfZjd+tstA909/R52gst+2LOlsEIXtnsZ4dvSzhk9cv+eGhFPTmzMXy6hqAgBmwGdeNHIvoh6JvDZif9x+VlRdxSsmxeKE/hACCXqVl38D5QHztcEqCKCBSFTGBdz1EEDpJ+cU1ffz1Yl34bzdqFhQpBKgYPu7upHLNLIh8sGoPuCiEcMbOBlE74OyM39dTSMh1S5l7g6sSaNfTSKMspBhY+F6ZB6tePm3e4lHFNcxnI9E9y/hp+uVp6/cM4/yv8/av+CBzSdo6MhEciqwR3t5jNnNeGX0VTlOZeGaehlTkvnwxK0+MEOtZrTg=
+    template:
+        metadata:
+            name: pipeline-minio-secret
+            namespace: sh8t-el5msa
+        type: Opaque
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -79,7 +95,7 @@ metadata:
     name: pipeline
     namespace: sh8t-el5msa
     annotations:
-      reloader.stakater.com/auto: "true"
+        reloader.stakater.com/auto: "true"
     labels:
         app: pipeline
 spec:
@@ -103,6 +119,8 @@ spec:
                   envFrom:
                       - configMapRef:
                             name: pipeline-config
+                      - secretRef:
+                            name: pipeline-minio-secret
                   livenessProbe:
                       httpGet:
                           path: /healthz

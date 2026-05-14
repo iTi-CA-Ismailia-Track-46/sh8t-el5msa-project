@@ -1,4 +1,4 @@
-use crate::engine::types::BuildParams;
+use crate::engine::types::{ServerBuildParams, StaticBuildParams};
 use anyhow::Ok;
 use k8s_openapi::api::batch::v1::{Job, JobSpec};
 use k8s_openapi::api::core::v1::{
@@ -8,68 +8,184 @@ use kube::api::ObjectMeta;
 use kube::{Api, Client};
 use uuid::Uuid;
 
-pub async fn create_build_job<'a>(
+macro_rules! commands {
+    ($($cmd:expr),+ $(,)?) => {{
+        vec![
+            "/bin/sh".to_string(),
+            "-c".to_string(),
+            vec![$($cmd),+].join(" && ")
+        ]
+    }};
+}
+
+/// Trait defining build-specific configuration
+pub trait BuildConfig {
+    fn app_name(&self) -> &str;
+    fn build_namespace(&self) -> &str;
+    fn max_build_seconds(&self) -> u32;
+    fn image(&self) -> &str;
+    fn build_commands(&self) -> Option<Vec<String>>;
+    fn build_args(&self) -> Option<Vec<String>>;
+    fn volumes(&self) -> Option<Vec<Volume>>;
+    fn volume_mounts(&self) -> Option<Vec<VolumeMount>>;
+}
+
+impl<'a> BuildConfig for ServerBuildParams<'a> {
+    fn app_name(&self) -> &str {
+        self.app_name
+    }
+
+    fn build_namespace(&self) -> &str {
+        self.build_namespace
+    }
+
+    fn max_build_seconds(&self) -> u32 {
+        self.max_build_seconds.into()
+    }
+
+    fn image(&self) -> &str {
+        "martizih/kaniko:latest"
+    }
+
+    fn build_commands(&self) -> Option<Vec<String>> {
+        None
+    }
+
+    fn build_args(&self) -> Option<Vec<String>> {
+        let latest_dest = format!("{}:latest", self.image_registry);
+        let ref_dest = format!("{}:{}", self.image_registry, self.reference);
+
+        Some(vec![
+            format!("--context={}", self.repo_url),
+            format!("--destination={}", ref_dest),
+            format!("--destination={}", latest_dest),
+            "--insecure".to_string(),
+            "--skip-tls-verify".to_string(),
+            "--insecure-pull".to_string(),
+            "--cache=true".to_string(),
+            format!("--cache-repo={}/cache", self.image_registry),
+            format!("--registry-mirror={}", self.image_registry),
+        ])
+    }
+
+    fn volumes(&self) -> Option<Vec<Volume>> {
+        Some(vec![Volume {
+            name: "kaniko-secret".to_string(),
+            secret: Some(SecretVolumeSource {
+                secret_name: Some("registry-creds".to_string()),
+                items: Some(vec![KeyToPath {
+                    key: "config.json".to_string(),
+                    path: "config.json".to_string(),
+                    ..Default::default()
+                }]),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }])
+    }
+
+    fn volume_mounts(&self) -> Option<Vec<VolumeMount>> {
+        Some(vec![VolumeMount {
+            name: "kaniko-secret".to_string(),
+            mount_path: "/kaniko/.docker".to_string(),
+            ..Default::default()
+        }])
+    }
+}
+
+impl<'a> BuildConfig for StaticBuildParams<'a> {
+    fn app_name(&self) -> &str {
+        self.app_name
+    }
+
+    fn build_namespace(&self) -> &str {
+        self.build_namespace
+    }
+
+    fn max_build_seconds(&self) -> u32 {
+        self.max_build_seconds.into()
+    }
+
+    fn image(&self) -> &str {
+        "node:20-alpine"
+    }
+
+    fn build_commands(&self) -> Option<Vec<String>> {
+        Some(commands![
+            "apk add git minio-client",
+            format!(
+                "git clone --revision '{}' '{}' app_src && cd app_src",
+                self.reference, self.repo_url
+            )
+            .as_str(),
+            "npm install",
+            self.build_command,
+            format!(
+                "mcli alias set rustfs '{}' '{}' '{}'",
+                self.minio_server_url, self.minio_access_key, self.minio_secret_key
+            )
+            .as_str(),
+            format!("mcli mb --ignore-existing 'rustfs/{}'", self.app_name).as_str(),
+            format!("mcli anonymous set public 'rustfs/{}'", self.app_name).as_str(),
+            format!(
+                "mcli cp --recursive {}/ 'rustfs/{}'",
+                self.dist_folder, self.app_name
+            )
+            .as_str()
+        ])
+    }
+
+    fn build_args(&self) -> Option<Vec<String>> {
+        None
+    }
+
+    fn volumes(&self) -> Option<Vec<Volume>> {
+        None
+    }
+
+    fn volume_mounts(&self) -> Option<Vec<VolumeMount>> {
+        None
+    }
+}
+
+/// Creates a build job for any build configuration type
+pub async fn create_build_job(
     client: &Client,
-    BuildParams {
-        image_registry,
-        app_name,
-        repo_url,
-        reference,
-        build_namespace,
-        max_build_seconds,
-    }: BuildParams<'a>,
+    config: &impl BuildConfig,
 ) -> anyhow::Result<String> {
-    let job_name = format!("{}-{}", app_name, &Uuid::new_v4().to_string()[..8]);
-    let latest_dest = format!("{image_registry}/{app_name}:latest");
-    let ref_dest = format!("{image_registry}/{app_name}:{reference}");
+    let job_name = format!("{}-{}", config.app_name(), &Uuid::new_v4().to_string()[..8]);
+
+    let mut container = Container {
+        name: format!("{}-builder", config.app_name()),
+        image: Some(config.image().to_string()),
+        ..Default::default()
+    };
+
+    if let Some(commands) = config.build_commands() {
+        container.command = Some(commands);
+    }
+
+    if let Some(args) = config.build_args() {
+        container.args = Some(args);
+    }
+
+    container.volume_mounts = config.volume_mounts();
 
     let job = Job {
         metadata: ObjectMeta {
             name: Some(job_name.clone()),
-            namespace: Some((*build_namespace).to_string()),
+            namespace: Some(config.build_namespace().to_string()),
             ..Default::default()
         },
         spec: Some(JobSpec {
             ttl_seconds_after_finished: Some(120),
-            active_deadline_seconds: Some(i64::from(max_build_seconds)),
+            active_deadline_seconds: Some(i64::from(config.max_build_seconds())),
             template: PodTemplateSpec {
                 metadata: None,
                 spec: Some(PodSpec {
                     restart_policy: Some("Never".to_string()),
-                    containers: vec![Container {
-                        name: "kaniko".to_string(),
-                        image: Some("martizih/kaniko:latest".to_string()),
-                        args: Some(vec![
-                            format!("--context={repo_url}"),
-                            format!("--destination={ref_dest}"),
-                            format!("--destination={latest_dest}"),
-                            "--insecure".to_string(),
-                            "--skip-tls-verify".to_string(),
-                            "--insecure-pull".to_string(),
-                            "--cache=true".to_string(),
-                            format!("--cache-repo={image_registry}/cache"),
-                            format!("--registry-mirror={image_registry}"),
-                        ]),
-                        volume_mounts: Some(vec![VolumeMount {
-                            name: "kaniko-secret".to_string(),
-                            mount_path: "/kaniko/.docker".to_string(),
-                            ..Default::default()
-                        }]),
-                        ..Default::default()
-                    }],
-                    volumes: Some(vec![Volume {
-                        name: "kaniko-secret".to_string(),
-                        secret: Some(SecretVolumeSource {
-                            secret_name: Some("registry-creds".to_string()),
-                            items: Some(vec![KeyToPath {
-                                key: "config.json".to_string(),
-                                path: "config.json".to_string(),
-                                ..Default::default()
-                            }]),
-                            ..Default::default()
-                        }),
-                        ..Default::default()
-                    }]),
+                    containers: vec![container],
+                    volumes: config.volumes(),
                     ..Default::default()
                 }),
             },
@@ -78,7 +194,7 @@ pub async fn create_build_job<'a>(
         ..Default::default()
     };
 
-    let jobs: Api<Job> = Api::namespaced(client.clone(), build_namespace);
+    let jobs: Api<Job> = Api::namespaced(client.clone(), config.build_namespace());
     jobs.create(&Default::default(), &job).await?;
 
     Ok(job_name)
