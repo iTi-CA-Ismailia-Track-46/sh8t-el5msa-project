@@ -8,8 +8,23 @@ data:
   default.conf: |
     server {
       listen 80;
-
       server_name _;
+
+      #
+      # CRITICAL FIX:
+      # Do NOT modify XML bodies (remove sub_filter entirely)
+      #
+
+      proxy_intercept_errors on;
+
+      #
+      # Convert RustFS bucket errors into real 404
+      #
+      error_page 400 403 = @not_found;
+
+      location @not_found {
+        return 404;
+      }
 
       #
       # Static assets
@@ -17,7 +32,6 @@ data:
       location ~* \.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|map|json)$ {
         proxy_pass http://rustfs-svc:9000;
         proxy_set_header Host $host;
-        proxy_intercept_errors off;
       }
 
       #
@@ -26,7 +40,10 @@ data:
       location / {
         proxy_pass http://rustfs-svc:9000;
         proxy_set_header Host $host;
+
         proxy_intercept_errors on;
+
+        # SPA fallback ONLY for real 404s
         error_page 404 = /index.html;
       }
 
@@ -34,9 +51,7 @@ data:
       # SPA entrypoint
       #
       location = /index.html {
-        rewrite ^ /index.html break;
         proxy_pass http://rustfs-svc:9000;
         proxy_set_header Host $host;
-        proxy_intercept_errors off;
       }
     }
