@@ -30,25 +30,10 @@ spec:
     - name: apps-gateway
       namespace: default
   rules:
-      # Rewrite "/" to "/index.html" for other subdomains
-      - matches:
-          - path:
-              type: Exact
-              value: /
-        filters:
-          - type: URLRewrite
-            urlRewrite:
-              path:
-                type: ReplaceFullPath
-                replaceFullPath: /index.html
-        backendRefs:
-          - name: spa-nginx
-            port: 80
-      # Catch all other paths
-      - matches:
-          - path:
-              type: PathPrefix
-              value: /
-        backendRefs:
-          - name: spa-nginx
-            port: 80
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: spa-nginx
+          port: 80
