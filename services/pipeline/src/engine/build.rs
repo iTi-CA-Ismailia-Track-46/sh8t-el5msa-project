@@ -166,7 +166,6 @@ pub async fn create_build_job(
     }
 
     if let Some(args) = config.build_args() {
-        dbg!(&args);
         container.args = Some(args);
     }
 
