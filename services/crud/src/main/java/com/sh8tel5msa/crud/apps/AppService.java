@@ -11,7 +11,6 @@ import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserRepository;
-
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -103,8 +102,6 @@ public class AppService {
                 deployment.setImageTag(imageTag);
             }
             case DeployStatus.Failed(String reason) -> {
-                System.out.println(reason);
-
                 deployment.setStatus(BuildStatus.FAILED);
                 app.setStatus(AppStatus.FAILED);
             }
@@ -174,11 +171,10 @@ public class AppService {
     }
 
     public App deleteApp(Integer appId) {
-        App app = appRepository.findById(appId).orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
+        App app = appRepository
+            .findById(appId)
+            .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
         appRepository.deleteById(appId);
         return app;
     }
-
-
-    
 }

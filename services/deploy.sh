@@ -35,4 +35,21 @@ kubectl apply -f ./crud/k8s/all.yaml
 kubectl rollout restart deployment/crud -n sh8t-el5msa
 kubectl rollout status deployment/crud -n sh8t-el5msa --timeout=60s
 
+# 5. GitHub service
+echo "Building GitHub Service..."
+bash ./github/k8s/build-and-push.sh
+kubectl apply -f ./github/k8s/sealed-github-secrets.yaml
+kubectl apply -f ./github/k8s/config-map.yaml
+kubectl apply -f ./github/k8s/deployment.yaml
+kubectl apply -f ./github/k8s/http-route.yaml
+kubectl rollout status deployment/github -n sh8t-el5msa --timeout=60s
+
+# 6. Frontend service
+echo "Building Frontend Service..."
+bash ./frontend/k8s/build-and-push.sh
+kubectl apply -f ./frontend/k8s/config-map.yaml
+kubectl apply -f ./frontend/k8s/deployment.yaml
+kubectl apply -f ./frontend/k8s/http-route.yaml
+kubectl rollout status deployment/frontend -n sh8t-el5msa --timeout=60s
+
 echo "All services deployed and healthy!"
