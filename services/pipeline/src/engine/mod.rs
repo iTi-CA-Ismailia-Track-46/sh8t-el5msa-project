@@ -5,7 +5,8 @@ use crate::engine::types::{DeployParams, DeploymentTaskParams};
 use crate::engine::watch::wait_for_job;
 use tracing::{error, info, info_span, instrument};
 
-pub use build::create_build_job;
+pub use build::create_image_build_job;
+pub use build::create_static_build_job;
 
 mod build;
 mod deploy;

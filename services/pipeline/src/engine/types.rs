@@ -1,3 +1,8 @@
+pub enum DeploymentType {
+    Server,
+    Static,
+}
+
 pub struct BuildParams<'a> {
     pub image_registry: &'a str,
     pub app_name: &'a str,

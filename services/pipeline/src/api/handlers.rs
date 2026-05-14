@@ -25,6 +25,7 @@ pub async fn deploy_handler(
         "received deploy request"
     );
 
+    let app_type = req.app_type.clone();
     let deploy_params: DeploymentTaskParams = req.into();
     let build_params = BuildParams {
         app_name: &deploy_params.app_name,
@@ -35,25 +36,35 @@ pub async fn deploy_handler(
         repo_url: &deploy_params.repo_url,
     };
 
-    let job_name = engine::create_build_job(&context.kube_client, build_params)
-        .await
-        .map_err(|e| {
-            error!(
-                error = %e,
+    let job_name = match app_type {
+        crate::api::dtos::AppTypeDto::Server => {
+            let job_name = engine::create_image_build_job(&context.kube_client, build_params)
+                .await
+                .map_err(|e| {
+                    error!(
+                        error = %e,
+                        app_name = %deploy_params.app_name,
+                        reference = %deploy_params.reference,
+                        "failed to create kaniko build job"
+                    );
+                    AppError::KubeError("Failed to create kaniko job".to_string())
+                })?;
+
+            info!(
+                job_name = %job_name,
                 app_name = %deploy_params.app_name,
-                reference = %deploy_params.reference,
-                "failed to create kaniko build job"
+                "build job created; setting status=building"
             );
-            AppError::KubeError("Failed to create kaniko job".to_string())
-        })?;
 
-    info!(
-        job_name = %job_name,
-        app_name = %deploy_params.app_name,
-        "build job created; setting status=building"
-    );
+            engine::spawn_pipeline(context, job_name.clone(), deploy_params);
 
-    engine::spawn_pipeline(context, job_name.clone(), deploy_params);
+            job_name
+        }
+        crate::api::dtos::AppTypeDto::Static => {
+            engine::create_static_build_job(&context.kube_client, &context.config, build_params)
+                .await?
+        }
+    };
 
     info!(job_name = %job_name, "responding to deploy request");
 

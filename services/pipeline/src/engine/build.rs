@@ -1,3 +1,4 @@
+use crate::config::Config;
 use crate::engine::types::BuildParams;
 use anyhow::Ok;
 use k8s_openapi::api::batch::v1::{Job, JobSpec};
@@ -8,7 +9,84 @@ use kube::api::ObjectMeta;
 use kube::{Api, Client};
 use uuid::Uuid;
 
-pub async fn create_build_job<'a>(
+macro_rules! commands {
+    ($($cmd:expr),+ $(,)?) => {{
+        vec![
+            "/bin/sh".to_string(),
+            "-c".to_string(),
+            vec![$($cmd),+].join(" && ")
+        ]
+    }};
+}
+
+pub async fn create_static_build_job<'a>(
+    client: &Client,
+    config: &Config,
+    BuildParams {
+        app_name,
+        repo_url,
+        reference,
+        build_namespace,
+        max_build_seconds,
+        ..
+    }: BuildParams<'a>,
+) -> anyhow::Result<String> {
+    let job_name = format!("{}-{}", app_name, &Uuid::new_v4().to_string()[..8]);
+
+    let job = Job {
+        metadata: ObjectMeta {
+            name: Some(job_name.clone()),
+            namespace: Some((build_namespace).to_string()),
+            ..Default::default()
+        },
+        spec: Some(JobSpec {
+            ttl_seconds_after_finished: Some(120),
+            active_deadline_seconds: Some(i64::from(max_build_seconds)),
+            template: PodTemplateSpec {
+                metadata: None,
+                spec: Some(PodSpec {
+                    restart_policy: Some("Never".to_string()),
+                    containers: vec![Container {
+                        name: "static-builder".to_string(),
+                        image: Some("node:20-alpine".to_string()),
+                        command: Some(commands![
+                            "apk add git minio-client",
+                            format!(
+                                "git clone --revision {} {} && cd \"$(basename \"$_\" .git\"",
+                                reference, repo_url
+                            )
+                            .as_str(),
+                            // TODO: add custom build command and dist folder
+                            "npm install",
+                            "npm run build",
+                            format!(
+                                "mcli alias set rustfs {} {} {}",
+                                config.minio_server_url,
+                                config.minio_access_key,
+                                config.minio_secret_key
+                            )
+                            .as_str(),
+                            format!("mcli mb --ignore-existing rustfs/{}", app_name).as_str(),
+                            format!("mcli anonyomus set public rustfs/{}", app_name).as_str(),
+                            format!("mcli cp --recursive dist/ rustfs/{}", app_name).as_str()
+                        ]),
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }),
+            },
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+
+    let jobs: Api<Job> = Api::namespaced(client.clone(), build_namespace);
+    jobs.create(&Default::default(), &job).await?;
+
+    Ok(job_name)
+}
+
+pub async fn create_image_build_job<'a>(
     client: &Client,
     BuildParams {
         image_registry,
