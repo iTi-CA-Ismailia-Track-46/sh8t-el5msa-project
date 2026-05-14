@@ -52,7 +52,7 @@ pub async fn create_static_build_job<'a>(
                         command: Some(commands![
                             "apk add git minio-client",
                             format!(
-                                "git clone --revision {} {} && cd \"$(basename \"$_\" .git\"",
+                                "git clone --revision '{}' '{}' app_src && cd app_src",
                                 reference, repo_url
                             )
                             .as_str(),
@@ -60,15 +60,15 @@ pub async fn create_static_build_job<'a>(
                             "npm install",
                             "npm run build",
                             format!(
-                                "mcli alias set rustfs {} {} {}",
+                                "mcli alias set rustfs '{}' '{}' '{}'",
                                 config.minio_server_url,
                                 config.minio_access_key,
                                 config.minio_secret_key
                             )
                             .as_str(),
-                            format!("mcli mb --ignore-existing rustfs/{}", app_name).as_str(),
-                            format!("mcli anonyomus set public rustfs/{}", app_name).as_str(),
-                            format!("mcli cp --recursive dist/ rustfs/{}", app_name).as_str()
+                            format!("mcli mb --ignore-existing 'rustfs/{}'", app_name).as_str(),
+                            format!("mcli anonymous set public 'rustfs/{}'", app_name).as_str(),
+                            format!("mcli cp --recursive dist/ 'rustfs/{}'", app_name).as_str()
                         ]),
                         ..Default::default()
                     }],

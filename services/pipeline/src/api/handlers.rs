@@ -53,7 +53,7 @@ pub async fn deploy_handler(
             info!(
                 job_name = %job_name,
                 app_name = %deploy_params.app_name,
-                "build job created; setting status=building"
+                "server app build job created; setting status=building"
             );
 
             engine::spawn_pipeline(context, job_name.clone(), deploy_params);
@@ -61,8 +61,16 @@ pub async fn deploy_handler(
             job_name
         }
         crate::api::dtos::AppTypeDto::Static => {
-            engine::create_static_build_job(&context.kube_client, &context.config, build_params)
-                .await?
+            let job_name = engine::create_static_build_job(&context.kube_client, &context.config, build_params)
+                .await?;
+
+            info!(
+                job_name = %job_name,
+                app_name = %deploy_params.app_name,
+                "static app build job created; setting status=building"
+            );
+
+            job_name
         }
     };
 
