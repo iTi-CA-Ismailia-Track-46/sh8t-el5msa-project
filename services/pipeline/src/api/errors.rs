@@ -3,11 +3,19 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use serde::Serialize;
 use serde_json::json;
+use utoipa::ToSchema;
 
+#[derive(Debug, Serialize, ToSchema)]
 pub enum AppError {
     KubeError(String),
     Internal(String),
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ErrorResponseDto {
+    pub error: String,
 }
 
 impl IntoResponse for AppError {

@@ -2,17 +2,30 @@ use crate::{
     api::{
         Context,
         dtos::{AppTypeDto, BuildStatusDto, DeployRequestDto, DeployResponseDto},
-        errors::AppError,
+        errors::{AppError, ErrorResponseDto},
     },
     engine::{
         self,
         types::{DeploymentTaskParams, ServerBuildParams, StaticBuildParams},
     },
 };
-use axum::{Json, extract::{Extension, State}, response};
+use axum::{
+    Json,
+    extract::{Extension, State},
+    response,
+};
 use tracing::{error, info};
 
-/// Handles application deployment
+#[utoipa::path(
+    post,
+    path = "/deploy",
+    request_body = DeployRequestDto,
+    responses(
+        (status = 200, description = "Build job created", body = DeployResponseDto),
+        (status = 502, description = "Build job creation failed", body = ErrorResponseDto),
+        (status = 500, description = "Internal server error", body = ErrorResponseDto)
+    )
+)]
 pub async fn deploy_handler(
     State(context): State<Context>,
     Extension(correlation_id): Extension<String>,
@@ -109,18 +122,29 @@ pub async fn deploy_handler(
 
     info!(job_name = %job_name, "responding to deploy request");
 
-    response::Result::Ok(Json(DeployResponseDto {
+    Ok(Json(DeployResponseDto {
         job_name,
         status: BuildStatusDto::Building,
     }))
 }
 
-/// Liveness probe - Quick check if the process is alive.
+#[utoipa::path(
+    get,
+    path = "/healthz",
+    responses((status = 200, description = "Service is alive", body = String))
+)]
 pub async fn healthz_handler() -> &'static str {
     "OK"
 }
 
-/// Readiness probe - Verifies dependencies are accessible before accepting traffic.
+#[utoipa::path(
+    get,
+    path = "/readyz",
+    responses(
+        (status = 200, description = "Service is ready", body = String),
+        (status = 500, description = "Dependency check failed", body = ErrorResponseDto)
+    )
+)]
 pub async fn readyz_handler(State(context): State<Context>) -> Result<&'static str, AppError> {
     context.kube_client.apiserver_version().await.map_err(|e| {
         error!(

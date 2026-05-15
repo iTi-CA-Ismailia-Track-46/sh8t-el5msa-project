@@ -1,19 +1,44 @@
 use crate::{clients::CrudApiClient, config::Config};
 use axum::{
+    Router,
     extract::Request,
     http::HeaderValue,
     middleware::{self, Next},
     response::Response,
-    Router,
     routing::{get, post},
 };
 use std::time::Instant;
 use tracing::{error, info, warn};
+use utoipa::OpenApi;
+use utoipa_scalar::{Scalar, Servable};
 use uuid::Uuid;
 
 pub mod dtos;
 mod errors;
 mod handlers;
+
+#[derive(OpenApi)]
+#[openapi(
+    paths(
+        handlers::deploy_handler,
+        handlers::healthz_handler,
+        handlers::readyz_handler
+    ),
+    components(schemas(
+        dtos::EnvVarDto,
+        dtos::AppTypeDto,
+        dtos::DeployRequestDto,
+        dtos::DeployResponseDto,
+        dtos::BuildStatusDto,
+        errors::ErrorResponseDto
+    )),
+    info(
+        title = "Pipeline Service API",
+        version = "0.1.0",
+        description = "Build and deployment pipeline service for managing application deployments"
+    )
+)]
+struct ApiDoc;
 
 #[derive(Clone)]
 pub struct Context {
@@ -64,7 +89,9 @@ async fn correlation_logging_middleware(mut request: Request, next: Next) -> Res
         response
             .headers_mut()
             .insert(CORRELATION_ID_HEADER, header_value.clone());
-        response.headers_mut().insert(REQUEST_ID_HEADER, header_value);
+        response
+            .headers_mut()
+            .insert(REQUEST_ID_HEADER, header_value);
     }
 
     let status = response.status();
@@ -96,11 +123,24 @@ async fn correlation_logging_middleware(mut request: Request, next: Next) -> Res
 
 pub async fn create_router(config: Config) -> anyhow::Result<Router> {
     let context = Context::try_initialize(config).await?;
+    let api = ApiDoc::openapi();
+    let api_json = serde_json::to_string(&api)?;
+    let docs_router = Scalar::with_url("/docs", api);
 
     Ok(Router::new()
         .route("/deploy", post(handlers::deploy_handler))
         .route("/healthz", get(handlers::healthz_handler))
         .route("/readyz", get(handlers::readyz_handler))
+        .route(
+            "/api-docs",
+            get(async move || {
+                Response::builder()
+                    .header(axum::http::header::CONTENT_TYPE, "application/json")
+                    .body(axum::body::Body::from(api_json))
+                    .expect("Must be valid JSON")
+            }),
+        )
+        .merge(docs_router)
         .layer(middleware::from_fn(correlation_logging_middleware))
         .with_state(context))
 }

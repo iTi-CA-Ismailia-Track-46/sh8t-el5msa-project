@@ -1,14 +1,14 @@
-use serde::{Deserialize, Serialize};
-
 use crate::engine::{self};
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct EnvVarDto {
     pub name: String,
     pub value: String,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Deserialize, Clone, Debug, ToSchema)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum AppTypeDto {
     Server,
@@ -24,14 +24,21 @@ impl From<EnvVarDto> for engine::types::EnvVar {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct DeployRequestDto {
+    /// Git repository URL (e.g., https://github.com/user/repo)
     pub git_url: String,
+    /// Git branch name
     pub git_branch: String,
+    /// Optional commit SHA (if not provided, uses branch HEAD)
     pub commit_sha: Option<String>,
+    /// Application name
     pub app_name: String,
+    /// Application type (Server for containerized, Static for static assets)
     pub app_type: AppTypeDto,
+    /// Port the application listens on
     pub app_port: u16,
+    /// Environment variables to inject
     pub env_vars: Vec<EnvVarDto>,
 }
 
@@ -64,16 +71,21 @@ impl From<DeployRequestDto> for engine::types::DeploymentTaskParams {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct DeployResponseDto {
+    /// Kubernetes job name for tracking build progress
     pub job_name: String,
+    /// Current build status
     pub status: BuildStatusDto,
 }
 
-#[derive(Serialize, Clone, Debug)]
+#[derive(Serialize, Clone, Debug, ToSchema)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum BuildStatusDto {
+    /// Build job is queued or in progress
     Building,
+    /// Build completed successfully, application is running
     Running { url: String },
+    /// Build failed
     Failed { reason: String },
 }
