@@ -1,9 +1,12 @@
 package com.sh8tel5msa.crud.apps;
 
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.sh8tel5msa.crud.apps.pipeline.AppConfig;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.hibernate.validator.constraints.URL;
@@ -19,14 +22,22 @@ public record CreateAppDto(
     @NotBlank @URL(regexp = "https:?//github\\.com/.*") String repoUrl,
     @NotBlank String branch,
     @NotNull AppType appType,
-    @NotNull @Positive Integer port,
-    @NotNull List<EnvVarDto> envVars
+    @NotNull List<EnvVarDto> envVars,
+    @JsonTypeInfo(
+        use = JsonTypeInfo.Id.NAME,
+        include = JsonTypeInfo.As.EXTERNAL_PROPERTY,
+        property = "appType"
+    )
+    @Schema(
+        description = "Application configuration. Shape depends on outer appType (SERVER => { port }, STATIC => { buildCommand, outputDir }).",
+        oneOf = { AppConfig.ServerConfig.class, AppConfig.StaticConfig.class }
+    )
+    @NotNull
+    @Valid
+    AppConfig appConfig
 ) {
     public CreateAppDto {
         if (repoUrl != null) {
-            // Trim whitespace
-            // Remove trailing slash
-            // Remove .git (case-insensitive)
             repoUrl = repoUrl
                 .trim()
                 .replaceAll("/$", "")

@@ -52,7 +52,12 @@ public class App extends BaseAuditableEntity {
     @Enumerated(EnumType.STRING)
     private AppType appType;
 
+    // For server type
     private Integer port;
+
+    // For static type
+    private String buildCommand;
+    private String outDir;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

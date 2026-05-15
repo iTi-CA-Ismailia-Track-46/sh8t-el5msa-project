@@ -9,10 +9,35 @@ pub struct EnvVarDto {
 }
 
 #[derive(Deserialize, Clone, Debug, ToSchema)]
-#[serde(rename_all = "UPPERCASE")]
+#[serde(rename_all = "UPPERCASE", tag = "appType")]
 pub enum AppTypeDto {
-    Server,
-    Static,
+    /// Server for containerized applications
+    Server(ServerConfigDto),
+    /// Static for static assets / SPAs
+    Static(StaticConfigDto),
+}
+
+#[derive(Deserialize, Clone, Debug, ToSchema)]
+pub struct ServerConfigDto {
+    /// Port the application listens on
+    pub port: u16,
+}
+
+#[derive(Deserialize, Clone, Debug, ToSchema)]
+pub struct StaticConfigDto {
+    /// Command used to build the application (defaults to `npm run build`)
+    #[serde(default = "default_build_command")]
+    pub build_command: String,
+    /// Output directory of built assets (defaults to `dist`)
+    #[serde(default = "default_output_dir")]
+    pub output_dir: String,
+}
+fn default_build_command() -> String {
+    "npm run build".to_string()
+}
+
+fn default_output_dir() -> String {
+    "dist".to_string()
 }
 
 impl From<EnvVarDto> for engine::types::EnvVar {
@@ -25,6 +50,7 @@ impl From<EnvVarDto> for engine::types::EnvVar {
 }
 
 #[derive(Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct DeployRequestDto {
     /// Git repository URL (e.g., https://github.com/user/repo)
     pub git_url: String,
@@ -34,10 +60,8 @@ pub struct DeployRequestDto {
     pub commit_sha: Option<String>,
     /// Application name
     pub app_name: String,
-    /// Application type (Server for containerized, Static for static assets)
-    pub app_type: AppTypeDto,
-    /// Port the application listens on
-    pub app_port: u16,
+    /// The application specific configuration payload
+    pub app_config: AppTypeDto,
     /// Environment variables to inject
     pub env_vars: Vec<EnvVarDto>,
 }
@@ -61,9 +85,15 @@ impl From<DeployRequestDto> for engine::types::DeploymentTaskParams {
             .map(engine::types::EnvVar::from)
             .collect();
 
+        let app_port = match value.app_config {
+            AppTypeDto::Server(server_config_dto) => server_config_dto.port,
+            // `from` should not be called when app type is static anyway
+            AppTypeDto::Static(_) => 3000,
+        };
+
         Self {
             app_name: value.app_name,
-            app_port: value.app_port,
+            app_port,
             env_vars,
             repo_url,
             reference,

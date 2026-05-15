@@ -27,6 +27,8 @@ mod handlers;
     components(schemas(
         dtos::EnvVarDto,
         dtos::AppTypeDto,
+        dtos::ServerConfigDto,
+        dtos::StaticConfigDto,
         dtos::DeployRequestDto,
         dtos::DeployResponseDto,
         dtos::BuildStatusDto,

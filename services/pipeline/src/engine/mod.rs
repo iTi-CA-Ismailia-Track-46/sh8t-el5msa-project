@@ -29,13 +29,13 @@ pub fn spawn_pipeline(
         );
 
         let (image_tag, status) = match app_type {
-            AppTypeDto::Server => {
+            AppTypeDto::Server(_) => {
                 match orchestrate_server_pipeline(&context, &job_name, params).await {
                     Ok((image_tag, url)) => (Some(image_tag), BuildStatusDto::Running { url }),
                     Err(reason) => (None, BuildStatusDto::Failed { reason }),
                 }
             }
-            AppTypeDto::Static => {
+            AppTypeDto::Static(_) => {
                 match orchestrate_static_pipeline(&context, &job_name, params).await {
                     Ok(url) => (None, BuildStatusDto::Running { url }),
                     Err(reason) => (None, BuildStatusDto::Failed { reason }),
@@ -89,10 +89,7 @@ pub async fn orchestrate_server_pipeline(
         &context.config.build_namespace,
     )
     .await;
-    info!(
-        build_succeeded = success,
-        "build job watcher completed"
-    );
+    info!(build_succeeded = success, "build job watcher completed");
 
     if !success {
         error!("kaniko build failed, marking job as failed");

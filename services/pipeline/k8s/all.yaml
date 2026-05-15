@@ -1,152 +1,152 @@
 apiVersion: v1
 kind: ServiceAccount
 metadata:
+  name: pipeline
+  namespace: sh8t-el5msa
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pipeline-build
+  namespace: build-pipeline
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "watch", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pipeline-build
+  namespace: build-pipeline
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pipeline-build
+subjects:
+  - kind: ServiceAccount
     name: pipeline
     namespace: sh8t-el5msa
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-    name: pipeline-build
-    namespace: build-pipeline
+  name: pipeline-apps
+  namespace: apps
 rules:
-    - apiGroups: ["batch"]
-      resources: ["jobs"]
-      verbs: ["create", "get", "list", "watch", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["create", "get", "list", "watch", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["create", "get", "list", "watch", "patch", "update"]
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["httproutes"]
+    verbs: ["create", "get", "list", "watch", "patch", "update"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-    name: pipeline-build
-    namespace: build-pipeline
+  name: pipeline-apps
+  namespace: apps
 roleRef:
-    apiGroup: rbac.authorization.k8s.io
-    kind: Role
-    name: pipeline-build
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pipeline-apps
 subjects:
-    - kind: ServiceAccount
-      name: pipeline
-      namespace: sh8t-el5msa
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-    name: pipeline-apps
-    namespace: apps
-rules:
-    - apiGroups: ["apps"]
-      resources: ["deployments"]
-      verbs: ["create", "get", "list", "watch", "patch", "update"]
-    - apiGroups: [""]
-      resources: ["services"]
-      verbs: ["create", "get", "list", "watch", "patch", "update"]
-    - apiGroups: ["gateway.networking.k8s.io"]
-      resources: ["httproutes"]
-      verbs: ["create", "get", "list", "watch", "patch", "update"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-    name: pipeline-apps
-    namespace: apps
-roleRef:
-    apiGroup: rbac.authorization.k8s.io
-    kind: Role
-    name: pipeline-apps
-subjects:
-    - kind: ServiceAccount
-      name: pipeline
-      namespace: sh8t-el5msa
+  - kind: ServiceAccount
+    name: pipeline
+    namespace: sh8t-el5msa
 ---
 apiVersion: v1
 kind: ConfigMap
 metadata:
-    name: pipeline-config
-    namespace: sh8t-el5msa
+  name: pipeline-config
+  namespace: sh8t-el5msa
 data:
-    RUST_LOG: "info"
-    LOG_FORMAT: "pretty"
-    APP_PORT: "6969"
-    REGISTRY_URL: "zot.registry.svc.cluster.local:5000"
-    BUILD_NAMESPACE: "build-pipeline"
-    MAX_BUILD_SECONDS: "300"
-    APPS_NAMESPACE: "apps"
-    UPDATE_DEPLOYMENT_URL: "http://crud.sh8t-el5msa.svc.cluster.local/internal/apps/deployments/status"
-    BASE_DOMAIN_NAME: "sh8t-el5msa.opik.net"
-    MINIO_SERVER_URL: "http://rustfs-svc.storage.svc.cluster.local:9000"
+  RUST_LOG: "info"
+  LOG_FORMAT: "pretty"
+  APP_PORT: "6969"
+  REGISTRY_URL: "zot.registry.svc.cluster.local:5000"
+  BUILD_NAMESPACE: "build-pipeline"
+  MAX_BUILD_SECONDS: "300"
+  APPS_NAMESPACE: "apps"
+  UPDATE_DEPLOYMENT_URL: "http://crud.sh8t-el5msa.svc.cluster.local/internal/apps/deployments/status"
+  BASE_DOMAIN_NAME: "sh8t-el5msa.opik.net"
+  MINIO_SERVER_URL: "http://rustfs-svc.storage.svc.cluster.local:9000"
 ---
 apiVersion: bitnami.com/v1alpha1
 kind: SealedSecret
 metadata:
-    name: pipeline-minio-secret
-    namespace: sh8t-el5msa
+  name: pipeline-minio-secret
+  namespace: sh8t-el5msa
 spec:
-    encryptedData:
-        MINIO_ACCESS_KEY: AQCi6CW2eOGwZzLZz48J7glElcU9wcAG7BdTyJOorCoan7kOmBHqwnMrqQgEea6/ogMK8i1rF+HeYJdsN9gjX3SbJaAJHaW3egZOiGoBLt2bERcwi16jiTBaFzNfdPRPrH/Uxj7XYLywigtRl+MHrIb/GT2t/IkA6VDwXxRNwYYNzlM+VyWDPOJZ2uubW/dw0lBrufakea668PMAHfpu+rmCMYYDRa8Mqa4HUGwRc9CyLFcbar1gxHXltP+KunQtdTYcGt2NAUE7+8Ox2uxKUWZLPOlDoFL58rKdW+XZwhBnR3zmKt9o9NewFlatYzyTtl7qnp2DmfPCetTGfk4LHNQ6k7oF59NQI527yil3C+5H2H/VsiD4XDUAKvkZlRdBMO/nOfUg
-        MINIO_SECRET_KEY: AQCB/OCXbMX/gkXvaalwFKLHUOw/5+5siPPN3lbEkxGHvSHy4XvC0qF1i6EwOvT/gQgBe2AvWZuVF606BCkwhG3Z1ZGKC4zzWLBeS6NWDUfZjd+tstA909/R52gst+2LOlsEIXtnsZ4dvSzhk9cv+eGhFPTmzMXy6hqAgBmwGdeNHIvoh6JvDZif9x+VlRdxSsmxeKE/hACCXqVl38D5QHztcEqCKCBSFTGBdz1EEDpJ+cU1ffz1Yl34bzdqFhQpBKgYPu7upHLNLIh8sGoPuCiEcMbOBlE74OyM39dTSMh1S5l7g6sSaNfTSKMspBhY+F6ZB6tePm3e4lHFNcxnI9E9y/hp+uVp6/cM4/yv8/av+CBzSdo6MhEciqwR3t5jNnNeGX0VTlOZeGaehlTkvnwxK0+MEOtZrTg=
-    template:
-        metadata:
-            name: pipeline-minio-secret
-            namespace: sh8t-el5msa
-        type: Opaque
+  encryptedData:
+    MINIO_ACCESS_KEY: AQCi6CW2eOGwZzLZz48J7glElcU9wcAG7BdTyJOorCoan7kOmBHqwnMrqQgEea6/ogMK8i1rF+HeYJdsN9gjX3SbJaAJHaW3egZOiGoBLt2bERcwi16jiTBaFzNfdPRPrH/Uxj7XYLywigtRl+MHrIb/GT2t/IkA6VDwXxRNwYYNzlM+VyWDPOJZ2uubW/dw0lBrufakea668PMAHfpu+rmCMYYDRa8Mqa4HUGwRc9CyLFcbar1gxHXltP+KunQtdTYcGt2NAUE7+8Ox2uxKUWZLPOlDoFL58rKdW+XZwhBnR3zmKt9o9NewFlatYzyTtl7qnp2DmfPCetTGfk4LHNQ6k7oF59NQI527yil3C+5H2H/VsiD4XDUAKvkZlRdBMO/nOfUg
+    MINIO_SECRET_KEY: AQCB/OCXbMX/gkXvaalwFKLHUOw/5+5siPPN3lbEkxGHvSHy4XvC0qF1i6EwOvT/gQgBe2AvWZuVF606BCkwhG3Z1ZGKC4zzWLBeS6NWDUfZjd+tstA909/R52gst+2LOlsEIXtnsZ4dvSzhk9cv+eGhFPTmzMXy6hqAgBmwGdeNHIvoh6JvDZif9x+VlRdxSsmxeKE/hACCXqVl38D5QHztcEqCKCBSFTGBdz1EEDpJ+cU1ffz1Yl34bzdqFhQpBKgYPu7upHLNLIh8sGoPuCiEcMbOBlE74OyM39dTSMh1S5l7g6sSaNfTSKMspBhY+F6ZB6tePm3e4lHFNcxnI9E9y/hp+uVp6/cM4/yv8/av+CBzSdo6MhEciqwR3t5jNnNeGX0VTlOZeGaehlTkvnwxK0+MEOtZrTg=
+  template:
+    metadata:
+      name: pipeline-minio-secret
+      namespace: sh8t-el5msa
+    type: Opaque
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-    name: pipeline
-    namespace: sh8t-el5msa
-    annotations:
-        reloader.stakater.com/auto: "true"
-    labels:
-        app: pipeline
+  name: pipeline
+  namespace: sh8t-el5msa
+  annotations:
+    reloader.stakater.com/auto: "true"
+  labels:
+    app: pipeline
 spec:
-    replicas: 1
-    selector:
-        matchLabels:
-            app: pipeline
-    template:
-        metadata:
-            labels:
-                app: pipeline
-        spec:
-            serviceAccountName: pipeline
-            containers:
-                - name: pipeline
-                  image: zot.registry.svc.cluster.local:5000/sh8t-el5msa/pipeline:latest
-                  imagePullPolicy: Always
-                  ports:
-                      - containerPort: 6969
-                        name: http
-                  envFrom:
-                      - configMapRef:
-                            name: pipeline-config
-                      - secretRef:
-                            name: pipeline-minio-secret
-                  livenessProbe:
-                      httpGet:
-                          path: /healthz
-                          port: http
-                      initialDelaySeconds: 2
-                      periodSeconds: 10
-                  readinessProbe:
-                      httpGet:
-                          path: /readyz
-                          port: http
-                      initialDelaySeconds: 5
-                      periodSeconds: 10
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pipeline
+  template:
+    metadata:
+      labels:
+        app: pipeline
+    spec:
+      serviceAccountName: pipeline
+      containers:
+        - name: pipeline
+          image: zot.registry.svc.cluster.local:5000/sh8t-el5msa/pipeline:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 6969
+              name: http
+          envFrom:
+            - configMapRef:
+                name: pipeline-config
+            - secretRef:
+                name: pipeline-minio-secret
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
 ---
 apiVersion: v1
 kind: Service
 metadata:
-    name: pipeline
-    namespace: sh8t-el5msa
-    labels:
-        app: pipeline
+  name: pipeline
+  namespace: sh8t-el5msa
+  labels:
+    app: pipeline
 spec:
-    selector:
-        app: pipeline
-    ports:
-        - name: http
-          port: 80
-          targetPort: 6969
-          protocol: TCP
+  selector:
+    app: pipeline
+  ports:
+    - name: http
+      port: 80
+      targetPort: 6969
+      protocol: TCP

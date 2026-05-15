@@ -2,6 +2,9 @@ package com.sh8tel5msa.crud.apps;
 
 import com.sh8tel5msa.crud.apps.deployments.BuildStatus;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
+import com.sh8tel5msa.crud.apps.pipeline.AppConfig;
+import com.sh8tel5msa.crud.apps.pipeline.AppConfig.ServerConfig;
+import com.sh8tel5msa.crud.apps.pipeline.AppConfig.StaticConfig;
 import com.sh8tel5msa.crud.apps.pipeline.DeployRequest;
 import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
 import com.sh8tel5msa.crud.apps.pipeline.PipelineService;
@@ -66,14 +69,22 @@ public class InternalAppController {
             request.commitSha()
         );
         var app = appService.getApp(request.repoUrl(), request.branch());
+
+        AppConfig config = switch (app.getAppType()) {
+            case SERVER -> new ServerConfig(app.getPort());
+            case STATIC -> new StaticConfig(
+                app.getBuildCommand(),
+                app.getOutDir()
+            );
+        };
+
         var deployRequest = new DeployRequest(
             app.getRepoUrl(),
             app.getBranch(),
             request.commitSha(),
             app.getAppName(),
-            app.getPort(),
-            app.getAppType(),
-            app.getEnvVars().stream().map(appMapper::toDto).toList()
+            app.getEnvVars().stream().map(appMapper::toDto).toList(),
+            config
         );
 
         var resp = pipelineService.deploy(
@@ -93,12 +104,12 @@ public class InternalAppController {
                 : BuildStatus.FAILED;
 
         var deployment = appService.createDeployment(
-                app.getId(),
-                request.commitSha(),
-                resp.jobName(),
-                null,
-                initialStatus,
-                TriggerType.PUSH
+            app.getId(),
+            request.commitSha(),
+            resp.jobName(),
+            null,
+            initialStatus,
+            TriggerType.PUSH
         );
         log.info(
             "internal_deploy_deployment_created appId={} deploymentId={} jobName={}",

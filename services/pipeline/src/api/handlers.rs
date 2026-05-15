@@ -11,6 +11,7 @@ use crate::{
 };
 use axum::{
     Json,
+    body::Bytes,
     extract::{Extension, State},
     response,
 };
@@ -22,6 +23,7 @@ use tracing::{error, info};
     request_body = DeployRequestDto,
     responses(
         (status = 200, description = "Build job created", body = DeployResponseDto),
+        (status = 422, description = "Invalid request body", body = ErrorResponseDto),
         (status = 502, description = "Build job creation failed", body = ErrorResponseDto),
         (status = 500, description = "Internal server error", body = ErrorResponseDto)
     )
@@ -29,23 +31,41 @@ use tracing::{error, info};
 pub async fn deploy_handler(
     State(context): State<Context>,
     Extension(correlation_id): Extension<String>,
-    Json(req): Json<DeployRequestDto>,
+    body: Bytes,
 ) -> response::Result<Json<DeployResponseDto>, AppError> {
+    let body_text = String::from_utf8_lossy(&body);
+    info!(
+        correlationId = %correlation_id,
+        payload = %body_text,
+        "received deploy request payload"
+    );
+
+    let req: DeployRequestDto = serde_json::from_slice(&body).map_err(|error| {
+        error!(
+            correlationId = %correlation_id,
+            error = %error,
+            payload = %body_text,
+            "failed to deserialize deploy request body"
+        );
+        AppError::Validation(format!(
+            "Failed to deserialize the JSON body into the target type: {error}"
+        ))
+    })?;
+
     info!(
         correlationId = %correlation_id,
         app_name = %req.app_name,
         git_branch = %req.git_branch,
         git_url = %req.git_url,
-        app_port = req.app_port,
         "received deploy request"
     );
 
-    let app_type = req.app_type.clone();
+    let app_type = req.app_config.clone();
     let plain_repo_url = req.git_url.clone();
     let deploy_params: DeploymentTaskParams = req.into();
 
     let job_name = match app_type {
-        AppTypeDto::Server => {
+        AppTypeDto::Server(_) => {
             let build_params = ServerBuildParams {
                 app_name: &deploy_params.app_name,
                 build_namespace: &context.config.build_namespace,
@@ -75,16 +95,15 @@ pub async fn deploy_handler(
 
             job_name
         }
-        AppTypeDto::Static => {
+        AppTypeDto::Static(ref config) => {
             let build_params = StaticBuildParams {
                 app_name: &deploy_params.app_name,
                 build_namespace: &context.config.build_namespace,
                 max_build_seconds: context.config.max_build_seconds,
                 reference: &deploy_params.reference,
                 repo_url: &plain_repo_url,
-                // TODO
-                build_command: "npm run build",
-                dist_folder: "dist",
+                build_command: &config.build_command,
+                dist_folder: &config.output_dir,
                 minio_server_url: &context.config.minio_server_url,
                 minio_access_key: &context.config.minio_access_key,
                 minio_secret_key: &context.config.minio_secret_key,

@@ -1,16 +1,25 @@
 package com.sh8tel5msa.crud.apps.pipeline;
 
-import com.sh8tel5msa.crud.apps.AppType;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.sh8tel5msa.crud.apps.EnvVarDto;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 public record DeployRequest(
-    String git_url,
-    String git_branch,
-    // Nullable
-    String commit_sha,
-    String app_name,
-    Integer app_port,
-    AppType app_type,
-    List<EnvVarDto> env_vars
+    @NotBlank String gitUrl,
+    @NotBlank String gitBranch,
+    String commitSha,
+    @NotBlank String appName,
+    List<EnvVarDto> envVars,
+
+    @JsonTypeInfo(
+        use = JsonTypeInfo.Id.NAME,
+        include = JsonTypeInfo.As.PROPERTY,
+        property = "appType"
+    )
+    @NotNull
+    @Valid
+    AppConfig appConfig
 ) {}

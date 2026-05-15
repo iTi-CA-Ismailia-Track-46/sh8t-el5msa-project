@@ -5,6 +5,9 @@ import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.github.GitHubService;
 import com.sh8tel5msa.crud.apps.github.VerifyRequest;
+import com.sh8tel5msa.crud.apps.pipeline.AppConfig;
+import com.sh8tel5msa.crud.apps.pipeline.AppConfig.ServerConfig;
+import com.sh8tel5msa.crud.apps.pipeline.AppConfig.StaticConfig;
 import com.sh8tel5msa.crud.apps.pipeline.DeployRequest;
 import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
 import com.sh8tel5msa.crud.apps.pipeline.PipelineService;
@@ -45,26 +48,13 @@ public class AppController {
     public ResponseEntity<AppCreatedDto> createApp(
         @RequestBody @Valid CreateAppDto req
     ) {
-        // validate
-        // save app
-        // contact webhook api
-        // if ok store sha
-        // if not return error
-        // use sha to deploy by contacting pipeline api
-        // store depl in db
-        // return and let pipeline service cook
-
-        // TODO: Contact webhook api when done
-        // for now don't use sha
-
-        // TODO: Decide deployment method based on AppType later
-
         log.info(
-            "app_create_requested repoUrl={} branch={} appName={} appType={}",
+            "app_create_requested repoUrl={} branch={} appName={} appType={}, appConfig={}",
             req.repoUrl(),
             req.branch(),
             req.appName(),
-            req.appType()
+            req.appType(),
+            req.appConfig()
         );
 
         var verifyResponse = gitHubService.verify(
@@ -223,14 +213,25 @@ public class AppController {
             triggerType,
             commitSha
         );
+
+        AppConfig config = switch (app.getAppType()) {
+            case SERVER -> new ServerConfig(app.getPort());
+            case STATIC -> new StaticConfig(
+                app.getBuildCommand(),
+                app.getOutDir()
+            );
+        };
+
+        System.out.println(config);
+
         var deployRequest = new DeployRequest(
             app.getRepoUrl(),
             app.getBranch(),
             commitSha,
             app.getAppName(),
-            app.getPort(),
-            app.getAppType(),
-            app.getEnvVars().stream().map(appMapper::toDto).toList()
+            app.getEnvVars().stream().map(appMapper::toDto).toList(),
+            // app.getAppType(),
+            config
         );
 
         var resp = pipelineService.deploy(
@@ -264,7 +265,11 @@ public class AppController {
         log.info("app_delete_requested appId={}", appId);
         App app = appService.deleteApp(appId);
         kubeService.deleteAppFromCluster("apps", app.getAppName());
-        log.info("app_delete_completed appId={} appName={}", appId, app.getAppName());
+        log.info(
+            "app_delete_completed appId={} appName={}",
+            appId,
+            app.getAppName()
+        );
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }
