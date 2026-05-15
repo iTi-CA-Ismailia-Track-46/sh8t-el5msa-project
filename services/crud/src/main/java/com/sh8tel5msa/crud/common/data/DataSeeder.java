@@ -10,6 +10,7 @@ import com.sh8tel5msa.crud.apps.deployments.DeploymentRepository;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserRepository;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;

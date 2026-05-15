@@ -1,4 +1,4 @@
-package com.sh8tel5msa.crud.apps.github;
+package com.sh8tel5msa.crud.common.github;
 
 public record VerifyResponse(
     boolean success,

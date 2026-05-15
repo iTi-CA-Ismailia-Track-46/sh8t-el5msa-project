@@ -1,4 +1,4 @@
-package com.sh8tel5msa.crud.apps.pipeline;
+package com.sh8tel5msa.crud.common.pipeline;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;

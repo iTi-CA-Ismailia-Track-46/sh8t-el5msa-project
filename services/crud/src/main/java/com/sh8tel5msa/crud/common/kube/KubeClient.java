@@ -1,4 +1,4 @@
-package com.sh8tel5msa.crud.apps;
+package com.sh8tel5msa.crud.common.kube;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

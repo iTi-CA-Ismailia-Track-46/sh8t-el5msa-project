@@ -1,4 +1,4 @@
-package com.sh8tel5msa.crud.apps;
+package com.sh8tel5msa.crud.apps.dto;
 
 import com.sh8tel5msa.crud.apps.deployments.BuildStatus;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;

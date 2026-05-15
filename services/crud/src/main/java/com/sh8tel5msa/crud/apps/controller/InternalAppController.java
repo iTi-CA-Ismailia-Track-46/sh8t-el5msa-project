@@ -1,14 +1,12 @@
-package com.sh8tel5msa.crud.apps;
+package com.sh8tel5msa.crud.apps.controller;
 
-import com.sh8tel5msa.crud.apps.deployments.BuildStatus;
+import com.sh8tel5msa.crud.apps.AppMapper;
+import com.sh8tel5msa.crud.apps.AppService;
+import com.sh8tel5msa.crud.apps.DeployerService;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
-import com.sh8tel5msa.crud.apps.pipeline.AppConfig;
-import com.sh8tel5msa.crud.apps.pipeline.AppConfig.ServerConfig;
-import com.sh8tel5msa.crud.apps.pipeline.AppConfig.StaticConfig;
-import com.sh8tel5msa.crud.apps.pipeline.DeployRequest;
-import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
-import com.sh8tel5msa.crud.apps.pipeline.PipelineService;
-import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
+import com.sh8tel5msa.crud.apps.dto.DeploymentDto;
+import com.sh8tel5msa.crud.apps.dto.InternalDeployRequestDto;
+import com.sh8tel5msa.crud.apps.dto.UpdateDeploymentStatusDto;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class InternalAppController {
 
     private final AppService appService;
-    private final PipelineService pipelineService;
+    private final DeployerService deployerService;
     private final AppMapper appMapper;
 
     @PutMapping("/deployments/status")
@@ -70,47 +68,12 @@ public class InternalAppController {
         );
         var app = appService.getApp(request.repoUrl(), request.branch());
 
-        AppConfig config = switch (app.getAppType()) {
-            case SERVER -> new ServerConfig(app.getPort());
-            case STATIC -> new StaticConfig(
-                app.getBuildCommand(),
-                app.getOutDir()
-            );
-        };
-
-        var deployRequest = new DeployRequest(
-            app.getRepoUrl(),
-            app.getBranch(),
-            request.commitSha(),
-            app.getAppName(),
-            app.getEnvVars().stream().map(appMapper::toDto).toList(),
-            config
+        var deployment = deployerService.startDeployment(
+            app,
+            TriggerType.MANUAL,
+            app.getCurrentSha()
         );
 
-        var resp = pipelineService.deploy(
-            CorrelationIdContext.getOrCreate(),
-            deployRequest
-        );
-        log.info(
-            "internal_deploy_pipeline_accepted appId={} jobName={} statusType={}",
-            app.getId(),
-            resp.jobName(),
-            resp.status().getClass().getSimpleName()
-        );
-
-        var initialStatus =
-            resp.status() instanceof DeployStatus.Building
-                ? BuildStatus.BUILDING
-                : BuildStatus.FAILED;
-
-        var deployment = appService.createDeployment(
-            app.getId(),
-            request.commitSha(),
-            resp.jobName(),
-            null,
-            initialStatus,
-            TriggerType.PUSH
-        );
         log.info(
             "internal_deploy_deployment_created appId={} deploymentId={} jobName={}",
             app.getId(),

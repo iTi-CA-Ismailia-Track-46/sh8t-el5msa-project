@@ -1,7 +1,7 @@
-package com.sh8tel5msa.crud.config;
+package com.sh8tel5msa.crud.common.config;
 
-import com.sh8tel5msa.crud.apps.github.GitHubService;
-import com.sh8tel5msa.crud.apps.pipeline.PipelineService;
+import com.sh8tel5msa.crud.common.github.GitHubService;
+import com.sh8tel5msa.crud.common.pipeline.PipelineService;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.service.registry.ImportHttpServices;
 

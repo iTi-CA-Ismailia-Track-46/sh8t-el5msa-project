@@ -1,7 +1,7 @@
-package com.sh8tel5msa.crud.apps.pipeline;
+package com.sh8tel5msa.crud.common.pipeline;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import com.sh8tel5msa.crud.apps.EnvVarDto;
+import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

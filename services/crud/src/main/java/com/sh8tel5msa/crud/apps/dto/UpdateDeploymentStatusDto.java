@@ -1,6 +1,7 @@
-package com.sh8tel5msa.crud.apps;
+package com.sh8tel5msa.crud.apps.dto;
 
-import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
+import com.sh8tel5msa.crud.common.pipeline.DeployStatus;
+
 import jakarta.validation.constraints.NotNull;
 
 public record UpdateDeploymentStatusDto(

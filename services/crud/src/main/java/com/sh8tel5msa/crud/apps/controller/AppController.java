@@ -1,17 +1,20 @@
-package com.sh8tel5msa.crud.apps;
+package com.sh8tel5msa.crud.apps.controller;
 
-import com.sh8tel5msa.crud.apps.deployments.BuildStatus;
-import com.sh8tel5msa.crud.apps.deployments.Deployment;
+import com.sh8tel5msa.crud.apps.App;
+import com.sh8tel5msa.crud.apps.AppMapper;
+import com.sh8tel5msa.crud.apps.AppService;
+import com.sh8tel5msa.crud.apps.DeployerService;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
-import com.sh8tel5msa.crud.apps.github.GitHubService;
-import com.sh8tel5msa.crud.apps.github.VerifyRequest;
-import com.sh8tel5msa.crud.apps.pipeline.AppConfig;
-import com.sh8tel5msa.crud.apps.pipeline.AppConfig.ServerConfig;
-import com.sh8tel5msa.crud.apps.pipeline.AppConfig.StaticConfig;
-import com.sh8tel5msa.crud.apps.pipeline.DeployRequest;
-import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
-import com.sh8tel5msa.crud.apps.pipeline.PipelineService;
+import com.sh8tel5msa.crud.apps.dto.AppCreatedDto;
+import com.sh8tel5msa.crud.apps.dto.AppCreatedDto.DeploymentInfo;
+import com.sh8tel5msa.crud.apps.dto.AppDetailsDto;
+import com.sh8tel5msa.crud.apps.dto.AppDto;
+import com.sh8tel5msa.crud.apps.dto.CreateAppDto;
+import com.sh8tel5msa.crud.apps.dto.DeploymentDto;
+import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
 import com.sh8tel5msa.crud.common.errors.GitHubValidationException;
+import com.sh8tel5msa.crud.common.github.GitHubService;
+import com.sh8tel5msa.crud.common.github.VerifyRequest;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -38,10 +41,9 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class AppController {
 
     private final AppService appService;
-    private final PipelineService pipelineService;
     private final GitHubService gitHubService;
+    private final DeployerService deployerService;
     private final AppMapper appMapper;
-    private final KubeService kubeService;
 
     @PostMapping
     @ResponseStatus(code = HttpStatus.CREATED)
@@ -77,7 +79,7 @@ public class AppController {
             req.envVars().stream().map(appMapper::fromDto).toList()
         );
 
-        var deployment = deployOrRedeploy(
+        var deployment = deployerService.startDeployment(
             app,
             TriggerType.INITIAL,
             verifyResponse.commitSha()
@@ -178,7 +180,7 @@ public class AppController {
     ) {
         log.info("app_redeploy_requested appId={}", appId);
         var app = appService.getApp(appId);
-        var deployment = deployOrRedeploy(
+        var deployment = deployerService.startDeployment(
             app,
             TriggerType.MANUAL,
             app.getCurrentSha()
@@ -200,76 +202,15 @@ public class AppController {
         );
     }
 
-    // TODO: Refactor
-    private Deployment deployOrRedeploy(
-        App app,
-        TriggerType triggerType,
-        String commitSha
-    ) {
-        log.info(
-            "pipeline_deploy_requested appId={} appName={} trigger={} reference={}",
-            app.getId(),
-            app.getAppName(),
-            triggerType,
-            commitSha
-        );
-
-        AppConfig config = switch (app.getAppType()) {
-            case SERVER -> new ServerConfig(app.getPort());
-            case STATIC -> new StaticConfig(
-                app.getBuildCommand(),
-                app.getOutDir()
-            );
-        };
-
-        System.out.println(config);
-
-        var deployRequest = new DeployRequest(
-            app.getRepoUrl(),
-            app.getBranch(),
-            commitSha,
-            app.getAppName(),
-            app.getEnvVars().stream().map(appMapper::toDto).toList(),
-            // app.getAppType(),
-            config
-        );
-
-        var resp = pipelineService.deploy(
-            CorrelationIdContext.getOrCreate(),
-            deployRequest
-        );
-        log.info(
-            "pipeline_deploy_accepted appId={} jobName={} statusType={}",
-            app.getId(),
-            resp.jobName(),
-            resp.status().getClass().getSimpleName()
-        );
-
-        var initialStatus =
-            resp.status() instanceof DeployStatus.Building
-                ? BuildStatus.BUILDING
-                : BuildStatus.FAILED;
-
-        return appService.createDeployment(
-            app.getId(),
-            commitSha,
-            resp.jobName(),
-            null,
-            initialStatus,
-            triggerType
-        );
-    }
-
     @DeleteMapping("/{appId}")
-    public ResponseEntity<Void> deleteApp(@PathVariable Integer appId) {
+    @ResponseStatus(code = HttpStatus.NO_CONTENT)
+    public void deleteApp(@PathVariable Integer appId) {
         log.info("app_delete_requested appId={}", appId);
         App app = appService.deleteApp(appId);
-        kubeService.deleteAppFromCluster("apps", app.getAppName());
         log.info(
             "app_delete_completed appId={} appName={}",
             appId,
             app.getAppName()
         );
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }

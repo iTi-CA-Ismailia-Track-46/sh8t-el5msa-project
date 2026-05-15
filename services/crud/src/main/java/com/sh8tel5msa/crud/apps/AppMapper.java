@@ -1,8 +1,12 @@
 package com.sh8tel5msa.crud.apps;
 
 import com.sh8tel5msa.crud.apps.deployments.Deployment;
+import com.sh8tel5msa.crud.apps.dto.AppDto;
+import com.sh8tel5msa.crud.apps.dto.CreateAppDto;
+import com.sh8tel5msa.crud.apps.dto.DeploymentDto;
+import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
-import com.sh8tel5msa.crud.apps.pipeline.AppConfig;
+import com.sh8tel5msa.crud.common.pipeline.AppConfig;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;

@@ -1,7 +1,8 @@
-package com.sh8tel5msa.crud.apps;
+package com.sh8tel5msa.crud.common.kube;
 
 import org.springframework.stereotype.Service;
 
+import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 
 import io.fabric8.kubernetes.client.KubernetesClient;

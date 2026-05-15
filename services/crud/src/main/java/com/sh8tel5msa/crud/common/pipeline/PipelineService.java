@@ -1,15 +1,15 @@
-package com.sh8tel5msa.crud.apps.github;
+package com.sh8tel5msa.crud.common.pipeline;
 
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.service.annotation.HttpExchange;
 import org.springframework.web.service.annotation.PostExchange;
 
-@HttpExchange(url = "${github.service.server-url}")
-public interface GitHubService {
-    @PostExchange("/internal/github/verify")
-    VerifyResponse verify(
+@HttpExchange(url = "${pipeline.service.server-url}")
+public interface PipelineService {
+    @PostExchange("/deploy")
+    DeployResponse deploy(
         @RequestHeader("x-correlation-id") String correlationId,
-        @RequestBody VerifyRequest request
+        @RequestBody DeployRequest request
     );
 }
