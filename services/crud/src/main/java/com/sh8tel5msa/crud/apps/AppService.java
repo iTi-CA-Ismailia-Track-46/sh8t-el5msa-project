@@ -10,6 +10,7 @@ import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 import com.sh8tel5msa.crud.common.kube.KubeService;
 import com.sh8tel5msa.crud.common.pipeline.DeployStatus;
+import com.sh8tel5msa.crud.common.storage.StorageService;
 import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserRepository;
 import java.util.List;
@@ -29,6 +30,7 @@ public class AppService {
     private final UserRepository userRepository;
     private final UserContext userContext;
     private final KubeService kubeService;
+    private final StorageService storageService;
 
     @Transactional
     public App createApp(App app, List<EnvVar> envVars) {
@@ -231,14 +233,21 @@ public class AppService {
             .findByIdAndUser_Username(appId, userContext.getUsername())
             .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
 
-        try {
-            kubeService.deleteAppFromCluster("apps", app.getAppName());
-        } catch (ResourceNotFoundException e) {
-            log.warn(
-                "app_delete_kube_resources_not_found appName={} error={}",
-                app.getAppName(),
-                e.getMessage()
-            );
+        switch (app.getAppType()) {
+            case SERVER -> {
+                try {
+                    kubeService.deleteAppFromCluster("apps", app.getAppName());
+                } catch (ResourceNotFoundException e) {
+                    log.warn(
+                        "app_delete_kube_resources_not_found appName={} error={}",
+                        app.getAppName(),
+                        e.getMessage()
+                    );
+                }
+            }
+            case STATIC -> {
+                storageService.deleteBucket(app.getAppName());
+            }
         }
 
         appRepository.delete(app);
