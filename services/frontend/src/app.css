@@ -1,3 +1,7 @@
+@import 'tw-animate-css';
+@import 'shadcn-svelte/tailwind.css';
+@import '@fontsource-variable/inter';
+
 :root {
 	font-family:
 		Inter,
@@ -8,6 +12,38 @@
 		sans-serif;
 	color: #111827;
 	background: #f8fafc;
+	--background: oklch(1 0 0);
+	--foreground: oklch(0.145 0 0);
+	--card: oklch(1 0 0);
+	--card-foreground: oklch(0.145 0 0);
+	--popover: oklch(1 0 0);
+	--popover-foreground: oklch(0.145 0 0);
+	--primary: oklch(0.205 0 0);
+	--primary-foreground: oklch(0.985 0 0);
+	--secondary: oklch(0.97 0 0);
+	--secondary-foreground: oklch(0.205 0 0);
+	--muted: oklch(0.97 0 0);
+	--muted-foreground: oklch(0.556 0 0);
+	--accent: oklch(0.97 0 0);
+	--accent-foreground: oklch(0.205 0 0);
+	--destructive: oklch(0.577 0.245 27.325);
+	--border: oklch(0.922 0 0);
+	--input: oklch(0.922 0 0);
+	--ring: oklch(0.708 0 0);
+	--chart-1: oklch(0.87 0 0);
+	--chart-2: oklch(0.556 0 0);
+	--chart-3: oklch(0.439 0 0);
+	--chart-4: oklch(0.371 0 0);
+	--chart-5: oklch(0.269 0 0);
+	--radius: 0.625rem;
+	--sidebar: oklch(0.985 0 0);
+	--sidebar-foreground: oklch(0.145 0 0);
+	--sidebar-primary: oklch(0.205 0 0);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+	--sidebar-accent: oklch(0.97 0 0);
+	--sidebar-accent-foreground: oklch(0.205 0 0);
+	--sidebar-border: oklch(0.922 0 0);
+	--sidebar-ring: oklch(0.708 0 0);
 }
 
 * {
@@ -16,106 +52,6 @@
 
 body {
 	margin: 0;
-}
-
-.container {
-	max-width: 960px;
-	margin: 0 auto;
-	padding: 1rem;
-}
-
-.app-header {
-	background: #0f172a;
-	color: #f8fafc;
-}
-
-.nav {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-}
-
-.brand {
-	color: inherit;
-	font-weight: 700;
-	text-decoration: none;
-}
-
-.links {
-	display: flex;
-	gap: 1rem;
-	align-items: center;
-}
-
-.links button {
-	width: auto;
-}
-
-.app-header a {
-	color: #f8fafc;
-}
-
-a {
-	color: #2563eb;
-	text-decoration: none;
-}
-
-form {
-	display: grid;
-	gap: 0.75rem;
-}
-
-label {
-	font-weight: 600;
-}
-
-input,
-select,
-button,
-textarea {
-	width: 100%;
-	padding: 0.6rem 0.7rem;
-	border: 1px solid #cbd5e1;
-	border-radius: 0.5rem;
-	font: inherit;
-}
-
-button {
-	cursor: pointer;
-	background: #2563eb;
-	color: white;
-	border: none;
-}
-
-button.danger {
-	background: #dc2626;
-}
-
-button.secondary {
-	background: #334155;
-}
-
-.card {
-	background: white;
-	border-radius: 0.75rem;
-	padding: 1rem;
-	box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
-	margin-bottom: 1rem;
-}
-
-.row {
-	display: flex;
-	gap: 0.75rem;
-}
-
-.status {
-	display: inline-block;
-	padding: 0.15rem 0.5rem;
-	border-radius: 999px;
-	font-size: 0.8rem;
-	background: #e2e8f0;
-}
-
-.error {
-	color: #b91c1c;
+	background-color: #f1f5f9; /* slate-100 */
+	min-height: 100vh;
 }

@@ -6,6 +6,18 @@
 	import { ApiError } from '$lib/api/error';
 	import { redirectIfAnonymous } from '$lib/auth/guards';
 	import { getAccessToken } from '$lib/auth/token';
+	import { Button } from '$lib/components/ui/button';
+	import {
+		Card,
+		CardContent,
+		CardDescription,
+		CardHeader,
+		CardTitle
+	} from '$lib/components/ui/card';
+	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
+	import { SelectContent, SelectItem, SelectTrigger, Root } from '$lib/components/ui/select';
+	import { Trash2, Plus, ArrowLeft } from 'lucide-svelte';
 
 	let form = $state<{
 		appName: string;
@@ -87,86 +99,199 @@
 	};
 </script>
 
-<section class="card">
-	<h1>Register App</h1>
-	<form onsubmit={submit}>
-		<div>
-			<label for="appName">App name</label>
-			<input id="appName" bind:value={form.appName} required />
-		</div>
-		<div>
-			<label for="repoUrl">Repository URL</label>
-			<input
-				id="repoUrl"
-				bind:value={form.repoUrl}
-				placeholder="https://github.com/org/repo"
-				required
-			/>
-		</div>
-		<div>
-			<label for="branch">Branch</label>
-			<input id="branch" bind:value={form.branch} required />
-		</div>
-		<div>
-			<label for="appType">App type</label>
-			<select id="appType" bind:value={form.appType}>
-				<option value="SERVER">SERVER</option>
-				<option value="STATIC">STATIC</option>
-			</select>
-		</div>
+<div class="max-w-2xl mx-auto">
+	<!-- Back button -->
+	<a
+		href={resolve('/apps')}
+		class="inline-flex items-center gap-2 text-primary hover:underline mb-6"
+	>
+		<ArrowLeft class="w-4 h-4" />
+		<span>Back to Apps</span>
+	</a>
 
-		{#if form.appType === 'SERVER'}
-			<div>
-				<label for="port">Port</label>
-				<input id="port" type="number" min="1" bind:value={form.port} required />
-			</div>
-		{:else if form.appType === 'STATIC'}
-			<div>
-				<label for="buildCommand">Build command</label>
-				<input
-					id="buildCommand"
-					bind:value={form.buildCommand}
-					placeholder="npm run build"
-					required
-				/>
-			</div>
-			<div>
-				<label for="outputDir">Output directory</label>
-				<input id="outputDir" bind:value={form.outputDir} placeholder="dist" required />
-			</div>
-		{/if}
+	<!-- Main Card -->
+	<Card>
+		<CardHeader>
+			<CardTitle class="text-3xl">Create New Application</CardTitle>
+			<CardDescription>Set up a new application for deployment</CardDescription>
+		</CardHeader>
+		<CardContent>
+			<form onsubmit={submit} class="space-y-6">
+				<!-- Basic Info Section -->
+				<div class="space-y-4">
+					<h3 class="font-semibold text-slate-900">Application Details</h3>
 
-		<div class="card">
-			<div class="row" style="justify-content: space-between; align-items: center;">
-				<strong>Environment variables</strong>
-				<button type="button" class="secondary" onclick={addEnvVar}>Add variable</button>
-			</div>
-			{#each form.envVars as envVar, index (`${envVar.name}-${index}`)}
-				<div class="row" style="margin-top: 0.75rem;">
-					<input
-						placeholder="NAME"
-						value={envVar.name}
-						oninput={(e) => updateEnvVar(index, 'name', (e.target as HTMLInputElement).value)}
-					/>
-					<input
-						placeholder="value"
-						value={envVar.value}
-						oninput={(e) => updateEnvVar(index, 'value', (e.target as HTMLInputElement).value)}
-					/>
-					<button type="button" class="danger" onclick={() => removeEnvVar(index)}>Remove</button>
+					<div class="space-y-2">
+						<Label for="appName" class="text-sm font-medium">Application Name</Label>
+						<Input
+							id="appName"
+							placeholder="My Application"
+							bind:value={form.appName}
+							required
+							disabled={loading}
+						/>
+					</div>
+
+					<div class="space-y-2">
+						<Label for="repoUrl" class="text-sm font-medium">Repository URL</Label>
+						<Input
+							id="repoUrl"
+							placeholder="https://github.com/org/repo"
+							bind:value={form.repoUrl}
+							required
+							disabled={loading}
+						/>
+					</div>
+
+					<div class="grid grid-cols-2 gap-4">
+						<div class="space-y-2">
+							<Label for="branch" class="text-sm font-medium">Branch</Label>
+							<Input
+								id="branch"
+								placeholder="main"
+								bind:value={form.branch}
+								required
+								disabled={loading}
+							/>
+						</div>
+
+						<div class="space-y-2">
+							<Label for="appType" class="text-sm font-medium">Application Type</Label>
+							<Root type="single" bind:value={form.appType}>
+								<SelectTrigger id="appType">
+									<span>{form.appType}</span>
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value="SERVER">Server</SelectItem>
+									<SelectItem value="STATIC">Static</SelectItem>
+								</SelectContent>
+							</Root>
+						</div>
+					</div>
 				</div>
-			{/each}
-		</div>
 
-		{#if error}
-			<p class="error">{error}</p>
-		{/if}
-		{#if success}
-			<p>{success}</p>
-		{/if}
+				<!-- Deployment Config Section -->
+				<div class="space-y-4 border-t pt-6">
+					<h3 class="font-semibold text-slate-900">Deployment Configuration</h3>
 
-		<button type="submit" disabled={loading}>
-			{loading ? 'Creating...' : 'Create app'}
-		</button>
-	</form>
-</section>
+					{#if form.appType === 'SERVER'}
+						<div class="space-y-2">
+							<Label for="port" class="text-sm font-medium">Port</Label>
+							<Input
+								id="port"
+								type="number"
+								min="1"
+								placeholder="3000"
+								bind:value={form.port}
+								required
+								disabled={loading}
+							/>
+							<p class="text-xs text-slate-600">Port where your application listens</p>
+						</div>
+					{:else if form.appType === 'STATIC'}
+						<div class="space-y-2">
+							<Label for="buildCommand" class="text-sm font-medium">Build Command</Label>
+							<Input
+								id="buildCommand"
+								placeholder="npm run build"
+								bind:value={form.buildCommand}
+								required
+								disabled={loading}
+							/>
+							<p class="text-xs text-slate-600">Command to build your application</p>
+						</div>
+
+						<div class="space-y-2">
+							<Label for="outputDir" class="text-sm font-medium">Output Directory</Label>
+							<Input
+								id="outputDir"
+								placeholder="dist"
+								bind:value={form.outputDir}
+								required
+								disabled={loading}
+							/>
+							<p class="text-xs text-slate-600">Directory where built files are output</p>
+						</div>
+					{/if}
+				</div>
+
+				<!-- Environment Variables Section -->
+				<div class="space-y-4 border-t pt-6">
+					<div class="flex items-center justify-between">
+						<h3 class="font-semibold text-slate-900">Environment Variables</h3>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							onclick={addEnvVar}
+							disabled={loading}
+							class="flex items-center gap-2"
+						>
+							<Plus class="w-3 h-3" />
+							Add Variable
+						</Button>
+					</div>
+
+					{#if form.envVars.length === 0}
+						<p class="text-sm text-slate-500 py-4">No environment variables added yet</p>
+					{:else}
+						<div class="space-y-3">
+							{#each form.envVars as envVar, index (index)}
+								<div class="flex gap-3 items-end">
+									<div class="flex-1 space-y-2">
+										<Label class="text-xs text-slate-600">Name</Label>
+										<Input
+											placeholder="VARIABLE_NAME"
+											bind:value={envVar.name}
+											disabled={loading}
+										/>
+									</div>
+									<div class="flex-1 space-y-2">
+										<Label class="text-xs text-slate-600">Value</Label>
+										<Input placeholder="value" bind:value={envVar.value} disabled={loading} />
+									</div>
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										onclick={() => removeEnvVar(index)}
+										disabled={loading}
+										class="text-red-600 hover:text-red-700"
+									>
+										<Trash2 class="w-4 h-4" />
+									</Button>
+								</div>
+							{/each}
+						</div>
+					{/if}
+				</div>
+
+				<!-- Error/Success Messages -->
+				{#if error}
+					<div class="bg-red-50 border border-red-200 rounded-lg p-3">
+						<p class="text-red-700 text-sm font-medium">{error}</p>
+					</div>
+				{/if}
+				{#if success}
+					<div class="bg-green-50 border border-green-200 rounded-lg p-3">
+						<p class="text-green-700 text-sm font-medium">{success}</p>
+					</div>
+				{/if}
+
+				<!-- Submit Button -->
+				<div class="flex gap-3 pt-2 border-t">
+					<Button
+						type="submit"
+						disabled={loading || !form.appName || !form.repoUrl}
+						class="flex-1 h-10"
+					>
+						{loading ? 'Creating Application...' : 'Create Application'}
+					</Button>
+					<a href={resolve('/apps')}>
+						<Button type="button" variant="outline" disabled={loading}>Cancel</Button>
+					</a>
+				</div>
+			</form>
+		</CardContent>
+	</Card>
+</div>
