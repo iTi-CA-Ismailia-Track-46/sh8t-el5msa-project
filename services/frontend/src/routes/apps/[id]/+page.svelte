@@ -255,7 +255,7 @@
 	};
 </script>
 
-<div class="max-w-6xl mx-auto">
+<div class="mx-auto max-w-6xl">
 	{#if loading}
 		<div class="flex items-center justify-center py-12">
 			<p class="text-lg text-slate-600">Loading app details...</p>
@@ -263,7 +263,7 @@
 	{:else if error}
 		<Card class="border-red-200 bg-red-50">
 			<CardContent class="pt-6">
-				<p class="text-red-700 font-medium">{error}</p>
+				<p class="font-medium text-red-700">{error}</p>
 			</CardContent>
 		</Card>
 	{:else if details}
@@ -276,7 +276,7 @@
 						<CardDescription>App ID: {details.app.id}</CardDescription>
 					</div>
 					<span
-						class="px-3 py-1 rounded-full text-sm font-semibold {getStatusColor(
+						class="rounded-full px-3 py-1 text-sm font-semibold {getStatusColor(
 							details.app.status
 						)}"
 					>
@@ -288,15 +288,15 @@
 				{#if details.app.url}
 					<div>
 						<Label class="text-sm text-slate-600">Application URL</Label>
-						<div class="flex items-center gap-2 mt-2">
+						<div class="mt-2 flex items-center gap-2">
 							<a
 								href={details.app.url || ''}
 								target="_blank"
 								rel="noopener noreferrer"
-								class="flex items-center gap-2 text-primary hover:underline font-medium"
+								class="flex items-center gap-2 font-medium text-primary hover:underline"
 							>
 								{details.app.url}
-								<ExternalLink class="w-4 h-4" />
+								<ExternalLink class="h-4 w-4" />
 							</a>
 						</div>
 					</div>
@@ -305,13 +305,13 @@
 				<div class="grid grid-cols-2 gap-4 pt-4">
 					<div>
 						<Label class="text-sm text-slate-600">Created</Label>
-						<p class="font-mono text-sm mt-1">
+						<p class="mt-1 font-mono text-sm">
 							{new Date(details.app.updatedAt).toLocaleString()}
 						</p>
 					</div>
 					<div>
 						<Label class="text-sm text-slate-600">Last Updated</Label>
-						<p class="font-mono text-sm mt-1">
+						<p class="mt-1 font-mono text-sm">
 							{new Date(details.app.updatedAt).toLocaleString()}
 						</p>
 					</div>
@@ -325,7 +325,7 @@
 				<div class="flex items-center justify-between">
 					<CardTitle>Latest Deployment</CardTitle>
 					<span
-						class="px-3 py-1 rounded-full text-sm font-semibold {getStatusColor(
+						class="rounded-full px-3 py-1 text-sm font-semibold {getStatusColor(
 							details.deployment.status
 						)}"
 					>
@@ -337,20 +337,20 @@
 				<div class="grid grid-cols-2 gap-4">
 					<div>
 						<Label class="text-sm text-slate-600">Commit SHA</Label>
-						<div class="flex items-center gap-2 mt-1">
-							<code class="text-xs bg-slate-100 px-2 py-1 rounded font-mono">
+						<div class="mt-1 flex items-center gap-2">
+							<code class="rounded bg-slate-100 px-2 py-1 font-mono text-xs">
 								{details.deployment.commitSha?.substring(0, 8) || 'N/A'}
 							</code>
 							{#if details.deployment.commitSha}
 								<button
 									onclick={() => copyToClipboard(details?.deployment.commitSha || '', 'commit')}
-									class="p-1 hover:bg-slate-200 rounded"
+									class="rounded p-1 hover:bg-slate-200"
 									title="Copy full SHA"
 								>
 									{#if copiedKey === 'commit'}
-										<Check class="w-4 h-4 text-green-600" />
+										<Check class="h-4 w-4 text-green-600" />
 									{:else}
-										<Copy class="w-4 h-4 text-slate-500" />
+										<Copy class="h-4 w-4 text-slate-500" />
 									{/if}
 								</button>
 							{/if}
@@ -358,7 +358,7 @@
 					</div>
 					<div>
 						<Label class="text-sm text-slate-600">Triggered By</Label>
-						<p class="font-medium mt-1">{details.deployment.triggeredBy || 'N/A'}</p>
+						<p class="mt-1 font-medium">{details.deployment.triggeredBy || 'N/A'}</p>
 					</div>
 				</div>
 			</CardContent>
@@ -371,15 +371,15 @@
 			</CardHeader>
 			<CardContent class="space-y-4">
 				{#if envVars.length === 0}
-					<p class="text-slate-500 text-sm">No environment variables configured.</p>
+					<p class="text-sm text-slate-500">No environment variables configured.</p>
 				{:else}
 					<div class="space-y-2">
 						{#each envVars as envVar, index (`${envVar.name}-${index}`)}
-							<div class="flex items-center justify-between bg-slate-50 p-3 rounded-lg">
-								<div class="flex-1 min-w-0">
-									<code class="text-sm font-mono text-slate-700">{envVar.name}</code>
-									<span class="text-slate-400 mx-2">=</span>
-									<code class="text-sm font-mono text-slate-600">{envVar.value}</code>
+							<div class="flex items-center justify-between rounded-lg bg-slate-50 p-3">
+								<div class="min-w-0 flex-1">
+									<code class="font-mono text-sm text-slate-700">{envVar.name}</code>
+									<span class="mx-2 text-slate-400">=</span>
+									<code class="font-mono text-sm text-slate-600">{envVar.value}</code>
 								</div>
 								<Button
 									variant="ghost"
@@ -391,14 +391,14 @@
 										savingEnvVar}
 									class="ml-2"
 								>
-									<Trash2 class="w-4 h-4" />
+									<Trash2 class="h-4 w-4" />
 								</Button>
 							</div>
 						{/each}
 					</div>
 				{/if}
 
-				<div class="border-t pt-4 mt-4 space-y-3">
+				<div class="mt-4 space-y-3 border-t pt-4">
 					<Label for="env-name" class="text-sm text-slate-600">Add New Variable</Label>
 					<div class="grid grid-cols-3 gap-2">
 						<Input
@@ -438,13 +438,13 @@
 				</Button>
 			</CardContent>
 			{#if redeployError}
-				<div class="p-4 pt-0 text-red-600 text-sm font-medium">{redeployError}</div>
+				<div class="p-4 pt-0 text-sm font-medium text-red-600">{redeployError}</div>
 			{/if}
 		</Card>
 
 		{#if actionSuccess}
-			<div class="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg">
-				<p class="text-green-700 font-medium">{actionSuccess}</p>
+			<div class="mt-6 rounded-lg border border-green-200 bg-green-50 p-4">
+				<p class="font-medium text-green-700">{actionSuccess}</p>
 			</div>
 		{/if}
 	{/if}

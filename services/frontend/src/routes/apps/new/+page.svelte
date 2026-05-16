@@ -55,11 +55,11 @@
 		form.envVars = form.envVars.filter((_, i) => i !== index);
 	};
 
-	const updateEnvVar = (index: number, key: 'name' | 'value', value: string) => {
-		form.envVars = form.envVars.map((envVar, i) =>
-			i === index ? { ...envVar, [key]: value } : envVar
-		);
-	};
+	// const updateEnvVar = (index: number, key: 'name' | 'value', value: string) => {
+	// 	form.envVars = form.envVars.map((envVar, i) =>
+	// 		i === index ? { ...envVar, [key]: value } : envVar
+	// 	);
+	// };
 
 	const submit = async (event: SubmitEvent) => {
 		event.preventDefault();
@@ -99,13 +99,13 @@
 	};
 </script>
 
-<div class="max-w-2xl mx-auto">
+<div class="mx-auto max-w-2xl">
 	<!-- Back button -->
 	<a
 		href={resolve('/apps')}
-		class="inline-flex items-center gap-2 text-primary hover:underline mb-6"
+		class="mb-6 inline-flex items-center gap-2 text-primary hover:underline"
 	>
-		<ArrowLeft class="w-4 h-4" />
+		<ArrowLeft class="h-4 w-4" />
 		<span>Back to Apps</span>
 	</a>
 
@@ -227,17 +227,17 @@
 							disabled={loading}
 							class="flex items-center gap-2"
 						>
-							<Plus class="w-3 h-3" />
+							<Plus class="h-3 w-3" />
 							Add Variable
 						</Button>
 					</div>
 
 					{#if form.envVars.length === 0}
-						<p class="text-sm text-slate-500 py-4">No environment variables added yet</p>
+						<p class="py-4 text-sm text-slate-500">No environment variables added yet</p>
 					{:else}
 						<div class="space-y-3">
 							{#each form.envVars as envVar, index (index)}
-								<div class="flex gap-3 items-end">
+								<div class="flex items-end gap-3">
 									<div class="flex-1 space-y-2">
 										<Label class="text-xs text-slate-600">Name</Label>
 										<Input
@@ -258,7 +258,7 @@
 										disabled={loading}
 										class="text-red-600 hover:text-red-700"
 									>
-										<Trash2 class="w-4 h-4" />
+										<Trash2 class="h-4 w-4" />
 									</Button>
 								</div>
 							{/each}
@@ -268,22 +268,22 @@
 
 				<!-- Error/Success Messages -->
 				{#if error}
-					<div class="bg-red-50 border border-red-200 rounded-lg p-3">
-						<p class="text-red-700 text-sm font-medium">{error}</p>
+					<div class="rounded-lg border border-red-200 bg-red-50 p-3">
+						<p class="text-sm font-medium text-red-700">{error}</p>
 					</div>
 				{/if}
 				{#if success}
-					<div class="bg-green-50 border border-green-200 rounded-lg p-3">
-						<p class="text-green-700 text-sm font-medium">{success}</p>
+					<div class="rounded-lg border border-green-200 bg-green-50 p-3">
+						<p class="text-sm font-medium text-green-700">{success}</p>
 					</div>
 				{/if}
 
 				<!-- Submit Button -->
-				<div class="flex gap-3 pt-2 border-t">
+				<div class="flex gap-3 border-t pt-2">
 					<Button
 						type="submit"
 						disabled={loading || !form.appName || !form.repoUrl}
-						class="flex-1 h-10"
+						class="h-10 flex-1"
 					>
 						{loading ? 'Creating Application...' : 'Create Application'}
 					</Button>

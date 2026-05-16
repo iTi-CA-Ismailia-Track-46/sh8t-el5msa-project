@@ -50,23 +50,18 @@
 			return 'bg-blue-100 text-blue-800';
 		return 'bg-gray-100 text-gray-800';
 	};
-
-	const getAppIcon = (status: string) => {
-		const lower = status?.toLowerCase() || '';
-		return lower.includes('success') || lower.includes('completed') ? Server : Box;
-	};
 </script>
 
-<div class="max-w-6xl mx-auto">
+<div class="mx-auto max-w-6xl">
 	<!-- Header -->
-	<div class="flex items-center justify-between mb-8">
+	<div class="mb-8 flex items-center justify-between">
 		<div>
 			<h1 class="text-4xl font-bold text-slate-900">Applications</h1>
-			<p class="text-slate-600 mt-2">Manage and monitor your deployed applications</p>
+			<p class="mt-2 text-slate-600">Manage and monitor your deployed applications</p>
 		</div>
 		<a href={resolve('/apps/new')}>
 			<Button class="flex items-center gap-2">
-				<Plus class="w-4 h-4" />
+				<Plus class="h-4 w-4" />
 				New Application
 			</Button>
 		</a>
@@ -81,40 +76,40 @@
 	{:else if error}
 		<Card class="border-red-200 bg-red-50">
 			<CardContent class="pt-6">
-				<p class="text-red-700 font-medium">{error}</p>
+				<p class="font-medium text-red-700">{error}</p>
 			</CardContent>
 		</Card>
 	{:else if apps.length === 0}
 		<Card class="border-dashed">
 			<CardContent class="flex flex-col items-center justify-center py-16">
-				<Box class="w-12 h-12 text-slate-300 mb-4" />
-				<p class="text-slate-600 text-lg font-medium">No applications yet</p>
-				<p class="text-slate-500 text-sm mt-1 mb-6">Create your first application to get started</p>
+				<Box class="mb-4 h-12 w-12 text-slate-300" />
+				<p class="text-lg font-medium text-slate-600">No applications yet</p>
+				<p class="mt-1 mb-6 text-sm text-slate-500">Create your first application to get started</p>
 				<a href={resolve('/apps/new')}>
 					<Button>
-						<Plus class="w-4 h-4 mr-2" />
+						<Plus class="mr-2 h-4 w-4" />
 						Create Application
 					</Button>
 				</a>
 			</CardContent>
 		</Card>
 	{:else}
-		<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+		<div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
 			{#each apps as app (app.id)}
 				<a href={resolve('/apps/[id]', { id: String(app.id) })} class="group">
 					<Card
-						class="h-full cursor-pointer transition-all hover:shadow-lg hover:border-primary/20 border-2 border-transparent"
+						class="h-full cursor-pointer border-2 border-transparent transition-all hover:border-primary/20 hover:shadow-lg"
 					>
 						<CardHeader>
 							<div class="flex items-start justify-between">
 								<div class="flex-1">
-									<CardTitle class="text-xl group-hover:text-primary transition-colors"
+									<CardTitle class="text-xl transition-colors group-hover:text-primary"
 										>{app.appName}</CardTitle
 									>
 									<CardDescription class="mt-1">App ID: {app.id}</CardDescription>
 								</div>
 								<span
-									class="px-3 py-1 rounded-full text-xs font-semibold {getStatusColor(app.status)}"
+									class="rounded-full px-3 py-1 text-xs font-semibold {getStatusColor(app.status)}"
 								>
 									{app.status}
 								</span>
@@ -123,21 +118,21 @@
 						<CardContent class="space-y-3">
 							{#if app.url}
 								<div>
-									<p class="text-xs text-slate-600 mb-1 font-medium">Application URL</p>
+									<p class="mb-1 text-xs font-medium text-slate-600">Application URL</p>
 									<a
 										href={app.url}
 										target="_blank"
-										rel="noopener noreferrer"
-										class="flex items-center gap-1 text-primary hover:underline text-sm font-medium group/link"
+										rel=" noopener noreferrer"
+										class="group/link flex items-center gap-1 text-sm font-medium text-primary hover:underline"
 										onclick={(e) => e.stopPropagation()}
 									>
 										<span class="truncate">{app.url}</span>
-										<ExternalLink class="w-3 h-3 flex-shrink-0" />
+										<ExternalLink class="h-3 w-3 flex-shrink-0" />
 									</a>
 								</div>
 							{/if}
-							<div class="pt-2 border-t">
-								<p class="text-xs text-slate-600 font-medium">Click to view details →</p>
+							<div class="border-t pt-2">
+								<p class="text-xs font-medium text-slate-600">Click to view details →</p>
 							</div>
 						</CardContent>
 					</Card>

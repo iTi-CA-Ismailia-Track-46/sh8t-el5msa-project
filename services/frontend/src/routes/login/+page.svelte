@@ -48,12 +48,12 @@
 	};
 </script>
 
-<div class="w-full max-w-md mx-auto">
+<div class="mx-auto w-full max-w-md">
 	<Card class="border-0 shadow-lg">
-		<CardHeader class="text-center space-y-2">
-			<div class="flex justify-center mb-4">
-				<div class="w-12 h-12 bg-primary rounded-lg flex items-center justify-center">
-					<LogIn class="w-6 h-6 text-primary-foreground" />
+		<CardHeader class="space-y-2 text-center">
+			<div class="mb-4 flex justify-center">
+				<div class="flex h-12 w-12 items-center justify-center rounded-lg bg-primary">
+					<LogIn class="h-6 w-6 text-primary-foreground" />
 				</div>
 			</div>
 			<CardTitle class="text-3xl">Welcome Back</CardTitle>
@@ -87,15 +87,15 @@
 				</div>
 
 				{#if error}
-					<div class="bg-red-50 border border-red-200 rounded-lg p-3">
-						<p class="text-red-700 text-sm font-medium">{error}</p>
+					<div class="rounded-lg border border-red-200 bg-red-50 p-3">
+						<p class="text-sm font-medium text-red-700">{error}</p>
 					</div>
 				{/if}
 
 				<Button
 					type="submit"
 					disabled={loading || !userName || !password}
-					class="w-full h-10 text-base"
+					class="h-10 w-full text-base"
 				>
 					{loading ? 'Signing in...' : 'Sign In'}
 				</Button>
@@ -103,7 +103,7 @@
 		</CardContent>
 	</Card>
 
-	<p class="text-center text-slate-600 text-sm mt-6">
+	<p class="mt-6 text-center text-sm text-slate-600">
 		Powered by <span class="font-semibold text-primary">Sh8t El5msa (Cloud Arch Ismailia)</span>
 	</p>
 </div>

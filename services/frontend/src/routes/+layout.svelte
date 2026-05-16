@@ -4,7 +4,6 @@
 	import '../app.css';
 	import { clearAccessToken, getAccessToken } from '$lib/auth/token';
 	import { afterNavigate, goto } from '$app/navigation';
-	import { page } from '$app/stores';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 
@@ -35,7 +34,7 @@
 	<nav class="container mx-auto flex items-center justify-between p-4">
 		<a href={resolve(isLoggedIn ? '/apps' : '/login')} class="flex items-center gap-2">
 			<img src="/iti-logo.svg" alt="ITI Logo" class="h-12" />
-			<span class="font-bold text-sm">iTi Deployment Platform - Ismailia</span>
+			<span class="text-sm font-bold">iTi Deployment Platform - Ismailia</span>
 		</a>
 		<div class="flex items-center gap-6">
 			{#if isLoggedIn}
