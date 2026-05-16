@@ -12,7 +12,9 @@
 		repoUrl: string;
 		branch: string;
 		appType: 'SERVER' | 'STATIC';
-		port: number;
+		port?: number;
+		buildCommand?: string;
+		outputDir?: string;
 		envVars: { name: string; value: string }[];
 	}>({
 		appName: '',
@@ -20,6 +22,8 @@
 		branch: 'main',
 		appType: 'SERVER',
 		port: 3000,
+		buildCommand: '',
+		outputDir: 'dist',
 		envVars: []
 	});
 
@@ -64,8 +68,10 @@
 				repoUrl: form.repoUrl,
 				branch: form.branch,
 				appType: form.appType,
-				port: Number(form.port),
-				envVars: form.envVars
+				envVars: form.envVars,
+				port: form.appType === 'SERVER' ? Number(form.port || 3000) : undefined,
+				buildCommand: form.appType === 'STATIC' ? form.buildCommand : undefined,
+				outputDir: form.appType === 'STATIC' ? form.outputDir : undefined
 			});
 			success = `App created. Initial deployment: ${response.deployment.initialStatus}`;
 			await goto(resolve('/apps/[id]', { id: String(response.app.id) }));
@@ -108,10 +114,27 @@
 				<option value="STATIC">STATIC</option>
 			</select>
 		</div>
-		<div>
-			<label for="port">Port</label>
-			<input id="port" type="number" min="1" bind:value={form.port} required />
-		</div>
+
+		{#if form.appType === 'SERVER'}
+			<div>
+				<label for="port">Port</label>
+				<input id="port" type="number" min="1" bind:value={form.port} required />
+			</div>
+		{:else if form.appType === 'STATIC'}
+			<div>
+				<label for="buildCommand">Build command</label>
+				<input
+					id="buildCommand"
+					bind:value={form.buildCommand}
+					placeholder="npm run build"
+					required
+				/>
+			</div>
+			<div>
+				<label for="outputDir">Output directory</label>
+				<input id="outputDir" bind:value={form.outputDir} placeholder="dist" required />
+			</div>
+		{/if}
 
 		<div class="card">
 			<div class="row" style="justify-content: space-between; align-items: center;">

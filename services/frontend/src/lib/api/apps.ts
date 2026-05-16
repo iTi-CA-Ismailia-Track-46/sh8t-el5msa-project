@@ -15,20 +15,29 @@ export const createApp = async (
 		repoUrl: string;
 		branch: string;
 		appType: 'SERVER' | 'STATIC';
-		port: number;
+		port?: number;
+		buildCommand?: string;
+		outputDir?: string;
 		envVars: { name: string; value: string }[];
 	}
 ): Promise<components['schemas']['AppCreatedDto']> => {
 	const client = createApiClient(token);
+
+	const appConfig =
+		payload.appType === 'SERVER'
+			? ({ port: payload.port ?? 3000 } as const)
+			: ({
+					buildCommand: payload.buildCommand ?? '',
+					outputDir: payload.outputDir ?? 'dist'
+				} as const);
+
 	const createAppDto: components['schemas']['CreateAppDto'] = {
 		appName: payload.appName,
 		repoUrl: payload.repoUrl,
 		branch: payload.branch,
 		appType: payload.appType,
 		envVars: payload.envVars,
-		appConfig: {
-			port: payload.port
-		}
+		appConfig
 	};
 	const { data, error } = await client.POST('/apps', {
 		body: createAppDto
