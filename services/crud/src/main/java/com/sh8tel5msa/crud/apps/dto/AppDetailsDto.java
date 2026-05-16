@@ -1,3 +1,5 @@
 package com.sh8tel5msa.crud.apps.dto;
 
-public record AppDetailsDto(AppDto app, DeploymentDto deployment) {}
+import jakarta.validation.constraints.NotNull;
+
+public record AppDetailsDto(@NotNull AppDto app, @NotNull DeploymentDto deployment) {}
