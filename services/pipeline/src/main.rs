@@ -1,12 +1,12 @@
+use crate::{api::create_router, config::Config, logger::initialize_logger};
 use tracing::info;
-use tracing_subscriber::{EnvFilter, fmt};
-
-use crate::{api::create_router, config::Config};
+use tracing_subscriber::EnvFilter;
 
 mod api;
 mod clients;
 mod config;
 mod engine;
+mod logger;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -14,12 +14,12 @@ async fn main() -> anyhow::Result<()> {
         .install_default()
         .expect("failed to install rustls crypto provider");
 
-    fmt()
-        .with_env_filter(
-            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
-        )
-        .with_target(true)
-        .init();
+    let env_filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+    let log_format = std::env::var("LOG_FORMAT")
+        .unwrap_or_else(|_| "json".to_string())
+        .to_lowercase();
+
+    initialize_logger(&log_format, env_filter);
 
     let config = Config::load()?;
 

@@ -18,18 +18,24 @@ pub fn spawn_pipeline(
     job_name: String,
     params: DeploymentTaskParams,
     app_type: AppTypeDto,
+    correlation_id: String,
 ) {
     tokio::spawn(async move {
-        info!(job_name = %job_name, app_type = ?app_type, "background execution thread started");
+        info!(
+            correlationId = %correlation_id,
+            job_name = %job_name,
+            app_type = ?app_type,
+            "background execution thread started"
+        );
 
         let (image_tag, status) = match app_type {
-            AppTypeDto::Server => {
+            AppTypeDto::Server(_) => {
                 match orchestrate_server_pipeline(&context, &job_name, params).await {
                     Ok((image_tag, url)) => (Some(image_tag), BuildStatusDto::Running { url }),
                     Err(reason) => (None, BuildStatusDto::Failed { reason }),
                 }
             }
-            AppTypeDto::Static => {
+            AppTypeDto::Static(_) => {
                 match orchestrate_static_pipeline(&context, &job_name, params).await {
                     Ok(url) => (None, BuildStatusDto::Running { url }),
                     Err(reason) => (None, BuildStatusDto::Failed { reason }),
@@ -37,13 +43,22 @@ pub fn spawn_pipeline(
             }
         };
 
-        info!(job_name = %job_name, "triggering pipeline status update to crud-api");
+        info!(
+            correlationId = %correlation_id,
+            job_name = %job_name,
+            "triggering pipeline status update to crud-api"
+        );
         if let Err(e) = context
             .crud_api_client
-            .update_status(&job_name, status, image_tag)
+            .update_status(&job_name, status, image_tag, &correlation_id)
             .await
         {
-            error!(job_name = %job_name, error = %e, "background status update failed");
+            error!(
+                correlationId = %correlation_id,
+                job_name = %job_name,
+                error = %e,
+                "background status update failed"
+            );
         }
     });
 }
@@ -85,7 +100,11 @@ pub async fn orchestrate_server_pipeline(
         "{}/{}:{}",
         context.config.registry_url, params.app_name, params.reference
     );
-    info!(%image_name, namespace = context.config.apps_namespace, "starting deployment apply");
+    info!(
+        %image_name,
+        namespace = context.config.apps_namespace,
+        "starting deployment apply"
+    );
 
     let deployment_params = DeployParams {
         app_name: &params.app_name,
@@ -108,13 +127,19 @@ pub async fn orchestrate_server_pipeline(
             {
                 Ok(url) => url,
                 Err(e) => {
-                    error!(error = %e, "httproute creation failed, marking job as failed");
+                    error!(
+                        error = %e,
+                        "httproute creation failed, marking job as failed"
+                    );
                     return Err(e.to_string());
                 }
             }
         }
         Err(e) => {
-            error!(error = %e, "deployment failed, marking job as failed");
+            error!(
+                error = %e,
+                "deployment failed, marking job as failed"
+            );
             return Err(e.to_string());
         }
     };

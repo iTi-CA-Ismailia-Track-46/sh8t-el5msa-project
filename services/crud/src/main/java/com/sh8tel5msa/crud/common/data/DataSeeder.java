@@ -45,22 +45,35 @@ public class DataSeeder implements CommandLineRunner {
         user.setUsername(mockUsername);
         userRepository.save(user);
 
-        // 2. Create App
-        var app = new App();
-        app.setUser(user);
-        app.setAppName("my-mock-app");
-        app.setRepoUrl("https://github.com/example/mock-repo");
-        app.setBranch("main");
-        app.setAppType(AppType.SERVER);
-        app.setPort(3000);
-        app.setStatus(AppStatus.RUNNING);
-        app.setUrl("http://my-mock-app.sh8t-el5msa.opik.net");
-        app.setCurrentSha("a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2");
-        appRepository.save(app);
+        // 2. Create Apps
+        var serverApp = new App();
+        serverApp.setUser(user);
+        serverApp.setAppName("my-mock-server-app");
+        serverApp.setRepoUrl("https://github.com/example/mock-repo");
+        serverApp.setBranch("main");
+        serverApp.setAppType(AppType.SERVER);
+        serverApp.setPort(3000);
+        serverApp.setStatus(AppStatus.RUNNING);
+        serverApp.setUrl("http://my-mock-server-app.sh8t-el5msa.opik.net");
+        serverApp.setCurrentSha("a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2");
+        appRepository.save(serverApp);
+
+        var staticApp = new App();
+        staticApp.setUser(user);
+        staticApp.setAppName("my-mock-static-app");
+        staticApp.setRepoUrl("https://github.com/example/mock-repo");
+        staticApp.setBranch("master");
+        staticApp.setAppType(AppType.STATIC);
+        staticApp.setBuildCommand("bun run build");
+        staticApp.setOutDir("out");
+        staticApp.setStatus(AppStatus.RUNNING);
+        staticApp.setUrl("http://my-mock-static-app.sh8t-el5msa.opik.net");
+        staticApp.setCurrentSha("a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2");
+        appRepository.save(staticApp);
 
         // 3. Create Deployment
         var deployment = new Deployment();
-        deployment.setApp(app);
+        deployment.setApp(staticApp);
         deployment.setJobName("my-mock-app-abcdef12");
         deployment.setStatus(BuildStatus.SUCCESS);
         deployment.setTriggeredBy(TriggerType.INITIAL);

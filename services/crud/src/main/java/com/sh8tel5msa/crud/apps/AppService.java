@@ -5,18 +5,22 @@ import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentRepository;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
-import com.sh8tel5msa.crud.apps.pipeline.DeployStatus;
 import com.sh8tel5msa.crud.common.auth.UserContext;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
+import com.sh8tel5msa.crud.common.kube.KubeService;
+import com.sh8tel5msa.crud.common.pipeline.DeployStatus;
+import com.sh8tel5msa.crud.common.storage.StorageService;
 import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserRepository;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AppService {
@@ -25,10 +29,20 @@ public class AppService {
     private final DeploymentRepository deploymentRepository;
     private final UserRepository userRepository;
     private final UserContext userContext;
+    private final KubeService kubeService;
+    private final StorageService storageService;
 
     @Transactional
     public App createApp(App app, List<EnvVar> envVars) {
         String username = userContext.getUsername();
+        log.info(
+            "app_persist_requested username={} appName={} repoUrl={} branch={} envVarCount={}",
+            username,
+            app.getAppName(),
+            app.getRepoUrl(),
+            app.getBranch(),
+            envVars.size()
+        );
         User user = userRepository
             .findByUsername(username)
             .orElseGet(() -> {
@@ -44,7 +58,14 @@ public class AppService {
         app.setUser(user);
         envVars.forEach(app::addEnvVar);
 
-        return appRepository.save(app);
+        var savedApp = appRepository.save(app);
+        log.info(
+            "app_persist_completed appId={} username={} appName={}",
+            savedApp.getId(),
+            username,
+            savedApp.getAppName()
+        );
+        return savedApp;
     }
 
     /** NOTE: Does not check if the user owns the deployment */
@@ -57,6 +78,13 @@ public class AppService {
         BuildStatus buildStatus,
         TriggerType triggerType
     ) {
+        log.info(
+            "deployment_persist_requested appId={} jobName={} triggerType={} buildStatus={}",
+            appId,
+            jobName,
+            triggerType,
+            buildStatus
+        );
         var deployment = new Deployment();
         var appRef = appRepository.getReferenceById(appId);
         appRef.setCurrentJobName(jobName);
@@ -70,7 +98,15 @@ public class AppService {
         deployment.setApp(appRef);
 
         appRepository.save(appRef);
-        return deploymentRepository.save(deployment);
+        var savedDeployment = deploymentRepository.save(deployment);
+        log.info(
+            "deployment_persist_completed deploymentId={} appId={} jobName={} status={}",
+            savedDeployment.getId(),
+            appId,
+            savedDeployment.getJobName(),
+            savedDeployment.getStatus()
+        );
+        return savedDeployment;
     }
 
     public List<App> getAppsForUser() {
@@ -85,6 +121,12 @@ public class AppService {
         String commitSha,
         String imageTag
     ) {
+        log.info(
+            "deployment_status_update_requested jobName={} statusType={} hasImageTag={}",
+            jobName,
+            status.getClass().getSimpleName(),
+            imageTag != null
+        );
         var deployment = deploymentRepository
             .findByJobName(jobName)
             .orElseThrow(() ->
@@ -104,13 +146,28 @@ public class AppService {
             case DeployStatus.Failed(String reason) -> {
                 deployment.setStatus(BuildStatus.FAILED);
                 app.setStatus(AppStatus.FAILED);
+                log.warn(
+                    "deployment_status_failed jobName={} reason={}",
+                    jobName,
+                    reason
+                );
             }
             default -> {
-                System.out.println("UNEXPECTED CASE");
+                log.warn(
+                    "deployment_status_unexpected jobName={} statusType={}",
+                    jobName,
+                    status.getClass().getSimpleName()
+                );
             }
         }
 
         deploymentRepository.save(deployment);
+        log.info(
+            "deployment_status_update_completed jobName={} deploymentStatus={} appStatus={}",
+            jobName,
+            deployment.getStatus(),
+            app.getStatus()
+        );
     }
 
     public App getApp(Integer appId) {
@@ -170,11 +227,30 @@ public class AppService {
         );
     }
 
+    @Transactional
     public App deleteApp(Integer appId) {
         App app = appRepository
-            .findById(appId)
+            .findByIdAndUser_Username(appId, userContext.getUsername())
             .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
-        appRepository.deleteById(appId);
+
+        switch (app.getAppType()) {
+            case SERVER -> {
+                try {
+                    kubeService.deleteAppFromCluster("apps", app.getAppName());
+                } catch (ResourceNotFoundException e) {
+                    log.warn(
+                        "app_delete_kube_resources_not_found appName={} error={}",
+                        app.getAppName(),
+                        e.getMessage()
+                    );
+                }
+            }
+            case STATIC -> {
+                storageService.deleteBucket(app.getAppName());
+            }
+        }
+
+        appRepository.delete(app);
         return app;
     }
 }

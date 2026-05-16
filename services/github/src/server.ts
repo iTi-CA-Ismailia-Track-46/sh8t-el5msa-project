@@ -10,15 +10,29 @@ import fs from "fs";
 import pino from "pino";
 import { randomUUID } from "crypto";
 
+const CORRELATION_ID_HEADER = "x-correlation-id";
+const REQUEST_ID_HEADER = "x-request-id";
+const SERVICE_NAME = "github-apps-webhook";
+const LOG_FORMAT = (
+    process.env.LOG_FORMAT ??
+    (process.env.NODE_ENV === "production" ? "json" : "pretty")
+).toLowerCase();
+
 const logger = pino({
     level: process.env.LOG_LEVEL ?? "info",
+    messageKey: "message",
     base: {
-        service: "github-apps-webhook",
+        "@version": "1",
+        service: SERVICE_NAME,
         version: process.env.npm_package_version ?? "unknown",
         env: process.env.NODE_ENV ?? "development",
     },
-    timestamp: pino.stdTimeFunctions.isoTime,
-    ...(process.env.NODE_ENV !== "production" && {
+    timestamp: () => `,"@timestamp":"${new Date().toISOString()}"`,
+    formatters: {
+        bindings: () => ({}),
+        level: (label) => ({ level: label.toUpperCase() }),
+    },
+    ...(LOG_FORMAT === "pretty" && {
         transport: {
             target: "pino-pretty",
             options: { colorize: true, translateTime: "SYS:standard" },
@@ -96,7 +110,10 @@ webhooks.on("push", async (event) => {
 
         const response = await fetch(DEPLOY_TARGET_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                [CORRELATION_ID_HEADER]: randomUUID(),
+            },
             body: JSON.stringify(deployRequest),
         });
 
@@ -192,14 +209,18 @@ app.use(express.json());
 
 /** Attach a per-request logger with a unique request ID. */
 app.use((req: Request, res: Response, next: NextFunction) => {
-    const requestId = (req.headers["x-request-id"] as string) ?? randomUUID();
+    const correlationId =
+        (req.headers[CORRELATION_ID_HEADER] as string) ??
+        (req.headers[REQUEST_ID_HEADER] as string) ??
+        randomUUID();
     (req as any).log = logger.child({
-        requestId,
+        correlationId,
         method: req.method,
         path: req.path,
         ip: req.ip,
     });
-    res.setHeader("x-request-id", requestId);
+    res.setHeader(CORRELATION_ID_HEADER, correlationId);
+    res.setHeader(REQUEST_ID_HEADER, correlationId);
     next();
 });
 
@@ -223,7 +244,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 });
 
 app.get("/health", (_req: Request, res: Response) => {
-    res.json({ status: "ok", service: "github-apps-webhook" });
+    res.json({ status: "ok", service: SERVICE_NAME });
 });
 
 app.post("/webhook/github", async (req: Request, res: Response) => {
