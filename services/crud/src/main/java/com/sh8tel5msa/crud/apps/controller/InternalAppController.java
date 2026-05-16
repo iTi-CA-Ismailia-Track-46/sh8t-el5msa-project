@@ -7,6 +7,7 @@ import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.dto.DeploymentDto;
 import com.sh8tel5msa.crud.apps.dto.InternalDeployRequestDto;
 import com.sh8tel5msa.crud.apps.dto.UpdateDeploymentStatusDto;
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 // NOTE: Should be hidden behind a proxy or adding some shared secret later
 @Slf4j
+@Hidden
 @RestController
 @RequestMapping("/internal/apps")
 @RequiredArgsConstructor
