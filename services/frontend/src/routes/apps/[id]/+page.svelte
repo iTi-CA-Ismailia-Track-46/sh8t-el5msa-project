@@ -14,10 +14,10 @@
 	import { ApiError } from '$lib/api/error';
 	import { redirectIfAnonymous } from '$lib/auth/guards';
 	import { getAccessToken } from '$lib/auth/token';
-	import type { AppDetailsDto, EnvVarDto } from '$lib/types/api';
+	import type { components } from '$lib/types/generated';
 
-	let details = $state<AppDetailsDto | null>(null);
-	let envVars = $state<EnvVarDto[]>([]);
+	let details = $state<components['schemas']['AppDetailsDto'] | null>(null);
+	let envVars = $state<components['schemas']['EnvVarDto'][]>([]);
 	let loading = $state(true);
 	let redeploying = $state(false);
 	let deleting = $state(false);

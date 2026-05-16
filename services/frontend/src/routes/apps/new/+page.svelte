@@ -6,9 +6,15 @@
 	import { ApiError } from '$lib/api/error';
 	import { redirectIfAnonymous } from '$lib/auth/guards';
 	import { getAccessToken } from '$lib/auth/token';
-	import type { AppType, CreateAppRequest, EnvVarDto } from '$lib/types/api';
 
-	let form = $state<CreateAppRequest>({
+	let form = $state<{
+		appName: string;
+		repoUrl: string;
+		branch: string;
+		appType: 'SERVER' | 'STATIC';
+		port: number;
+		envVars: { name: string; value: string }[];
+	}>({
 		appName: '',
 		repoUrl: '',
 		branch: 'main',
@@ -33,7 +39,7 @@
 		form.envVars = form.envVars.filter((_, i) => i !== index);
 	};
 
-	const updateEnvVar = (index: number, key: keyof EnvVarDto, value: string) => {
+	const updateEnvVar = (index: number, key: 'name' | 'value', value: string) => {
 		form.envVars = form.envVars.map((envVar, i) =>
 			i === index ? { ...envVar, [key]: value } : envVar
 		);
@@ -54,9 +60,12 @@
 
 		try {
 			const response = await createApp(token, {
-				...form,
-				appType: form.appType as AppType,
-				port: Number(form.port)
+				appName: form.appName,
+				repoUrl: form.repoUrl,
+				branch: form.branch,
+				appType: form.appType,
+				port: Number(form.port),
+				envVars: form.envVars
 			});
 			success = `App created. Initial deployment: ${response.deployment.initialStatus}`;
 			await goto(resolve('/apps/[id]', { id: String(response.app.id) }));

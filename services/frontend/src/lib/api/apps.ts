@@ -1,72 +1,103 @@
-import type {
-	AppCreatedDto,
-	AppDetailsDto,
-	AppDto,
-	CreateAppRequest,
-	DeploymentDto,
-	EnvVarDto
-} from '$lib/types/api';
-import { requestJson } from './http';
+import type { components } from '$lib/types/generated';
+import { createApiClient } from './client';
 
-export const getApps = (token: string): Promise<AppDto[]> =>
-	requestJson<AppDto[]>('/api/apps', {}, token);
-
-export const createApp = (token: string, payload: CreateAppRequest): Promise<AppCreatedDto> =>
-	requestJson<AppCreatedDto>(
-		'/api/apps',
-		{
-			method: 'POST',
-			body: JSON.stringify(payload)
-		},
-		token
-	);
-
-export const getAppDetails = (token: string, appId: string): Promise<AppDetailsDto> =>
-	requestJson<AppDetailsDto>(`/api/apps/${appId}`, {}, token);
-
-export const redeployApp = (token: string, appId: string): Promise<DeploymentDto> =>
-	requestJson<DeploymentDto>(
-		`/api/apps/${appId}/redeploy`,
-		{
-			method: 'POST'
-		},
-		token
-	);
-
-export const deleteApp = async (token: string, appId: string): Promise<void> => {
-	await requestJson<void>(
-		`/api/apps/${appId}`,
-		{
-			method: 'DELETE'
-		},
-		token
-	);
+export const getApps = async (token: string): Promise<components['schemas']['AppDto'][]> => {
+	const client = createApiClient(token);
+	const { data, error } = await client.GET('/apps');
+	if (error) throw error;
+	return data || [];
 };
 
-export const getAppEnvVars = (token: string, appId: string): Promise<EnvVarDto[]> =>
-	requestJson<EnvVarDto[]>(`/api/apps/${appId}/env`, {}, token);
+export const createApp = async (
+	token: string,
+	payload: {
+		appName: string;
+		repoUrl: string;
+		branch: string;
+		appType: 'SERVER' | 'STATIC';
+		port: number;
+		envVars: { name: string; value: string }[];
+	}
+): Promise<components['schemas']['AppCreatedDto']> => {
+	const client = createApiClient(token);
+	const createAppDto: components['schemas']['CreateAppDto'] = {
+		appName: payload.appName,
+		repoUrl: payload.repoUrl,
+		branch: payload.branch,
+		appType: payload.appType,
+		envVars: payload.envVars,
+		appConfig: {
+			port: payload.port
+		}
+	};
+	const { data, error } = await client.POST('/apps', {
+		body: createAppDto
+	});
+	if (error) throw error;
+	return data;
+};
+
+export const getAppDetails = async (
+	token: string,
+	appId: string
+): Promise<components['schemas']['AppDetailsDto']> => {
+	const client = createApiClient(token);
+	const { data, error } = await client.GET('/apps/{appId}', {
+		params: { path: { appId: parseInt(appId) } }
+	});
+	if (error) throw error;
+	return data;
+};
+
+export const redeployApp = async (
+	token: string,
+	appId: string
+): Promise<components['schemas']['DeploymentDto']> => {
+	const client = createApiClient(token);
+	const { data, error } = await client.POST('/apps/{appId}/redeploy', {
+		params: { path: { appId: parseInt(appId) } }
+	});
+	if (error) throw error;
+	return data;
+};
+
+export const deleteApp = async (token: string, appId: string): Promise<void> => {
+	const client = createApiClient(token);
+	const { error } = await client.DELETE('/apps/{appId}', {
+		params: { path: { appId: parseInt(appId) } }
+	});
+	if (error) throw error;
+};
+
+export const getAppEnvVars = async (
+	token: string,
+	appId: string
+): Promise<components['schemas']['EnvVarDto'][]> => {
+	const client = createApiClient(token);
+	const { data, error } = await client.GET('/apps/{appId}/env', {
+		params: { path: { appId: parseInt(appId) } }
+	});
+	if (error) throw error;
+	return data || [];
+};
 
 export const setAppEnvVar = async (
 	token: string,
 	appId: string,
-	payload: EnvVarDto
+	payload: { name: string; value: string }
 ): Promise<void> => {
-	await requestJson<void>(
-		`/api/apps/${appId}/env`,
-		{
-			method: 'PUT',
-			body: JSON.stringify(payload)
-		},
-		token
-	);
+	const client = createApiClient(token);
+	const { error } = await client.PUT('/apps/{appId}/env', {
+		params: { path: { appId: parseInt(appId) } },
+		body: payload
+	});
+	if (error) throw error;
 };
 
 export const deleteAppEnvVar = async (token: string, appId: string, key: string): Promise<void> => {
-	await requestJson<void>(
-		`/api/apps/${appId}/env/${encodeURIComponent(key)}`,
-		{
-			method: 'DELETE'
-		},
-		token
-	);
+	const client = createApiClient(token);
+	const { error } = await client.DELETE('/apps/{appId}/env/{key}', {
+		params: { path: { appId: parseInt(appId), key } }
+	});
+	if (error) throw error;
 };

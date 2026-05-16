@@ -5,9 +5,9 @@
 	import { ApiError } from '$lib/api/error';
 	import { redirectIfAnonymous } from '$lib/auth/guards';
 	import { getAccessToken } from '$lib/auth/token';
-	import type { AppDto } from '$lib/types/api';
+	import type { components } from '$lib/types/generated';
 
-	let apps = $state<AppDto[]>([]);
+	let apps = $state<components['schemas']['AppDto'][]>([]);
 	let loading = $state(true);
 	let error = $state('');
 

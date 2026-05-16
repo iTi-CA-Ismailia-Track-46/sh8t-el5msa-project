@@ -1,8 +1,3 @@
-export type AppType = 'SERVER' | 'STATIC';
-export type AppStatus = 'PENDING' | 'BUILDING' | 'RUNNING' | 'FAILED' | 'STOPPED';
-export type BuildStatus = 'BUILDING' | 'SUCCESS' | 'FAILED';
-export type TriggerType = 'INITIAL' | 'MANUAL' | 'PUSH';
-
 export interface ApiProblemDetail {
 	title?: string;
 	status?: number;
@@ -32,47 +27,4 @@ export interface TokenPair {
 
 export interface UserJwtDTO {
 	userName: string;
-}
-
-export interface CreateAppRequest {
-	appName: string;
-	repoUrl: string;
-	branch: string;
-	appType: AppType;
-	port: number;
-	envVars: EnvVarDto[];
-}
-
-export interface EnvVarDto {
-	name: string;
-	value: string;
-}
-
-export interface AppDto {
-	id: number;
-	appName: string;
-	status: AppStatus;
-	url: string | null;
-	updatedAt: string;
-}
-
-export interface DeploymentDto {
-	id: number;
-	commitSha: string;
-	imageTag: string | null;
-	status: BuildStatus;
-	triggeredBy: TriggerType;
-}
-
-export interface AppCreatedDto {
-	app: AppDto;
-	deployment: {
-		jobName: string;
-		initialStatus: BuildStatus;
-	};
-}
-
-export interface AppDetailsDto {
-	app: AppDto;
-	deployment: DeploymentDto;
 }
