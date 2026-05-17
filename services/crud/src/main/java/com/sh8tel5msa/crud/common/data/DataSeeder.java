@@ -49,7 +49,7 @@ public class DataSeeder implements CommandLineRunner {
         var serverApp = new App();
         serverApp.setUser(user);
         serverApp.setAppName("my-mock-server-app");
-        serverApp.setRepoUrl("https://github.com/example/mock-repo");
+        serverApp.setRepoUrl("https://github.com/example/mock-server-repo");
         serverApp.setBranch("main");
         serverApp.setAppType(AppType.SERVER);
         serverApp.setPort(3000);
@@ -61,7 +61,7 @@ public class DataSeeder implements CommandLineRunner {
         var staticApp = new App();
         staticApp.setUser(user);
         staticApp.setAppName("my-mock-static-app");
-        staticApp.setRepoUrl("https://github.com/example/mock-repo");
+        staticApp.setRepoUrl("https://github.com/example/mock-static-repo");
         staticApp.setBranch("master");
         staticApp.setAppType(AppType.STATIC);
         staticApp.setBuildCommand("bun run build");
@@ -71,17 +71,38 @@ public class DataSeeder implements CommandLineRunner {
         staticApp.setCurrentSha("a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2");
         appRepository.save(staticApp);
 
-        // 3. Create Deployment
-        var deployment = new Deployment();
-        deployment.setApp(staticApp);
-        deployment.setJobName("my-mock-app-abcdef12");
-        deployment.setStatus(BuildStatus.SUCCESS);
-        deployment.setTriggeredBy(TriggerType.INITIAL);
-        deployment.setCommitSha("a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2");
-        deployment.setImageTag(
+        // 3. Create Deployments
+        for (int i = 0; i < 50; i++) {
+            var deployment = new Deployment();
+            deployment.setApp(serverApp);
+            deployment.setJobName("my-mock-server-app-job-" + i);
+            deployment.setStatus(
+                i % 3 == 0 ? BuildStatus.FAILED : BuildStatus.SUCCESS
+            );
+            deployment.setTriggeredBy(
+                i % 2 == 0 ? TriggerType.MANUAL : TriggerType.PUSH
+            );
+            deployment.setCommitSha(
+                "sha" + i + "b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2"
+            );
+            deployment.setImageTag(
+                "zot.registry.svc.cluster.local:5000/my-mock-app:v" + i
+            );
+            deploymentRepository.save(deployment);
+        }
+
+        var staticDeployment = new Deployment();
+        staticDeployment.setApp(staticApp);
+        staticDeployment.setJobName("my-mock-static-app-abcdef12");
+        staticDeployment.setStatus(BuildStatus.SUCCESS);
+        staticDeployment.setTriggeredBy(TriggerType.INITIAL);
+        staticDeployment.setCommitSha(
+            "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2"
+        );
+        staticDeployment.setImageTag(
             "zot.registry.svc.cluster.local:5000/my-mock-app:latest"
         );
-        deploymentRepository.save(deployment);
+        deploymentRepository.save(staticDeployment);
 
         log.info("Successfully seeded database for user '{}'", mockUsername);
     }
