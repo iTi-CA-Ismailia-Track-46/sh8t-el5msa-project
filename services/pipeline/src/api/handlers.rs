@@ -104,6 +104,7 @@ pub async fn deploy_handler(
                 repo_url: &plain_repo_url,
                 build_command: &config.build_command,
                 dist_folder: &config.output_dir,
+                env_vars: &deploy_params.env_vars,
                 minio_server_url: &context.config.minio_server_url,
                 minio_access_key: &context.config.minio_access_key,
                 minio_secret_key: &context.config.minio_secret_key,
