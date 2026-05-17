@@ -29,7 +29,13 @@ export const proxyJson = async (
 
 	let upstream: Response;
 	try {
-		upstream = await fetch(url, {
+		const targetUrl = new URL(url);
+		const sourceUrl = new URL(request.url);
+		sourceUrl.searchParams.forEach((value, key) => {
+			targetUrl.searchParams.append(key, value);
+		});
+
+		upstream = await fetch(targetUrl.toString(), {
 			method,
 			headers,
 			body

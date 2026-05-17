@@ -24,7 +24,7 @@
 	} from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import { ExternalLink, Trash2, Copy, Check, GitBranch } from 'lucide-svelte';
+	import { ExternalLink, Trash2, Copy, Check, GitBranch, History } from 'lucide-svelte';
 	import type { components } from '$lib/types/generated';
 
 	const POLLING_INTERVAL = 10000;
@@ -338,11 +338,20 @@
 			</CardContent>
 		</Card>
 
-		<!-- Deployment Info Card -->
 		<Card class="mb-6">
 			<CardHeader>
 				<div class="flex items-center justify-between">
-					<CardTitle>Latest Deployment</CardTitle>
+					<div class="flex items-center gap-4">
+						<CardTitle>Latest Deployment</CardTitle>
+						<Button
+							variant="outline"
+							size="sm"
+							onclick={() => goto(resolve(`/apps/${$page.params.id}/deployments`))}
+						>
+							<History class="mr-2 h-4 w-4" />
+							View History
+						</Button>
+					</div>
 					<span
 						class="rounded-full px-3 py-1 text-sm font-semibold {getStatusColor(
 							details.deployment.status
