@@ -1,0 +1,41 @@
+#Revisit these numbers befoe going live
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: student-apps-limits
+  namespace: apps
+spec:
+  limits:
+  - type: Container
+    default:
+      cpu: "150m"
+      memory: "256Mi"
+      ephemeral-storage: "250Mi"
+    defaultRequest:
+      cpu: "100m"
+      memory: "128Mi"
+      ephemeral-storage: "125Mi"
+    max:
+      cpu: "150m"
+      memory: "256Mi"
+      ephemeral-storage: "250Mi"
+  - type: Pod
+    max:
+      cpu: "150m"
+      memory: "256Mi"
+      ephemeral-storage: "250Mi"
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: apps-global-quota
+  namespace: apps
+spec:
+  hard:
+    requests.cpu: "0.5"
+    limits.cpu: "1.5"
+    requests.memory: "2Gi"
+    limits.memory: "6Gi"
+    services: "24"
+    count/deployments.apps: "24"
+    limits.ephemeral-storage: "10Gi"
