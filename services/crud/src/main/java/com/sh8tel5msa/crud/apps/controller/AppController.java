@@ -167,8 +167,6 @@ public class AppController {
         @PathVariable Integer appId,
         @PageableDefault Pageable pageable
     ) {
-
-        System.out.println(pageable);
         return PaginatedResponse.from(
             appService.getAppDeployments(appId, pageable).map(appMapper::toDto)
         );
