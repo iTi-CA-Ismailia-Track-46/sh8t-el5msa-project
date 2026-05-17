@@ -135,6 +135,7 @@ impl<'a> BuildConfig for StaticBuildParams<'a> {
             .as_str(),
             format!("mcli mb --ignore-existing 'rustfs/{}'", self.app_name).as_str(),
             format!("mcli anonymous set public 'rustfs/{}'", self.app_name).as_str(),
+            format!("mcli rm --recursive --force 'rustfs/{}'", self.app_name).as_str(),
             format!(
                 "mcli cp --recursive {}/ 'rustfs/{}'",
                 self.dist_folder, self.app_name
