@@ -186,6 +186,10 @@ export interface components {
 			/** @enum {string} */
 			status: 'PENDING' | 'BUILDING' | 'RUNNING' | 'FAILED' | 'STOPPED';
 			url?: string;
+			repoUrl: string;
+			branch: string;
+			/** Format: date-time */
+			createdAt: string;
 			/** Format: date-time */
 			updatedAt: string;
 		};
