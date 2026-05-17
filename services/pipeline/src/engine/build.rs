@@ -2,7 +2,7 @@ use crate::engine::types::{ServerBuildParams, StaticBuildParams};
 use anyhow::Ok;
 use k8s_openapi::api::batch::v1::{Job, JobSpec};
 use k8s_openapi::api::core::v1::{
-    Container, KeyToPath, PodSpec, PodTemplateSpec, SecretVolumeSource, Volume, VolumeMount,
+    Container, EnvVar, KeyToPath, PodSpec, PodTemplateSpec, SecretVolumeSource, Volume, VolumeMount,
 };
 use kube::api::ObjectMeta;
 use kube::{Api, Client};
@@ -26,6 +26,7 @@ pub trait BuildConfig {
     fn image(&self) -> &str;
     fn build_commands(&self) -> Option<Vec<String>>;
     fn build_args(&self) -> Option<Vec<String>>;
+    fn build_env_vars(&self) -> Option<Vec<EnvVar>>;
     fn volumes(&self) -> Option<Vec<Volume>>;
     fn volume_mounts(&self) -> Option<Vec<VolumeMount>>;
 }
@@ -53,7 +54,10 @@ impl<'a> BuildConfig for ServerBuildParams<'a> {
 
     fn build_args(&self) -> Option<Vec<String>> {
         let latest_dest = format!("{}/{}:latest", self.image_registry, self.app_name);
-        let ref_dest = format!("{}/{}:{}", self.image_registry,self.app_name, self.reference);
+        let ref_dest = format!(
+            "{}/{}:{}",
+            self.image_registry, self.app_name, self.reference
+        );
 
         Some(vec![
             format!("--context={}", self.repo_url),
@@ -66,6 +70,10 @@ impl<'a> BuildConfig for ServerBuildParams<'a> {
             format!("--cache-repo={}/cache", self.image_registry),
             format!("--registry-mirror={}", self.image_registry),
         ])
+    }
+
+    fn build_env_vars(&self) -> Option<Vec<EnvVar>> {
+        None
     }
 
     fn volumes(&self) -> Option<Vec<Volume>> {
@@ -127,6 +135,7 @@ impl<'a> BuildConfig for StaticBuildParams<'a> {
             .as_str(),
             format!("mcli mb --ignore-existing 'rustfs/{}'", self.app_name).as_str(),
             format!("mcli anonymous set public 'rustfs/{}'", self.app_name).as_str(),
+            format!("mcli rm --recursive --force 'rustfs/{}'", self.app_name).as_str(),
             format!(
                 "mcli cp --recursive {}/ 'rustfs/{}'",
                 self.dist_folder, self.app_name
@@ -137,6 +146,19 @@ impl<'a> BuildConfig for StaticBuildParams<'a> {
 
     fn build_args(&self) -> Option<Vec<String>> {
         None
+    }
+
+    fn build_env_vars(&self) -> Option<Vec<EnvVar>> {
+        Some(
+            self.env_vars
+                .iter()
+                .map(|e| EnvVar {
+                    name: e.name.clone(),
+                    value: Some(e.value.clone()),
+                    ..Default::default()
+                })
+                .collect(),
+        )
     }
 
     fn volumes(&self) -> Option<Vec<Volume>> {
@@ -167,6 +189,10 @@ pub async fn create_build_job(
 
     if let Some(args) = config.build_args() {
         container.args = Some(args);
+    }
+
+    if let Some(env_vars) = config.build_env_vars() {
+        container.env = Some(env_vars);
     }
 
     container.volume_mounts = config.volume_mounts();

@@ -19,9 +19,6 @@ public class MinioConfig {
 
     @Bean
     public MinioClient minioClient() {
-        System.out.println(url);
-        System.out.println(accessKey);
-        System.out.println(secretKey);
         return MinioClient.builder()
             .endpoint(url)
             .credentials(accessKey, secretKey)

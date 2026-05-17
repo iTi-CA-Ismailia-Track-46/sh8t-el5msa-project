@@ -8,6 +8,7 @@ pub struct StaticBuildParams<'a> {
     pub max_build_seconds: u16,
     pub build_command: &'a str,
     pub dist_folder: &'a str,
+    pub env_vars: &'a [EnvVar],
     pub minio_server_url: &'a str,
     pub minio_access_key: &'a str,
     pub minio_secret_key: &'a str,

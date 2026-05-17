@@ -72,8 +72,8 @@ public class InternalAppController {
 
         var deployment = deployerService.startDeployment(
             app,
-            TriggerType.MANUAL,
-            app.getCurrentSha()
+            TriggerType.PUSH,
+            request.commitSha()
         );
 
         log.info(
