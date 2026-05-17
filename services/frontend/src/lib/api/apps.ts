@@ -110,3 +110,21 @@ export const deleteAppEnvVar = async (token: string, appId: string, key: string)
 	});
 	if (error) throw error;
 };
+
+export const getAppDeployments = async (
+	token: string,
+	appId: string,
+	page: number = 0,
+	size: number = 10
+) => {
+	const client = createApiClient(token);
+	const { data, error } = await client.GET('/apps/{appId}/deployments', {
+		params: {
+			path: { appId: parseInt(appId) },
+			// No need to nest into `pagable`
+			query: { page, size, sort: ['createdAt,desc'] } as any
+		}
+	});
+	if (error) throw error;
+	return data;
+};

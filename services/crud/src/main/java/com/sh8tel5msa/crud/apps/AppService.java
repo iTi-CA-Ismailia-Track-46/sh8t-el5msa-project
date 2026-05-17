@@ -17,6 +17,8 @@ import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,13 +45,11 @@ public class AppService {
             app.getBranch(),
             envVars.size()
         );
-        User user = userRepository
-            .findByUsername(username)
-            .orElseGet(() -> {
-                var u = new User();
-                u.setUsername(username);
-                return userRepository.save(u);
-            });
+        User user = userRepository.findByUsername(username).orElseGet(() -> {
+            var u = new User();
+            u.setUsername(username);
+            return userRepository.save(u);
+        });
 
         if (appRepository.existsByAppName(app.getAppName())) {
             throw new ResourceAlreadyExistsException(App.class);
@@ -220,10 +220,14 @@ public class AppService {
         appRepository.save(app);
     }
 
-    public List<Deployment> getAppDeployments(Integer appId) {
+    public Page<Deployment> getAppDeployments(
+        Integer appId,
+        Pageable pageable
+    ) {
         return deploymentRepository.findAllByAppIdAndAppUserUsername(
             appId,
-            userContext.getUsername()
+            userContext.getUsername(),
+            pageable
         );
     }
 

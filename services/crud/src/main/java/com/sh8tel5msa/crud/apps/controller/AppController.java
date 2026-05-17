@@ -12,6 +12,7 @@ import com.sh8tel5msa.crud.apps.dto.AppDto;
 import com.sh8tel5msa.crud.apps.dto.CreateAppDto;
 import com.sh8tel5msa.crud.apps.dto.DeploymentDto;
 import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
+import com.sh8tel5msa.crud.common.dto.PaginatedResponse;
 import com.sh8tel5msa.crud.common.errors.GitHubValidationException;
 import com.sh8tel5msa.crud.common.github.GitHubService;
 import com.sh8tel5msa.crud.common.github.VerifyRequest;
@@ -21,6 +22,8 @@ import java.net.URI;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -160,12 +163,13 @@ public class AppController {
     }
 
     @GetMapping("/{appId}/deployments")
-    public List<DeploymentDto> getAppDeployments(@PathVariable Integer appId) {
-        return appService
-            .getAppDeployments(appId)
-            .stream()
-            .map(appMapper::toDto)
-            .toList();
+    public PaginatedResponse<DeploymentDto> getAppDeployments(
+        @PathVariable Integer appId,
+        @PageableDefault Pageable pageable
+    ) {
+        return PaginatedResponse.from(
+            appService.getAppDeployments(appId, pageable).map(appMapper::toDto)
+        );
     }
 
     @GetMapping("/{appId}/deployments/latest")

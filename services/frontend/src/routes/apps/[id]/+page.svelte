@@ -24,7 +24,7 @@
 	} from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import { ExternalLink, Trash2, Copy, Check } from 'lucide-svelte';
+	import { ExternalLink, Trash2, Copy, Check, GitBranch, History } from 'lucide-svelte';
 	import type { components } from '$lib/types/generated';
 
 	const POLLING_INTERVAL = 10000;
@@ -302,11 +302,30 @@
 					</div>
 				{/if}
 
+				<div>
+					<Label class="text-sm text-slate-600">Source Repository</Label>
+					<div class="mt-2 flex items-center gap-2">
+						<a
+							href={details.app.repoUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="flex items-center gap-2 font-medium text-primary hover:underline"
+						>
+							<ExternalLink class="h-4 w-4" />
+							{details.app.repoUrl.replace('https://github.com/', '')}
+						</a>
+						<div class="flex items-center gap-1 text-sm text-slate-400">
+							<GitBranch class="h-4 w-4" />
+							{details.app.branch}
+						</div>
+					</div>
+				</div>
+
 				<div class="grid grid-cols-2 gap-4 pt-4">
 					<div>
 						<Label class="text-sm text-slate-600">Created</Label>
 						<p class="mt-1 font-mono text-sm">
-							{new Date(details.app.updatedAt).toLocaleString()}
+							{new Date(details.app.createdAt).toLocaleString()}
 						</p>
 					</div>
 					<div>
@@ -319,11 +338,20 @@
 			</CardContent>
 		</Card>
 
-		<!-- Deployment Info Card -->
 		<Card class="mb-6">
 			<CardHeader>
 				<div class="flex items-center justify-between">
-					<CardTitle>Latest Deployment</CardTitle>
+					<div class="flex items-center gap-4">
+						<CardTitle>Latest Deployment</CardTitle>
+						<Button
+							variant="outline"
+							size="sm"
+							onclick={() => goto(resolve(`/apps/${$page.params.id}/deployments`))}
+						>
+							<History class="mr-2 h-4 w-4" />
+							View History
+						</Button>
+					</div>
 					<span
 						class="rounded-full px-3 py-1 text-sm font-semibold {getStatusColor(
 							details.deployment.status

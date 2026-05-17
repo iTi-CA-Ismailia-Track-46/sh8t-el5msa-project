@@ -9,5 +9,8 @@ public record AppDto(
     @NotNull String appName,
     @NotNull AppStatus status,
     String url,
+    @NotNull String repoUrl,
+    @NotNull String branch,
+    @NotNull Instant createdAt,
     @NotNull Instant updatedAt
 ) {}

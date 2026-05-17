@@ -29,7 +29,6 @@
 
 		try {
 			apps = await getApps(token);
-			console.log(apps);
 		} catch (err) {
 			if (err instanceof ApiError) {
 				error = err.message;

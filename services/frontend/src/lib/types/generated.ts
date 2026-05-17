@@ -186,6 +186,10 @@ export interface components {
 			/** @enum {string} */
 			status: 'PENDING' | 'BUILDING' | 'RUNNING' | 'FAILED' | 'STOPPED';
 			url?: string;
+			repoUrl: string;
+			branch: string;
+			/** Format: date-time */
+			createdAt: string;
 			/** Format: date-time */
 			updatedAt: string;
 		};
@@ -203,10 +207,32 @@ export interface components {
 			status: 'BUILDING' | 'SUCCESS' | 'FAILED';
 			/** @enum {string} */
 			triggeredBy: 'INITIAL' | 'MANUAL' | 'PUSH';
+			/** Format: date-time */
+			createdAt: string;
 		};
 		AppDetailsDto: {
 			app: components['schemas']['AppDto'];
 			deployment: components['schemas']['DeploymentDto'];
+		};
+		Pageable: {
+			/** Format: int32 */
+			page?: number;
+			/** Format: int32 */
+			size?: number;
+			sort?: string[];
+		};
+		PaginatedResponseDeploymentDto: {
+			content: components['schemas']['DeploymentDto'][];
+			/** Format: int64 */
+			totalElements: number;
+			/** Format: int32 */
+			totalPages: number;
+			/** Format: int32 */
+			pageNumber: number;
+			/** Format: int32 */
+			pageSize: number;
+			isLast: boolean;
+			isFirst: boolean;
 		};
 	};
 	responses: never;
@@ -413,7 +439,9 @@ export interface operations {
 	};
 	getAppDeployments: {
 		parameters: {
-			query?: never;
+			query: {
+				pageable: components['schemas']['Pageable'];
+			};
 			header?: never;
 			path: {
 				appId: number;
@@ -428,7 +456,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'*/*': components['schemas']['DeploymentDto'][];
+					'*/*': components['schemas']['PaginatedResponseDeploymentDto'];
 				};
 			};
 		};
