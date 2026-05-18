@@ -1,0 +1,234 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: observability
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 60s
+      scrape_timeout: 10s
+      evaluation_interval: 30s
+      external_labels:
+        cluster: 'master'
+
+    # Alerting configuration (placeholder for future)
+    alerting:
+      alertmanagers:
+      - static_configs:
+        - targets: []
+
+    # Rule files for recording and alerting rules
+    rule_files:
+      - /etc/prometheus/rules/*.yml
+
+    scrape_configs:
+      # Scrape Prometheus itself
+      - job_name: 'prometheus'
+        static_configs:
+          - targets: ['localhost:9090']
+            labels:
+              component: 'prometheus'
+
+      # Scrape kube-state-metrics for Kubernetes object state
+      - job_name: 'kube-state-metrics'
+        static_configs:
+          - targets: ['kube-state-metrics.observability.svc.cluster.local:8080']
+            labels:
+              component: 'kube-state-metrics'
+
+      # Scrape kubelet cAdvisor metrics (container resource usage)
+      - job_name: 'kubernetes-cadvisor'
+        scheme: https
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+          insecure_skip_verify: true
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        
+        kubernetes_sd_configs:
+          - role: node
+        
+        relabel_configs:
+          # Use the node's internal IP
+          - action: labelmap
+            regex: __meta_kubernetes_node_label_(.+)
+          
+          # Set the metrics path to cAdvisor endpoint
+          - target_label: __address__
+            replacement: kubernetes.default.svc:443
+          - source_labels: [__meta_kubernetes_node_name]
+            regex: (.+)
+            target_label: __metrics_path__
+            replacement: /api/v1/nodes/${1}/proxy/metrics/cadvisor
+          
+          # Add node name label
+          - source_labels: [__meta_kubernetes_node_name]
+            target_label: node
+
+      # Scrape kubelet metrics (node-level metrics)
+      - job_name: 'kubernetes-nodes'
+        scheme: https
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+          insecure_skip_verify: true
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        
+        kubernetes_sd_configs:
+          - role: node
+        
+        relabel_configs:
+          - action: labelmap
+            regex: __meta_kubernetes_node_label_(.+)
+          
+          # Set the metrics path to kubelet endpoint
+          - target_label: __address__
+            replacement: kubernetes.default.svc:443
+          - source_labels: [__meta_kubernetes_node_name]
+            regex: (.+)
+            target_label: __metrics_path__
+            replacement: /api/v1/nodes/${1}/proxy/metrics
+          
+          # Add node name label
+          - source_labels: [__meta_kubernetes_node_name]
+            target_label: node
+
+      # Scrape pods with prometheus.io/scrape annotation
+      # (For services that expose their own metrics endpoints)
+      - job_name: 'kubernetes-pods'
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - apps
+                - sh8t-el5msa
+                - storage
+                - registry
+                - observability
+        
+        relabel_configs:
+          # Only scrape pods with prometheus.io/scrape annotation
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: true
+          
+          # Use custom path if specified
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+            action: replace
+            target_label: __metrics_path__
+            regex: (.+)
+          
+          # Use custom port if specified
+          - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+            action: replace
+            regex: ([^:]+)(?::\d+)?;(\d+)
+            replacement: $1:$2
+            target_label: __address__
+          
+          # Add namespace label
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+          
+          # Add pod name label
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+          
+          # Extract deployment name from owner reference
+          - source_labels: [__meta_kubernetes_pod_controller_kind, __meta_kubernetes_pod_controller_name]
+            separator: /
+            regex: ReplicaSet/(.+)-[a-z0-9]+
+            target_label: deployment
+            replacement: $1
+          
+          # Extract StatefulSet name
+          - source_labels: [__meta_kubernetes_pod_controller_kind, __meta_kubernetes_pod_controller_name]
+            separator: /
+            regex: StatefulSet/(.+)
+            target_label: deployment
+            replacement: $1
+          
+          # Extract DaemonSet name
+          - source_labels: [__meta_kubernetes_pod_controller_kind, __meta_kubernetes_pod_controller_name]
+            separator: /
+            regex: DaemonSet/(.+)
+            target_label: deployment
+            replacement: $1
+          
+          # Add container name
+          - source_labels: [__meta_kubernetes_pod_container_name]
+            target_label: container
+          
+          # Add service name from labels
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            target_label: service
+          
+          # Add node name
+          - source_labels: [__meta_kubernetes_pod_node_name]
+            target_label: node
+
+      # Scrape Alloy metrics
+      - job_name: 'alloy'
+        static_configs:
+          - targets: ['alloy.observability.svc.cluster.local:12345']
+            labels:
+              component: 'alloy'
+              namespace: 'observability'
+
+      # Scrape Loki metrics
+      - job_name: 'loki'
+        static_configs:
+          - targets: ['loki.observability.svc.cluster.local:3100']
+            labels:
+              component: 'loki'
+              namespace: 'observability'
+
+  # Recording rules for common queries
+  recording_rules.yml: |
+    groups:
+      - name: container_resources
+        interval: 60s
+        rules:
+          # CPU usage by pod
+          - record: pod:container_cpu_usage:sum
+            expr: sum by (namespace, pod, deployment) (rate(container_cpu_usage_seconds_total{container!="",container!="POD"}[5m]))
+          
+          # Memory usage by pod
+          - record: pod:container_memory_usage_bytes:sum
+            expr: sum by (namespace, pod, deployment) (container_memory_working_set_bytes{container!="",container!="POD"})
+          
+          # Network receive bytes by pod
+          - record: pod:container_network_receive_bytes:rate
+            expr: sum by (namespace, pod, deployment) (rate(container_network_receive_bytes_total[5m]))
+          
+          # Network transmit bytes by pod
+          - record: pod:container_network_transmit_bytes:rate
+            expr: sum by (namespace, pod, deployment) (rate(container_network_transmit_bytes_total[5m]))
+          
+          # Disk usage by pod
+          - record: pod:container_fs_usage_bytes:sum
+            expr: sum by (namespace, pod, deployment) (container_fs_usage_bytes{container!="",container!="POD"})
+
+      - name: deployment_aggregates
+        interval: 60s
+        rules:
+          # CPU usage by deployment
+          - record: deployment:container_cpu_usage:sum
+            expr: sum by (namespace, deployment) (pod:container_cpu_usage:sum)
+          
+          # Memory usage by deployment
+          - record: deployment:container_memory_usage_bytes:sum
+            expr: sum by (namespace, deployment) (pod:container_memory_usage_bytes:sum)
+          
+          # Pod count by deployment
+          - record: deployment:kube_pod_info:count
+            expr: count by (namespace, deployment) (kube_pod_info)
+
+      - name: namespace_aggregates
+        interval: 60s
+        rules:
+          # CPU usage by namespace
+          - record: namespace:container_cpu_usage:sum
+            expr: sum by (namespace) (pod:container_cpu_usage:sum)
+          
+          # Memory usage by namespace
+          - record: namespace:container_memory_usage_bytes:sum
+            expr: sum by (namespace) (pod:container_memory_usage_bytes:sum)
