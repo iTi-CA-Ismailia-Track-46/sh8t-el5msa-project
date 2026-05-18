@@ -128,3 +128,27 @@ export const getAppDeployments = async (
 	if (error) throw error;
 	return data;
 };
+
+export const getAppLogs = async (
+	token: string,
+	appId: string,
+	tail: number = 100,
+	sinceSeconds: number = 3600
+): Promise<string[]> => {
+	const client = createApiClient(token);
+	const { data, error } = await client.GET('/apps/{appId}/logs', {
+		params: {
+			path: { appId: parseInt(appId) },
+			query: { tail, sinceSeconds }
+		}
+	});
+
+	if (error) throw error;
+	if (!data) return [];
+
+	return data;
+};
+
+export const getAppLogsStreamUrl = (appId: string): string => {
+	return `/api/apps/${appId}/logs/stream`;
+};

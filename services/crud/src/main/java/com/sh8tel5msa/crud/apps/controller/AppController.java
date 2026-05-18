@@ -19,9 +19,9 @@ import com.sh8tel5msa.crud.common.github.VerifyRequest;
 import com.sh8tel5msa.crud.common.kube.KubeService;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import java.net.URI;
 import java.util.List;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
@@ -53,6 +53,8 @@ public class AppController {
     private final DeployerService deployerService;
     private final AppMapper appMapper;
     private final KubeService kubeService;
+    private static final int MAX_LOG_LENGTH = 500;
+    private static final int MAX_LOG_TIME_SECONDS = 3600;
 
     @PostMapping
     @ResponseStatus(code = HttpStatus.CREATED)
@@ -252,10 +254,10 @@ public class AppController {
     }
 
     @GetMapping("/{appId}/logs")
-    public Stream<String> getLogs(
+    public List<String> getLogs(
         @PathVariable Integer appId,
-        @RequestParam(defaultValue = "100") Integer tail,
-        @RequestParam Integer sinceSeconds
+        @Max(MAX_LOG_LENGTH) @RequestParam(defaultValue = "100") Integer tail,
+        @Max(MAX_LOG_TIME_SECONDS) @RequestParam Integer sinceSeconds
     ) {
         log.info("app_logs_requested appId={}", appId);
         App app = appService.getApp(appId);
@@ -273,6 +275,6 @@ public class AppController {
             app.getAppName()
         );
 
-        return logs;
+        return logs.toList();
     }
 }

@@ -351,6 +351,14 @@
 							<History class="mr-2 h-4 w-4" />
 							View History
 						</Button>
+						<Button
+							variant="outline"
+							size="sm"
+							onclick={() => goto(resolve(`/apps/${page.params.id}/logs`))}
+						>
+							<ExternalLink class="mr-2 h-4 w-4" />
+							View Logs
+						</Button>
 					</div>
 					<span
 						class="rounded-full px-3 py-1 text-sm font-semibold {getStatusColor(

@@ -14,7 +14,6 @@ import com.sh8tel5msa.crud.common.storage.StorageService;
 import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserRepository;
 import java.io.BufferedReader;
-import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -275,7 +274,6 @@ public class AppService {
         try (
             InputStream stream = kubeService.streamPodLogs(namespace, appName)
         ) {
-            emitter.send(SseEmitter.event().name("status").data("connected"));
             BufferedReader reader = new BufferedReader(
                 new InputStreamReader(stream, StandardCharsets.UTF_8)
             );

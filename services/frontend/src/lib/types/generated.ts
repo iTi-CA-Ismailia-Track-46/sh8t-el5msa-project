@@ -100,6 +100,38 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/apps/{appId}/logs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['getLogs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/logs/stream': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['streamLogs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/apps/{appId}/deployments': {
 		parameters: {
 			query?: never;
@@ -213,6 +245,10 @@ export interface components {
 		AppDetailsDto: {
 			app: components['schemas']['AppDto'];
 			deployment: components['schemas']['DeploymentDto'];
+		};
+		SseEmitter: {
+			/** Format: int64 */
+			timeout?: number;
 		};
 		Pageable: {
 			/** Format: int32 */
@@ -434,6 +470,53 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	getLogs: {
+		parameters: {
+			query: {
+				tail?: number;
+				sinceSeconds: number;
+			};
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': string[];
+				};
+			};
+		};
+	};
+	streamLogs: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/event-stream': components['schemas']['SseEmitter'];
+				};
 			};
 		};
 	};
