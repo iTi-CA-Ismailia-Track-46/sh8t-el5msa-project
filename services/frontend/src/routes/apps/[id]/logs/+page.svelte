@@ -37,7 +37,7 @@
 	let error = $state('');
 	let logContainer = $state<HTMLDivElement | null>(null);
 
-	let selectedTimeRange = $state('3600');
+	let selectedTimeRange = $state('300');
 	const timeRanges = [
 		{ value: '300', label: 'Last 5 minutes', tail: 100 },
 		{ value: '900', label: 'Last 15 minutes', tail: 200 },
