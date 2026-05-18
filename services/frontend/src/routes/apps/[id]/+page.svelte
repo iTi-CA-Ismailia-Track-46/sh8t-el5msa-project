@@ -2,7 +2,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import {
 		deleteApp,
 		deleteAppEnvVar,
@@ -46,7 +46,7 @@
 
 	const loadDetails = async () => {
 		const token = getAccessToken();
-		const appId = $page.params.id;
+		const appId = page.params.id;
 		if (!appId) {
 			error = 'Missing app id';
 			return;
@@ -66,7 +66,7 @@
 
 	const pollAppStatus = async () => {
 		const token = getAccessToken();
-		const appId = $page.params.id;
+		const appId = page.params.id;
 		if (!token || !appId) {
 			if (pollingIntervalId) clearInterval(pollingIntervalId);
 			return;
@@ -119,7 +119,7 @@
 
 	const onRedeploy = async () => {
 		const token = getAccessToken();
-		const appId = $page.params.id;
+		const appId = page.params.id;
 		if (!appId) {
 			error = 'Missing app id';
 			return;
@@ -152,7 +152,7 @@
 		}
 
 		const token = getAccessToken();
-		const appId = $page.params.id;
+		const appId = page.params.id;
 		if (!appId) {
 			error = 'Missing app id';
 			return;
@@ -176,7 +176,7 @@
 
 	const onAddEnvVar = async () => {
 		const token = getAccessToken();
-		const appId = $page.params.id;
+		const appId = page.params.id;
 		const name = newEnvVarName.trim();
 		if (!appId) {
 			error = 'Missing app id';
@@ -212,7 +212,7 @@
 
 	const onDeleteEnvVar = async (name: string) => {
 		const token = getAccessToken();
-		const appId = $page.params.id;
+		const appId = page.params.id;
 		if (!appId) {
 			error = 'Missing app id';
 			return;
@@ -346,7 +346,7 @@
 						<Button
 							variant="outline"
 							size="sm"
-							onclick={() => goto(resolve(`/apps/${$page.params.id}/deployments`))}
+							onclick={() => goto(resolve(`/apps/${page.params.id}/deployments`))}
 						>
 							<History class="mr-2 h-4 w-4" />
 							View History
