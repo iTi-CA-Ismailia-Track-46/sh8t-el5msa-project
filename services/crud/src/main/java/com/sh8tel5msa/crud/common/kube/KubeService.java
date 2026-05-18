@@ -86,7 +86,11 @@ public class KubeService {
             .delete();
     }
 
-    public InputStream streamPodLogs(String namespace, String appName) {
+    public InputStream streamPodLogs(
+        String namespace,
+        String appName,
+        Integer tail
+    ) {
         String podName = kubernetesClient
             .pods()
             .inNamespace(namespace)
@@ -102,7 +106,7 @@ public class KubeService {
             .inNamespace(namespace)
             .withName(podName);
 
-        return pod.tailingLines(0).watchLog().getOutput();
+        return pod.tailingLines(tail).watchLog().getOutput();
     }
 
     public Stream<String> getPodLogs(

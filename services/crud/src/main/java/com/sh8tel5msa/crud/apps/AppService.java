@@ -269,10 +269,15 @@ public class AppService {
     public void streamAppLogs(
         String appName,
         String namespace,
+        Integer tail,
         SseEmitter emitter
     ) {
         try (
-            InputStream stream = kubeService.streamPodLogs(namespace, appName)
+            InputStream stream = kubeService.streamPodLogs(
+                namespace,
+                appName,
+                tail
+            )
         ) {
             BufferedReader reader = new BufferedReader(
                 new InputStreamReader(stream, StandardCharsets.UTF_8)

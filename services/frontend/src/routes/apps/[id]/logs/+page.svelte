@@ -88,7 +88,7 @@
 		controller = new AbortController();
 
 		try {
-			await fetchEventSource(`/api/apps/${appId}/logs/stream`, {
+			await fetchEventSource(`/api/apps/${appId}/logs/stream?tail=50`, {
 				headers: {
 					Authorization: `Bearer ${token}`,
 					Accept: 'text/event-stream'
@@ -96,6 +96,18 @@
 				signal: controller.signal,
 				onmessage(ev) {
 					if (ev.data) {
+						// Simple deduplication: don't add if it's the same as the last line
+						// This helps with the 'tail' buffer overlapping with current logs
+						if (logs.length > 0 && logs[logs.length - 1] === ev.data) {
+							return;
+						}
+
+						// More robust: check last 50 lines if tail is 50
+						const lastFew = logs.slice(-50);
+						if (lastFew.includes(ev.data)) {
+							return;
+						}
+
 						logs = [...logs, ev.data];
 						if (logs.length > 5000) logs = logs.slice(-5000);
 					}

@@ -55,6 +55,8 @@ public class AppController {
     private final KubeService kubeService;
     private static final int MAX_LOG_LENGTH = 500;
     private static final int MAX_LOG_TIME_SECONDS = 3600;
+    // 5 minute timeout
+    private static final long MAX_SSE_TIMEOUT = 300_000L;
 
     @PostMapping
     @ResponseStatus(code = HttpStatus.CREATED)
@@ -230,10 +232,13 @@ public class AppController {
         path = "/{appId}/logs/stream",
         produces = MediaType.TEXT_EVENT_STREAM_VALUE
     )
-    public SseEmitter streamLogs(@PathVariable Integer appId) {
-        log.info("app_log_stream_requested appId={}", appId);
+    public SseEmitter streamLogs(
+        @PathVariable Integer appId,
+        @RequestParam(defaultValue = "0") Integer tail
+    ) {
+        log.info("app_log_stream_requested appId={} tail={}", appId, tail);
         App app = appService.getApp(appId);
-        SseEmitter emitter = new SseEmitter(30_000L);
+        SseEmitter emitter = new SseEmitter(MAX_SSE_TIMEOUT);
 
         emitter.onCompletion(() ->
             log.info("SSE stream completed for app: {}", app.getAppName())
@@ -242,7 +247,7 @@ public class AppController {
             log.warn("SSE stream timed out for app: {}", app.getAppName())
         );
 
-        appService.streamAppLogs(app.getAppName(), "apps", emitter);
+        appService.streamAppLogs(app.getAppName(), "apps", tail, emitter);
 
         log.info(
             "app_log_stream_completed appId={} appName={}",
