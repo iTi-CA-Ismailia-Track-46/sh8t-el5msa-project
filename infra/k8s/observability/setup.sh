@@ -22,3 +22,18 @@ kubectl apply -f permissions.yml
 kubectl apply -f deployment.yml
 
 kubectl wait --for=condition=ready pod -l app=alloy -n observability --timeout=120s
+
+cd ../kube-state-metrics
+
+kubectl apply -f permissions.yml
+kubectl apply -f deployment.yml
+
+kubectl wait --for=condition=ready pod -l app=kube-state-metrics -n observability --timeout=120s
+
+cd ../prometheus
+
+kubectl apply -f config.yml
+kubectl apply -f permissions.yml
+kubectl apply -f deployment.yml
+
+kubectl wait --for=condition=ready pod -l app=prometheus -n observability --timeout=120s
