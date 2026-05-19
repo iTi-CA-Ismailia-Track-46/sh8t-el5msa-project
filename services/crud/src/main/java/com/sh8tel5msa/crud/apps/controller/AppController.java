@@ -18,11 +18,13 @@ import com.sh8tel5msa.crud.common.github.GitHubService;
 import com.sh8tel5msa.crud.common.github.VerifyRequest;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import com.sh8tel5msa.crud.common.loki.LokiService;
+import com.sh8tel5msa.crud.common.loki.LokiTailService;
 import com.sh8tel5msa.crud.common.pipeline.PipelineService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import java.net.URI;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -57,6 +59,7 @@ public class AppController {
     private final DeployerService deployerService;
     private final AppMapper appMapper;
     private final LokiService lokiService;
+    private final LokiTailService lokiTailService;
 
     private static final int MAX_LOG_LENGTH = 500;
     private static final int MAX_LOG_TIME_SECONDS = 3600;
@@ -239,22 +242,23 @@ public class AppController {
         path = "/{appId}/logs/stream",
         produces = MediaType.TEXT_EVENT_STREAM_VALUE
     )
-    public SseEmitter streamLogs(
+    public Flux<String> streamLogs(
         @PathVariable Integer appId,
         @RequestParam(defaultValue = "0") Integer tail
     ) {
         log.info("app_log_stream_requested appId={} tail={}", appId, tail);
         App app = appService.getApp(appId);
-        SseEmitter emitter = new SseEmitter(MAX_SSE_TIMEOUT);
+        // SseEmitter emitter = new SseEmitter(MAX_SSE_TIMEOUT);
 
-        emitter.onCompletion(() ->
-            log.info("SSE stream completed for app: {}", app.getAppName())
-        );
-        emitter.onTimeout(() ->
-            log.warn("SSE stream timed out for app: {}", app.getAppName())
-        );
+        // emitter.onCompletion(() ->
+        //     log.info("SSE stream completed for app: {}", app.getAppName())
+        // );
+        // emitter.onTimeout(() ->
+        //     log.warn("SSE stream timed out for app: {}", app.getAppName())
+        // );
 
-        appService.streamAppLogs(app.getAppName(), "apps", tail, emitter);
+        // appService.streamAppLogs(app.getAppName(), "apps", tail, emitter);
+        var logs = lokiTailService.tailLogs(app.getAppName());
 
         log.info(
             "app_log_stream_completed appId={} appName={}",
@@ -262,7 +266,7 @@ public class AppController {
             app.getAppName()
         );
 
-        return emitter;
+        return logs;
     }
 
     @GetMapping("/{appId}/logs")
@@ -325,9 +329,6 @@ public class AppController {
             deployment.getJobName()
         );
 
-        return pipelineService.streamDeploymentLogs(
-            CorrelationIdContext.getOrCreate(),
-            deployment.getJobName()
-        );
+        return lokiTailService.tailDeploymentLogs(deployment.getJobName());
     }
 }
