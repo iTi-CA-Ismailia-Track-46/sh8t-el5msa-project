@@ -18,7 +18,6 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -322,8 +321,13 @@ public class AppService {
     public List<String> getDeploymentLogs(Deployment deployment) {
         var res = lokiService.getBuildLogs(deployment.getJobName());
 
-        System.out.println(res);
-
-        return new ArrayList<>();
+        return res
+            .data()
+            .result()
+            .getFirst()
+            .values()
+            .stream()
+            .map(t -> t.getLast().trim())
+            .toList();
     }
 }

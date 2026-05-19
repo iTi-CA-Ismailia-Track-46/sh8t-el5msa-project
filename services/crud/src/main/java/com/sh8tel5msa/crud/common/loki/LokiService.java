@@ -6,13 +6,16 @@ import org.springframework.web.service.annotation.HttpExchange;
 
 @HttpExchange(url = "${loki.service.server-url}")
 public interface LokiService {
-    @GetExchange("/loki/api/v1/query_range?direction=FORWARD")
-    LokiResponse getBuildLogs(
-        @RequestParam(name = "sh8t_el5msa_build_id") String jobName
-    );
+    default LokiResponse getBuildLogs(String jobName) {
+        String logQL = "{sh8t_el5msa_build_id=\"" + jobName + "\"}";
+        return executeQuery(logQL);
+    }
+
+    default LokiResponse getAppLogs(String appName) {
+        String logQL = "{sh8t_el5msa_app_name=\"" + appName + "\"}";
+        return executeQuery(logQL);
+    }
 
     @GetExchange("/loki/api/v1/query_range?direction=FORWARD")
-    LokiResponse getAppLogs(
-        @RequestParam(name = "sh8t_el5msa_app_name") String appName
-    );
+    LokiResponse executeQuery(@RequestParam(name = "query") String logQLQuery);
 }
