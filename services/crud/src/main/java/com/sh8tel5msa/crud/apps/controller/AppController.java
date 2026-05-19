@@ -30,7 +30,6 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -287,6 +286,17 @@ public class AppController {
         );
 
         return logs.toList();
+    }
+
+    @GetMapping("/{appId}/deployments/{deploymentId}/logs")
+    public List<String> getLogs(
+        @PathVariable Integer appId,
+        @PathVariable Integer deploymentId
+    ) {
+        log.info("app_logs_requested appId={}", appId);
+        var deployment = appService.getDeployment(appId, deploymentId);
+
+        return appService.getDeploymentLogs(deployment);
     }
 
     @GetMapping(
