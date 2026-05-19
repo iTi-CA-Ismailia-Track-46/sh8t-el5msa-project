@@ -19,6 +19,7 @@ pub async fn create_deployment<'a>(
     client: &Client,
     DeployParams {
         app_name,
+        job_name,
         image_name,
         app_namespace,
         port,
@@ -45,10 +46,15 @@ pub async fn create_deployment<'a>(
     let mut labels = BTreeMap::new();
     labels.insert("app".to_string(), app_name.to_string());
 
+    let mut annotations = BTreeMap::new();
+    annotations.insert("sh8t-el5msa/build-id".to_string(), job_name.to_string());
+    annotations.insert("sh8t-el5msa/app-name".to_string(), job_name.to_string());
+
     let deployment = Deployment {
         metadata: ObjectMeta {
             name: Some(app_name.to_string()),
             namespace: Some(app_namespace.to_string()),
+            annotations: Some(annotations),
             ..Default::default()
         },
         spec: Some(DeploymentSpec {
@@ -127,7 +133,7 @@ pub async fn create_http_route(
     client: &Client,
     app_name: &str,
     app_namespace: &str,
-    domain_name: &str
+    domain_name: &str,
 ) -> anyhow::Result<String> {
     let deploy_url = format!("{app_name}.{domain_name}");
 

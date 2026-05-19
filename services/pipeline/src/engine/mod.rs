@@ -108,6 +108,7 @@ pub async fn orchestrate_server_pipeline(
 
     let deployment_params = DeployParams {
         app_name: &params.app_name,
+        job_name,
         app_namespace: &context.config.apps_namespace,
         image_name: &image_name,
         port: params.app_port,

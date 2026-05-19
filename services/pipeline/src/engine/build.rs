@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use crate::engine::types::{ServerBuildParams, StaticBuildParams};
 use anyhow::Ok;
 use k8s_openapi::api::batch::v1::{Job, JobSpec};
@@ -197,10 +199,18 @@ pub async fn create_build_job(
 
     container.volume_mounts = config.volume_mounts();
 
+    let mut annotations = BTreeMap::new();
+    annotations.insert("sh8t-el5msa/build-id".to_string(), job_name.clone());
+    annotations.insert(
+        "sh8t-el5msa/app-name".to_string(),
+        config.app_name().to_string(),
+    );
+
     let job = Job {
         metadata: ObjectMeta {
             name: Some(job_name.clone()),
             namespace: Some(config.build_namespace().to_string()),
+            annotations: Some(annotations),
             ..Default::default()
         },
         spec: Some(JobSpec {
