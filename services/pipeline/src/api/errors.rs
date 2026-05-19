@@ -12,6 +12,7 @@ pub enum AppError {
     KubeError(String),
     Validation(String),
     Internal(String),
+    NotFound(String),
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -25,6 +26,7 @@ impl IntoResponse for AppError {
             AppError::KubeError(msg) => (StatusCode::BAD_GATEWAY, msg),
             AppError::Validation(msg) => (StatusCode::UNPROCESSABLE_ENTITY, msg),
             AppError::Internal(msg) => (StatusCode::INTERNAL_SERVER_ERROR, msg),
+            AppError::NotFound(msg) => (StatusCode::NOT_FOUND, msg),
         };
 
         let body = Json(json!({ "error": message }));

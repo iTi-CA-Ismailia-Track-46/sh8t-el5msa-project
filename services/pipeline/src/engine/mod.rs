@@ -10,7 +10,7 @@ pub use build::create_build_job;
 mod build;
 mod deploy;
 pub mod types;
-mod watch;
+pub mod watch;
 
 /// Spawns the pipeline orchestration in a background task.
 pub fn spawn_pipeline(

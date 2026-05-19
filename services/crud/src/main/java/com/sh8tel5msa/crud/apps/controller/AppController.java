@@ -18,6 +18,7 @@ import com.sh8tel5msa.crud.common.github.GitHubService;
 import com.sh8tel5msa.crud.common.github.VerifyRequest;
 import com.sh8tel5msa.crud.common.kube.KubeService;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
+import com.sh8tel5msa.crud.common.pipeline.PipelineService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import java.net.URI;
@@ -29,6 +30,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,6 +43,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import reactor.core.publisher.Flux;
 
 @Slf4j
 @RestController
@@ -50,6 +53,7 @@ public class AppController {
 
     private final AppService appService;
     private final GitHubService gitHubService;
+    private final PipelineService pipelineService;
     private final DeployerService deployerService;
     private final AppMapper appMapper;
     private final KubeService kubeService;
@@ -139,6 +143,8 @@ public class AppController {
         // Will throw if the app isn't owned by user
         var app = appService.getApp(appId);
         var deployment = appService.getLatestDeployment(appId);
+
+        System.out.println(deployment);
 
         return new AppDetailsDto(
             appMapper.toDto(app),
@@ -281,5 +287,33 @@ public class AppController {
         );
 
         return logs.toList();
+    }
+
+    @GetMapping(
+        path = "/{appId}/deployments/{deploymentId}/logs/stream",
+        produces = MediaType.TEXT_EVENT_STREAM_VALUE
+    )
+    public Flux<String> getDeploymentLogStream(
+        @PathVariable Integer appId,
+        @PathVariable Integer deploymentId
+    ) {
+        log.info(
+            "deployment_log_stream_requested appId={} deploymentId={}",
+            appId,
+            deploymentId
+        );
+
+        var deployment = appService.getDeployment(appId, deploymentId);
+
+        log.info(
+            "deployment_log_stream_completed appId={} jobName={}",
+            appId,
+            deployment.getJobName()
+        );
+
+        return pipelineService.streamDeploymentLogs(
+            CorrelationIdContext.getOrCreate(),
+            deployment.getJobName()
+        );
     }
 }

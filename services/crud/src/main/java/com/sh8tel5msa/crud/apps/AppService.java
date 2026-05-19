@@ -202,6 +202,18 @@ public class AppService {
             );
     }
 
+    public Deployment getDeployment(Integer appId, Integer deploymentId) {
+        return deploymentRepository
+            .findByIdAndAppIdAndAppUserUsername(
+                deploymentId,
+                appId,
+                userContext.getUsername()
+            )
+            .orElseThrow(() ->
+                new ResourceNotFoundException(Deployment.class, deploymentId)
+            );
+    }
+
     public Set<EnvVar> getEnvVarsForApp(Integer appId) {
         return appRepository
             .findByIdAndUser_Username(appId, userContext.getUsername())
