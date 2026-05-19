@@ -121,11 +121,11 @@ data:
     }
 
     // ====================================================================
-    // SERVICE DISCOVERY: Ephemeral Kaniko Build Logs Pipeline
+    // STREAM 1: Kaniko Build Logs (Namespace: build-pipeline)
     // ====================================================================
 
     discovery.kubernetes "kaniko_jobs" {
-      role = "job"
+      role = "pod"
       namespaces {
         names = ["build-pipeline"]
       }
@@ -148,10 +148,13 @@ data:
         source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_kaniko_build_id"]
         target_label  = "sh8t_el5msa_kaniko_build_id"
       }
+      
+      // NEW: Force a distinct label for the Kaniko stream
       rule {
-        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_kaniko_app_name"]
-        target_label  = "sh8t_el5msa_kaniko_app_name"
+        target_label = "log_type"
+        replacement  = "kaniko"
       }
+
       rule {
         source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
         separator     = "/"
@@ -164,6 +167,56 @@ data:
       targets    = discovery.relabel.kaniko_logs.output
       forward_to = [loki.write.local.receiver]
     }
+
+
+    // ====================================================================
+    // STREAM 2: App Deployment Logs (Namespace: apps)
+    // ====================================================================
+
+    discovery.kubernetes "app_deployments" {
+      role = "pod"
+      namespaces {
+        names = ["apps"]
+      }
+    }
+
+    discovery.relabel "app_logs" {
+      targets = discovery.kubernetes.app_deployments.targets
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_phase"]
+        action        = "keep"
+        regex         = "Running|Succeeded|Failed"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_kaniko_build_id"]
+        action        = "keep"
+        regex         = "(.+)"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_kaniko_build_id"]
+        target_label  = "sh8t_el5msa_kaniko_build_id"
+      }
+      
+      // NEW: Force a distinct label for the Deployment stream
+      rule {
+        target_label = "log_type"
+        replacement  = "app"
+      }
+
+      rule {
+        source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+        separator     = "/"
+        target_label  = "__path__"
+        replacement   = "/var/log/pods/$1_$2_$3/$4/*.log"
+      }
+    }
+
+    loki.source.kubernetes "app_streams" {
+      targets    = discovery.relabel.app_logs.output
+      forward_to = [loki.write.local.receiver]
+    }
+
 
     // ====================================================================
     // METRICS COLLECTION ENGINE
