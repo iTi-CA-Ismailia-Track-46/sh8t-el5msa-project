@@ -5,7 +5,7 @@ edition = "2024"
 
 [dependencies]
 anyhow = "1.0.102"
-axum = { version = "0.8.9", features = ["json"] }
+axum = { version = "0.8.9", features = ["json", "macros"] }
 dashmap = "6.1.0"
 envy = "0.4.2"
 futures = "0.3.32"
@@ -25,3 +25,4 @@ uuid = { version = "1.23.1", features = ["v4"] }
 utoipa = { version = "5", features = ["axum_extras"] }
 utoipa-axum = "0.2"
 utoipa-scalar = { version = "0.3", features = ["axum"] }
+strip-ansi-escapes = "0.2.1"

@@ -1,3 +1,5 @@
+use std::convert::Infallible;
+
 use crate::{
     api::{
         Context,
@@ -12,9 +14,13 @@ use crate::{
 use axum::{
     Json,
     body::Bytes,
-    extract::{Extension, State},
-    response,
+    extract::{Extension, Path, State},
+    response::{
+        self, Sse,
+        sse::{self, Event},
+    },
 };
+use futures::{Stream, StreamExt};
 use tracing::{error, info};
 
 #[utoipa::path(
@@ -175,4 +181,22 @@ pub async fn readyz_handler(State(context): State<Context>) -> Result<&'static s
     })?;
 
     Ok("OK")
+}
+
+#[axum::debug_handler]
+pub async fn job_log_stream_handler(
+    Path(job_name): Path<String>,
+    State(context): State<Context>,
+) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, AppError> {
+    let stream = engine::watch::get_job_log_stream(
+        context.kube_client,
+        job_name,
+        context.config.build_namespace,
+    )
+    .await
+    .map_err(|e| AppError::NotFound(e.to_string()))?
+    .map(|line| sse::Event::default().data(strip_ansi_escapes::strip_str(line.unwrap_or_default())))
+    .map(Ok);
+
+    Ok(Sse::new(stream))
 }
