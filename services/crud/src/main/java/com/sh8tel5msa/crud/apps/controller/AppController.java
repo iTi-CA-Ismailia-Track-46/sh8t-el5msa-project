@@ -148,8 +148,6 @@ public class AppController {
         var app = appService.getApp(appId);
         var deployment = appService.getLatestDeployment(appId);
 
-        System.out.println(deployment);
-
         return new AppDetailsDto(
             appMapper.toDto(app),
             appMapper.toDto(deployment)
