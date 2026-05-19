@@ -9,7 +9,6 @@ import com.sh8tel5msa.crud.common.auth.UserContext;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 import com.sh8tel5msa.crud.common.kube.KubeService;
-import com.sh8tel5msa.crud.common.loki.LokiService;
 import com.sh8tel5msa.crud.common.pipeline.DeployStatus;
 import com.sh8tel5msa.crud.common.storage.StorageService;
 import com.sh8tel5msa.crud.users.User;
@@ -40,7 +39,6 @@ public class AppService {
     private final UserContext userContext;
     private final KubeService kubeService;
     private final StorageService storageService;
-    private final LokiService lokiService;
 
     @Transactional
     public App createApp(App app, List<EnvVar> envVars) {
@@ -316,18 +314,5 @@ public class AppService {
         } catch (Exception e) {
             emitter.completeWithError(e);
         }
-    }
-
-    public List<String> getDeploymentLogs(Deployment deployment) {
-        var res = lokiService.getBuildLogs(deployment.getJobName());
-
-        return res
-            .data()
-            .result()
-            .getFirst()
-            .values()
-            .stream()
-            .map(t -> t.getLast().trim())
-            .toList();
     }
 }

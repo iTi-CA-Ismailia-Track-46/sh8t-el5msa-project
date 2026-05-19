@@ -6,6 +6,6 @@ import java.util.List;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record LokiResult(
     java.util.Map<String, String> stream,
-    /// It's a 2 item tuple , first is timestamp, second is actual log line
+    /// It's a 2 item tuple, first is timestamp, second is actual log line
     List<List<String>> values
 ) {}

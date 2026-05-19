@@ -16,12 +16,13 @@ import com.sh8tel5msa.crud.common.dto.PaginatedResponse;
 import com.sh8tel5msa.crud.common.errors.GitHubValidationException;
 import com.sh8tel5msa.crud.common.github.GitHubService;
 import com.sh8tel5msa.crud.common.github.VerifyRequest;
-import com.sh8tel5msa.crud.common.kube.KubeService;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
+import com.sh8tel5msa.crud.common.loki.LokiService;
 import com.sh8tel5msa.crud.common.pipeline.PipelineService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import java.net.URI;
+import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,7 +56,8 @@ public class AppController {
     private final PipelineService pipelineService;
     private final DeployerService deployerService;
     private final AppMapper appMapper;
-    private final KubeService kubeService;
+    private final LokiService lokiService;
+
     private static final int MAX_LOG_LENGTH = 500;
     private static final int MAX_LOG_TIME_SECONDS = 3600;
     // 5 minute timeout
@@ -264,19 +266,21 @@ public class AppController {
     }
 
     @GetMapping("/{appId}/logs")
-    public List<String> getLogs(
+    public List<String> getAppLogs(
         @PathVariable Integer appId,
         @Max(MAX_LOG_LENGTH) @RequestParam(defaultValue = "100") Integer tail,
         @Max(MAX_LOG_TIME_SECONDS) @RequestParam Integer sinceSeconds
     ) {
         log.info("app_logs_requested appId={}", appId);
         App app = appService.getApp(appId);
+        long startTimestampNs =
+            Instant.now().minusSeconds(sinceSeconds).toEpochMilli() *
+            1_000_000L;
 
-        var logs = kubeService.getPodLogs(
-            "apps",
+        var logs = lokiService.getAppLogs(
             app.getAppName(),
             tail,
-            sinceSeconds
+            startTimestampNs
         );
 
         log.info(
@@ -285,18 +289,18 @@ public class AppController {
             app.getAppName()
         );
 
-        return logs.toList();
+        return logs;
     }
 
     @GetMapping("/{appId}/deployments/{deploymentId}/logs")
-    public List<String> getLogs(
+    public List<String> getDeploymentLogs(
         @PathVariable Integer appId,
         @PathVariable Integer deploymentId
     ) {
         log.info("app_logs_requested appId={}", appId);
         var deployment = appService.getDeployment(appId, deploymentId);
 
-        return appService.getDeploymentLogs(deployment);
+        return lokiService.getBuildLogs(deployment.getJobName());
     }
 
     @GetMapping(
