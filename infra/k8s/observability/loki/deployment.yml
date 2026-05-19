@@ -58,7 +58,7 @@ spec:
             memory: 256Mi
           limits:
             cpu: 200m
-            memory: 256Gi
+            memory: 256Mi
         livenessProbe:
           httpGet:
             path: /ready

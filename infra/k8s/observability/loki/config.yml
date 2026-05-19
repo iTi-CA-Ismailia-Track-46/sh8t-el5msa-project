@@ -16,7 +16,6 @@ data:
       path_prefix: /loki
       storage:
         s3:
-          # RustFS S3-compatible endpoint
           endpoint: rustfs-svc.storage.svc.cluster.local:9000
           bucketnames: loki-chunks
           access_key_id: ${RUSTFS_ACCESS_KEY}
@@ -25,15 +24,16 @@ data:
           insecure: true
       replication_factor: 1
       ring:
+        instance_id: loki-single-node
         kvstore:
-          store: inmemory #Revisit (Consider etcd)
+          store: memberlist #Revisit
 
     query_range:
       results_cache:
         cache:
           embedded_cache:
             enabled: true
-            max_size_mb: 100
+            max_size_mb: 50
 
     schema_config:
       configs:
@@ -51,40 +51,33 @@ data:
         cache_location: /loki/tsdb-cache
         shared_store: s3
 
+    ingester:
+      chunk_idle_period: 1m
+      max_chunk_age: 2m
+
     limits_config:
       enforce_metric_name: false
       reject_old_samples: true
       reject_old_samples_max_age: 12h
       max_cache_freshness_per_query: 10m
       split_queries_by_interval: 15m
-      # Single-node optimizations
-      max_query_parallelism: 32
+      # Single-node performance constraint guards
+      max_query_parallelism: 4
       max_streams_per_user: 10000
       max_global_streams_per_user: 10000
-
-    chunk_store_config:
-      max_look_back_period: 0s
-
-    table_manager:
-      retention_deletes_enabled: true
+      # Globally activates retention rules managed by the compactor
       retention_period: 72h
 
     compactor:
       working_directory: /loki/compactor
       shared_store: s3
-      compaction_interval: 10m
+      compaction_interval: 1m
       retention_enabled: true
       retention_delete_delay: 2h
-      retention_delete_worker_count: 50
+      retention_delete_worker_count: 10
 
     ruler:
-      alertmanager_url: http://alertmanager.observability.svc.cluster.local:9093
-      enable_api: true
-      enable_alertmanager_v2: true
-      ring:
-        kvstore:
-          store: inmemory
-      rule_path: /loki/rules-temp
+      enable_api: false
       storage:
         type: local
         local:

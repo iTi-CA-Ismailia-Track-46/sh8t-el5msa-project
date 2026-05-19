@@ -5,107 +5,19 @@ metadata:
   namespace: observability
 data:
   config.alloy: |
-    // LOGS COLLECTION
+    // ====================================================================
+    // LOGS COLLECTION & WRITERS
+    // ====================================================================
     
-    // Kubernetes service discovery for all namespaces
-    discovery.kubernetes "pods" {
-      role = "pod"
-      
-      // Monitor all namespaces
-      namespaces {
-        names = ["sh8t-el5msa", "storage", "registry"] //Revisit
-      }
-    }
-
-    // Relabel to extract Kubernetes metadata for logs
-    discovery.relabel "pods" {
-      targets = discovery.kubernetes.pods.targets
-
-      // Keep only running pods
-      rule {
-        source_labels = ["__meta_kubernetes_pod_phase"]
-        action        = "keep"
-        regex         = "Running"
-      }
-
-      // Extract namespace
-      rule {
-        source_labels = ["__meta_kubernetes_namespace"]
-        target_label  = "namespace"
-      }
-
-      // Extract pod name
-      rule {
-        source_labels = ["__meta_kubernetes_pod_name"]
-        target_label  = "pod"
-      }
-
-      // Extract deployment name (from owner reference)
-      rule {
-        source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
-        separator     = "/"
-        regex         = "ReplicaSet/(.*)-[a-z0-9]+"
-        target_label  = "deployment"
-        replacement   = "$1"
-      }
-
-      // Extract StatefulSet name
-      rule {
-        source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
-        separator     = "/"
-        regex         = "StatefulSet/(.*)"
-        target_label  = "deployment"
-        replacement   = "$1"
-      }
-
-      // Extract DaemonSet name
-      rule {
-        source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
-        separator     = "/"
-        regex         = "DaemonSet/(.*)"
-        target_label  = "deployment"
-        replacement   = "$1"
-      }
-
-      // Extract container name
-      rule {
-        source_labels = ["__meta_kubernetes_pod_container_name"]
-        target_label  = "container"
-      }
-
-      // Extract service name from labels
-      rule {
-        source_labels = ["__meta_kubernetes_pod_label_app"]
-        target_label  = "service"
-      }
-
-      // Add node name
-      rule {
-        source_labels = ["__meta_kubernetes_pod_node_name"]
-        target_label  = "node"
-      }
-
-      // Set the log path for each container
-      rule {
-        source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
-        separator     = "/"
-        target_label  = "__path__"
-        replacement   = "/var/log/pods/$1_$2_$3/$4/*.log"
-      }
-    }
-
-    // Tail logs from discovered pods
+    // Tail logs from discovered system pods
     loki.source.kubernetes "pods" {
       targets    = discovery.relabel.pods.output
       forward_to = [loki.process.parse_logs.receiver]
     }
 
-    // Process and parse logs
+    // Process and parse microservice logs
     loki.process "parse_logs" {
-      // Stage 1: Parse container runtime format
       stage.cri {}
-
-      // Stage 2: Attempt JSON parsing for structured logs
       stage.json {
         expressions = {
           level      = "level",
@@ -118,144 +30,55 @@ data:
           error      = "error",
         }
       }
-
-      // Stage 3: Extract log level from common patterns
       stage.regex {
         expression = "(?i)(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)"
         source     = "content"
       }
-
-      // Stage 4: Add extracted level as label
       stage.labels {
-        values = {
-          level = "",
-        }
+        values = { level = "" }
       }
-
       forward_to = [loki.write.local.receiver]
     }
 
-    // Write to Loki
+    // Unified Loki Writer with low-latency configuration
     loki.write "local" {
       endpoint {
-        url = "http://loki.observability.svc.cluster.local:3100/loki/api/v1/push"
-        
-        // Batch configuration for efficiency
-        batch_wait = "1s"
-        batch_size = "1MB"
+        url        = "http://loki.observability.svc.cluster.local:3100/loki/api/v1/push"
+        batch_wait = "200ms" 
+        batch_size = "1MB"   // Fixed: Expects data size payload capacity
       }
-
       external_labels = {
-        cluster = "paas-cluster",
+        cluster = "sh8t-el5msa-cluster",
       }
     }
 
-    // METRICS COLLECTION
-
-    // Discover kubelet endpoints for cAdvisor metrics
-    discovery.kubernetes "nodes" {
-      role = "node"
-    }
-
-    // Relabel for kubelet cAdvisor scraping
-    discovery.relabel "kubelet_cadvisor" {
-      targets = discovery.kubernetes.nodes.targets
-
-      // Use HTTPS and correct path for cAdvisor
-      rule {
-        target_label = "__address__"
-        replacement  = "kubernetes.default.svc:443"
-      }
-
-      rule {
-        source_labels = ["__meta_kubernetes_node_name"]
-        regex         = "(.+)"
-        target_label  = "__metrics_path__"
-        replacement   = "/api/v1/nodes/${1}/proxy/metrics/cadvisor"
-      }
-
-      rule {
-        source_labels = ["__meta_kubernetes_node_name"]
-        target_label  = "node"
-      }
-    }
-
-    // Scrape cAdvisor metrics
-    prometheus.scrape "cadvisor" {
-      targets    = discovery.relabel.kubelet_cadvisor.output
-      forward_to = [prometheus.relabel.cadvisor.receiver]
-      
-      scrape_interval = "30s"
-      scrape_timeout  = "10s"
-      
-      bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
-      
-      tls_config {
-        ca_file              = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
-        insecure_skip_verify = true
-      }
-    }
-
-    // Add cluster label to cAdvisor metrics
-    prometheus.relabel "cadvisor" {
-      forward_to = [prometheus.remote_write.default.receiver]
-
-      rule {
-        target_label = "cluster"
-        replacement  = "paas-cluster"
-      }
-    }
-
-    // Discover pods with prometheus.io/scrape annotation
-    discovery.kubernetes "pods_metrics" {
+    // ====================================================================
+    // SERVICE DISCOVERY: Core Infrastructure Namespaces
+    // ====================================================================
+    
+    discovery.kubernetes "pods" {
       role = "pod"
-      
       namespaces {
-        names = ["apps", "pipeline", "auth", "frontend", "storage", "registry", "observability"]
+        names = ["sh8t-el5msa", "storage", "registry", "apps"]
       }
     }
 
-    // Relabel for annotated pods
-    discovery.relabel "pods_metrics" {
-      targets = discovery.kubernetes.pods_metrics.targets
+    discovery.relabel "pods" {
+      targets = discovery.kubernetes.pods.targets
 
-      // Keep only pods with prometheus.io/scrape=true annotation
       rule {
-        source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_scrape"]
+        source_labels = ["__meta_kubernetes_pod_phase"]
         action        = "keep"
-        regex         = "true"
+        regex         = "Running"
       }
-
-      // Use custom port if specified
-      rule {
-        source_labels = ["__address__", "__meta_kubernetes_pod_annotation_prometheus_io_port"]
-        action        = "replace"
-        regex         = "([^:]+)(?::\\d+)?;(\\d+)"
-        replacement   = "$1:$2"
-        target_label  = "__address__"
-      }
-
-      // Use custom path if specified
-      rule {
-        source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_path"]
-        action        = "replace"
-        target_label  = "__metrics_path__"
-        regex         = "(.+)"
-      }
-
-      // Extract namespace
       rule {
         source_labels = ["__meta_kubernetes_namespace"]
         target_label  = "namespace"
       }
-
-      // Extract pod name
       rule {
         source_labels = ["__meta_kubernetes_pod_name"]
         target_label  = "pod"
       }
-
-      // Extract deployment name
       rule {
         source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
         separator     = "/"
@@ -263,7 +86,6 @@ data:
         target_label  = "deployment"
         replacement   = "$1"
       }
-
       rule {
         source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
         separator     = "/"
@@ -271,7 +93,6 @@ data:
         target_label  = "deployment"
         replacement   = "$1"
       }
-
       rule {
         source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
         separator     = "/"
@@ -279,40 +100,197 @@ data:
         target_label  = "deployment"
         replacement   = "$1"
       }
-
-      // Extract service name
+      rule {
+        source_labels = ["__meta_kubernetes_pod_container_name"]
+        target_label  = "container"
+      }
       rule {
         source_labels = ["__meta_kubernetes_pod_label_app"]
         target_label  = "service"
       }
-
-      // Add node name
       rule {
         source_labels = ["__meta_kubernetes_pod_node_name"]
         target_label  = "node"
       }
-
-      // Add cluster label
       rule {
-        target_label = "cluster"
-        replacement  = "paas-cluster"
+        source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+        separator     = "/"
+        target_label  = "__path__"
+        replacement   = "/var/log/pods/$1_$2_$3/$4/*.log"
       }
     }
 
-    // Scrape annotated pods
+    // ====================================================================
+    // SERVICE DISCOVERY: Ephemeral Kaniko Build Logs Pipeline
+    // ====================================================================
+
+    discovery.kubernetes "kaniko_jobs" {
+      role = "job"
+      namespaces {
+        names = ["build-pipeline"]
+      }
+    }
+
+    discovery.relabel "kaniko_logs" {
+      targets = discovery.kubernetes.kaniko_jobs.targets
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_phase"]
+        action        = "keep"
+        regex         = "Running|Succeeded|Failed"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_kaniko_build_id"]
+        action        = "keep"
+        regex         = "(.+)"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_kaniko_build_id"]
+        target_label  = "sh8t_el5msa_kaniko_build_id"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_kaniko_app_name"]
+        target_label  = "sh8t_el5msa_kaniko_app_name"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+        separator     = "/"
+        target_label  = "__path__"
+        replacement   = "/var/log/pods/$1_$2_$3/$4/*.log"
+      }
+    }
+
+    loki.source.kubernetes "kaniko_streams" {
+      targets    = discovery.relabel.kaniko_logs.output
+      forward_to = [loki.write.local.receiver]
+    }
+
+    // ====================================================================
+    // METRICS COLLECTION ENGINE
+    // ====================================================================
+
+    discovery.kubernetes "nodes" {
+      role = "node"
+    }
+
+    discovery.relabel "kubelet_cadvisor" {
+      targets = discovery.kubernetes.nodes.targets
+      rule {
+        target_label = "__address__"
+        replacement  = "kubernetes.default.svc:443"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_node_name"]
+        regex         = "(.+)"
+        target_label  = "__metrics_path__"
+        replacement   = "/api/v1/nodes/${1}/proxy/metrics/cadvisor"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_node_name"]
+        target_label  = "node"
+      }
+    }
+
+    prometheus.scrape "cadvisor" {
+      targets           = discovery.relabel.kubelet_cadvisor.output
+      forward_to         = [prometheus.relabel.cadvisor.receiver]
+      scrape_interval   = "30s"
+      scrape_timeout    = "10s"
+      bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+      tls_config {
+        ca_file              = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+        insecure_skip_verify = true
+      }
+    }
+
+    prometheus.relabel "cadvisor" {
+      forward_to = [prometheus.remote_write.default.receiver]
+      rule {
+        target_label = "cluster"
+        replacement  = "sh8t-el5msa-cluster"
+      }
+    }
+
+    discovery.kubernetes "pods_metrics" {
+      role = "pod"
+      namespaces {
+        names = ["apps", "sh8t-el5msa", "storage", "registry", "observability"]
+      }
+    }
+
+    discovery.relabel "pods_metrics" {
+      targets = discovery.kubernetes.pods_metrics.targets
+      rule {
+        source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_scrape"]
+        action        = "keep"
+        regex         = "true"
+      }
+      rule {
+        source_labels = ["__address__", "__meta_kubernetes_pod_annotation_prometheus_io_port"]
+        action        = "replace"
+        regex         = "([^:]+)(?::\\d+)?;(\\d+)"
+        replacement   = "$1:$2"
+        target_label  = "__address__"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_path"]
+        action        = "replace"
+        target_label  = "__metrics_path__"
+        regex         = "(.+)"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "namespace"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
+        separator     = "/"
+        regex         = "ReplicaSet/(.*)-[a-z0-9]+"
+        target_label  = "deployment"
+        replacement   = "$1"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
+        separator     = "/"
+        regex         = "StatefulSet/(.*)"
+        target_label  = "deployment"
+        replacement   = "$1"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
+        separator     = "/"
+        regex         = "DaemonSet/(.*)"
+        target_label  = "deployment"
+        replacement   = "$1"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_app"]
+        target_label  = "service"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_node_name"]
+        target_label  = "node"
+      }
+      rule {
+        target_label = "cluster"
+        replacement  = "sh8t-el5msa-cluster"
+      }
+    }
+
     prometheus.scrape "pods" {
       targets    = discovery.relabel.pods_metrics.output
       forward_to = [prometheus.remote_write.default.receiver]
-      
       scrape_interval = "30s"
       scrape_timeout  = "10s"
     }
 
-    // Remote write to Prometheus
     prometheus.remote_write "default" {
       endpoint {
         url = "http://prometheus.observability.svc.cluster.local:9090/api/v1/write"
-        
         queue_config {
           capacity             = 10000
           max_shards           = 10
@@ -323,9 +301,7 @@ data:
       }
     }
 
-    // Alloy self-monitoring
-    prometheus.exporter.self "alloy" {
-    }
+    prometheus.exporter.self "alloy" {}
 
     prometheus.scrape "alloy" {
       targets    = prometheus.exporter.self.alloy.targets
