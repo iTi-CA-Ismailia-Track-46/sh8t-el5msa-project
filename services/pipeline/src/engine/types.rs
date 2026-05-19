@@ -27,7 +27,6 @@ pub struct ServerBuildParams<'a> {
 
 pub struct DeployParams<'a> {
     pub app_name: &'a str,
-    pub job_name: &'a str,
     pub image_name: &'a str,
     pub app_namespace: &'a str,
     pub port: u16,

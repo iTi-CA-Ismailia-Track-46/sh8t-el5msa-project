@@ -201,10 +201,6 @@ pub async fn create_build_job(
 
     let mut pod_labels = BTreeMap::new();
     pod_labels.insert("sh8t-el5msa/build-id".to_string(), job_name.clone());
-    pod_labels.insert(
-        "sh8t-el5msa/app-name".to_string(),
-        config.app_name().to_string(),
-    );
 
     let job = Job {
         metadata: ObjectMeta {

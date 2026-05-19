@@ -19,7 +19,6 @@ pub async fn create_deployment<'a>(
     client: &Client,
     DeployParams {
         app_name,
-        job_name,
         image_name,
         app_namespace,
         port,
@@ -45,7 +44,6 @@ pub async fn create_deployment<'a>(
 
     let mut pod_labels = BTreeMap::new();
     pod_labels.insert("app".to_string(), app_name.to_string());
-    pod_labels.insert("sh8t-el5msa/build-id".to_string(), job_name.to_string());
     pod_labels.insert("sh8t-el5msa/app-name".to_string(), app_name.to_string());
 
     let deployment = Deployment {
