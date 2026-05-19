@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { getAppDeployments, getAppDetails } from '$lib/api/apps';
@@ -16,7 +16,7 @@
 	import { ArrowLeft, ChevronLeft, ChevronRight, Check, Copy } from 'lucide-svelte';
 	import type { components } from '$lib/types/generated';
 
-	let appId = $page.params.id as string;
+	let appId = page.params.id as string;
 	let appDetails = $state<components['schemas']['AppDetailsDto'] | null>(null);
 	let deploymentsPage = $state<components['schemas']['PaginatedResponseDeploymentDto'] | null>(
 		null
