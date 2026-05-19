@@ -1,5 +1,9 @@
-use futures::StreamExt;
+use anyhow::bail;
+use futures::io::Lines;
+use futures::{AsyncBufReadExt, StreamExt};
 use k8s_openapi::api::batch::v1::Job;
+use k8s_openapi::api::core::v1::Pod;
+use kube::api::{ListParams, LogParams};
 use kube::runtime::watcher::{self, Config};
 use kube::{Api, Client};
 use tracing::{debug, error, info, warn};
@@ -55,4 +59,28 @@ pub async fn wait_for_job(client: Client, job_name: &str, build_namespace: &str)
 
     warn!(%job_name, "watcher stream ended before terminal job state");
     false
+}
+
+pub async fn get_job_log_stream(
+    client: Client,
+    job_name: String,
+    build_namespace: String,
+) -> anyhow::Result<Lines<impl futures::AsyncBufRead>> {
+    let lp = ListParams::default().labels(&format!("job-name={job_name}"));
+    let api = Api::<Pod>::namespaced(client, &build_namespace);
+    let pod_list = api.list(&lp).await?;
+
+    if let Some(Some(pod_name)) = pod_list.items.first().map(|p| &p.metadata.name) {
+        let log_params = LogParams {
+            follow: true,
+            timestamps: true,
+            ..Default::default()
+        };
+        let log_stream = api.log_stream(pod_name, &log_params).await?;
+
+        return Ok(log_stream.lines());
+    }
+
+    // TODO: Code smell?
+    bail!("Job not found")
 }

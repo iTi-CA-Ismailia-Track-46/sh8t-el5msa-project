@@ -30,5 +30,5 @@ config:
 
 storageclass:
   name: local-path
-  logStorageSize: 1Gi
+  logStorageSize: 100Mi
   dataStorageSize: 10Gi
