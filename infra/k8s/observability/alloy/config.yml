@@ -149,12 +149,6 @@ data:
         target_label  = "sh8t_el5msa_build_id"
       }
       
-      // NEW: Force a distinct label for the Kaniko stream
-      rule {
-        target_label = "log_type"
-        replacement  = "kaniko"
-      }
-
       rule {
         source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
         separator     = "/"
@@ -163,9 +157,16 @@ data:
       }
     }
 
+    loki.process "remove_ansi" {
+      forward_to = [loki.write.local.receiver]
+
+      stage.decolorize {}
+    }
+
+
     loki.source.kubernetes "kaniko_streams" {
       targets    = discovery.relabel.kaniko_logs.output
-      forward_to = [loki.write.local.receiver]
+      forward_to = [loki.process.remove_ansi.receiver]
     }
 
 
@@ -189,19 +190,13 @@ data:
         regex         = "Running|Succeeded|Failed"
       }
       rule {
-        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_build_id"]
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_app_name"]
         action        = "keep"
         regex         = "(.+)"
       }
       rule {
-        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_build_id"]
-        target_label  = "sh8t_el5msa_build_id"
-      }
-      
-      // NEW: Force a distinct label for the Deployment stream
-      rule {
-        target_label = "log_type"
-        replacement  = "app"
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_app_name"]
+        target_label  = "sh8t_el5msa_app_name"
       }
 
       rule {
