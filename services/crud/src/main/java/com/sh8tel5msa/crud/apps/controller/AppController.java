@@ -19,12 +19,10 @@ import com.sh8tel5msa.crud.common.github.VerifyRequest;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import com.sh8tel5msa.crud.common.loki.LokiService;
 import com.sh8tel5msa.crud.common.loki.LokiTailService;
-import com.sh8tel5msa.crud.common.pipeline.PipelineService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import java.net.URI;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,7 +41,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import reactor.core.publisher.Flux;
 
@@ -55,7 +52,6 @@ public class AppController {
 
     private final AppService appService;
     private final GitHubService gitHubService;
-    private final PipelineService pipelineService;
     private final DeployerService deployerService;
     private final AppMapper appMapper;
     private final LokiService lokiService;
@@ -63,8 +59,6 @@ public class AppController {
 
     private static final int MAX_LOG_LENGTH = 500;
     private static final int MAX_LOG_TIME_SECONDS = 3600;
-    // 5 minute timeout
-    private static final long MAX_SSE_TIMEOUT = 300_000L;
 
     @PostMapping
     @ResponseStatus(code = HttpStatus.CREATED)
@@ -246,16 +240,6 @@ public class AppController {
     ) {
         log.info("app_log_stream_requested appId={} tail={}", appId, tail);
         App app = appService.getApp(appId);
-        // SseEmitter emitter = new SseEmitter(MAX_SSE_TIMEOUT);
-
-        // emitter.onCompletion(() ->
-        //     log.info("SSE stream completed for app: {}", app.getAppName())
-        // );
-        // emitter.onTimeout(() ->
-        //     log.warn("SSE stream timed out for app: {}", app.getAppName())
-        // );
-
-        // appService.streamAppLogs(app.getAppName(), "apps", tail, emitter);
         var logs = lokiTailService.tailLogs(app.getAppName());
 
         log.info(
