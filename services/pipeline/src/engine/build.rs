@@ -199,9 +199,9 @@ pub async fn create_build_job(
 
     container.volume_mounts = config.volume_mounts();
 
-    let mut annotations = BTreeMap::new();
-    annotations.insert("sh8t-el5msa/build-id".to_string(), job_name.clone());
-    annotations.insert(
+    let mut pod_labels = BTreeMap::new();
+    pod_labels.insert("sh8t-el5msa/build-id".to_string(), job_name.clone());
+    pod_labels.insert(
         "sh8t-el5msa/app-name".to_string(),
         config.app_name().to_string(),
     );
@@ -210,14 +210,16 @@ pub async fn create_build_job(
         metadata: ObjectMeta {
             name: Some(job_name.clone()),
             namespace: Some(config.build_namespace().to_string()),
-            annotations: Some(annotations),
             ..Default::default()
         },
         spec: Some(JobSpec {
             ttl_seconds_after_finished: Some(120),
             active_deadline_seconds: Some(i64::from(config.max_build_seconds())),
             template: PodTemplateSpec {
-                metadata: None,
+                metadata: Some(ObjectMeta {
+                    labels: Some(pod_labels),
+                    ..Default::default()
+                }),
                 spec: Some(PodSpec {
                     restart_policy: Some("Never".to_string()),
                     containers: vec![container],

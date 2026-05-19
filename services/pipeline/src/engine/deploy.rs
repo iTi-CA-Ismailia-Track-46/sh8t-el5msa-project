@@ -43,29 +43,26 @@ pub async fn create_deployment<'a>(
         ..Default::default()
     });
 
-    let mut labels = BTreeMap::new();
-    labels.insert("app".to_string(), app_name.to_string());
-
-    let mut annotations = BTreeMap::new();
-    annotations.insert("sh8t-el5msa/build-id".to_string(), job_name.to_string());
-    annotations.insert("sh8t-el5msa/app-name".to_string(), job_name.to_string());
+    let mut pod_labels = BTreeMap::new();
+    pod_labels.insert("app".to_string(), app_name.to_string());
+    pod_labels.insert("sh8t-el5msa/build-id".to_string(), job_name.to_string());
+    pod_labels.insert("sh8t-el5msa/app-name".to_string(), app_name.to_string());
 
     let deployment = Deployment {
         metadata: ObjectMeta {
             name: Some(app_name.to_string()),
             namespace: Some(app_namespace.to_string()),
-            annotations: Some(annotations),
             ..Default::default()
         },
         spec: Some(DeploymentSpec {
             replicas: Some(1),
             selector: LabelSelector {
-                match_labels: Some(labels.clone()),
+                match_labels: Some(pod_labels.clone()),
                 ..Default::default()
             },
             template: PodTemplateSpec {
                 metadata: Some(ObjectMeta {
-                    labels: Some(labels.clone()),
+                    labels: Some(pod_labels.clone()),
                     ..Default::default()
                 }),
                 spec: Some(PodSpec {
@@ -106,7 +103,7 @@ pub async fn create_deployment<'a>(
             ..Default::default()
         },
         spec: Some(ServiceSpec {
-            selector: Some(labels),
+            selector: Some(pod_labels),
             ports: Some(vec![ServicePort {
                 port: 80,
                 target_port: Some(IntOrString::Int(i32::from(port))),
