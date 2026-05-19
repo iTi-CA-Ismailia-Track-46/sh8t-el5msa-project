@@ -89,4 +89,10 @@ public class AuthFilter extends OncePerRequestFilter {
             SecurityContextHolder.clearContext();
         }
     }
+
+    @Override
+    protected boolean shouldNotFilterAsyncDispatch() {
+        // Return false to force Spring to authenticate async container dispatches
+        return false;
+    }
 }

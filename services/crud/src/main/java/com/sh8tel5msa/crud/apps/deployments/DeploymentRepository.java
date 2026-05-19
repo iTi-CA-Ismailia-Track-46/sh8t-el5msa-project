@@ -13,6 +13,11 @@ public interface DeploymentRepository
         Integer appId,
         String username
     );
+    Optional<Deployment> findByIdAndAppIdAndAppUserUsername(
+        Integer id,
+        Integer appId,
+        String username
+    );
     Page<Deployment> findAllByAppIdAndAppUserUsername(
         Integer appId,
         String username,

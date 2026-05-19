@@ -1,5 +1,6 @@
 package com.sh8tel5msa.crud.common.auth;
 
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,6 +26,8 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth ->
                 auth
+                    .dispatcherTypeMatchers(DispatcherType.ASYNC)
+                    .permitAll()
                     .requestMatchers(
                         "/internal/**",
                         "/v3/api-docs/**",
