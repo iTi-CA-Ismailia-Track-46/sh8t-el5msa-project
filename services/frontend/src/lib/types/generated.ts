@@ -107,7 +107,7 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		get: operations['getLogs'];
+		get: operations['getAppLogs'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -140,6 +140,38 @@ export interface paths {
 			cookie?: never;
 		};
 		get: operations['getAppDeployments'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/deployments/{deploymentId}/logs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['getDeploymentLogs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/deployments/{deploymentId}/logs/stream': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['getDeploymentLogStream'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -245,10 +277,6 @@ export interface components {
 		AppDetailsDto: {
 			app: components['schemas']['AppDto'];
 			deployment: components['schemas']['DeploymentDto'];
-		};
-		SseEmitter: {
-			/** Format: int64 */
-			timeout?: number;
 		};
 		Pageable: {
 			/** Format: int32 */
@@ -473,7 +501,7 @@ export interface operations {
 			};
 		};
 	};
-	getLogs: {
+	getAppLogs: {
 		parameters: {
 			query: {
 				tail?: number;
@@ -500,7 +528,9 @@ export interface operations {
 	};
 	streamLogs: {
 		parameters: {
-			query?: never;
+			query?: {
+				tail?: number;
+			};
 			header?: never;
 			path: {
 				appId: number;
@@ -515,7 +545,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'text/event-stream': components['schemas']['SseEmitter'];
+					'text/event-stream': string[];
 				};
 			};
 		};
@@ -540,6 +570,52 @@ export interface operations {
 				};
 				content: {
 					'*/*': components['schemas']['PaginatedResponseDeploymentDto'];
+				};
+			};
+		};
+	};
+	getDeploymentLogs: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+				deploymentId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': string[];
+				};
+			};
+		};
+	};
+	getDeploymentLogStream: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+				deploymentId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/event-stream': string[];
 				};
 			};
 		};

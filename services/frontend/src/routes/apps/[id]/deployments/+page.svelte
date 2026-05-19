@@ -13,7 +13,7 @@
 		CardTitle,
 		CardDescription
 	} from '$lib/components/ui/card';
-	import { ArrowLeft, ChevronLeft, ChevronRight, Check, Copy } from 'lucide-svelte';
+	import { ArrowLeft, ChevronLeft, ChevronRight, Check, Copy, Terminal } from 'lucide-svelte';
 	import type { components } from '$lib/types/generated';
 
 	let appId = page.params.id as string;
@@ -108,7 +108,7 @@
 								<th class="pb-3 font-medium">Commit</th>
 								<th class="pb-3 font-medium">Trigger</th>
 								<th class="pb-3 font-medium">Image Tag</th>
-								<th class="pb-3 font-medium">Date</th>
+								<th class="pr-2 pb-3 text-right font-medium">Actions</th>
 							</tr>
 						</thead>
 						<tbody class="divide-y">
@@ -150,6 +150,16 @@
 									</td>
 									<td class="py-4 text-slate-500">
 										{new Date(dep.createdAt).toLocaleString()}
+									</td>
+									<td class="py-4 pr-2 text-right">
+										<Button
+											variant="ghost"
+											size="sm"
+											onclick={() => goto(resolve(`/apps/${appId}/deployments/${dep.id}/logs`))}
+										>
+											<Terminal class="mr-2 h-4 w-4" />
+											Logs
+										</Button>
 									</td>
 								</tr>
 							{/each}

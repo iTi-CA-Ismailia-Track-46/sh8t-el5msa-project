@@ -24,7 +24,7 @@
 	} from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import { ExternalLink, Trash2, Copy, Check, GitBranch, History } from 'lucide-svelte';
+	import { ExternalLink, Trash2, Copy, Check, GitBranch, History, Terminal } from 'lucide-svelte';
 	import type { components } from '$lib/types/generated';
 
 	const POLLING_INTERVAL = 10000;
@@ -357,7 +357,16 @@
 							onclick={() => goto(resolve(`/apps/${page.params.id}/logs`))}
 						>
 							<ExternalLink class="mr-2 h-4 w-4" />
-							View Logs
+							Runtime Logs
+						</Button>
+						<Button
+							variant="outline"
+							size="sm"
+							onclick={() =>
+								goto(resolve(`/apps/${page.params.id}/deployments/${details?.deployment.id}/logs`))}
+						>
+							<Terminal class="mr-2 h-4 w-4" />
+							Deployment Logs
 						</Button>
 					</div>
 					<span
