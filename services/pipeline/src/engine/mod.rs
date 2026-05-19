@@ -10,7 +10,7 @@ pub use build::create_build_job;
 mod build;
 mod deploy;
 pub mod types;
-mod watch;
+pub mod watch;
 
 /// Spawns the pipeline orchestration in a background task.
 pub fn spawn_pipeline(
@@ -108,6 +108,7 @@ pub async fn orchestrate_server_pipeline(
 
     let deployment_params = DeployParams {
         app_name: &params.app_name,
+        job_name,
         app_namespace: &context.config.apps_namespace,
         image_name: &image_name,
         port: params.app_port,

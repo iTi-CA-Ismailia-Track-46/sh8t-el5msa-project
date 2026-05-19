@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use crate::engine::types::{ServerBuildParams, StaticBuildParams};
 use anyhow::Ok;
 use k8s_openapi::api::batch::v1::{Job, JobSpec};
@@ -197,6 +199,13 @@ pub async fn create_build_job(
 
     container.volume_mounts = config.volume_mounts();
 
+    let mut pod_labels = BTreeMap::new();
+    pod_labels.insert("sh8t-el5msa/build-id".to_string(), job_name.clone());
+    pod_labels.insert(
+        "sh8t-el5msa/app-name".to_string(),
+        config.app_name().to_string(),
+    );
+
     let job = Job {
         metadata: ObjectMeta {
             name: Some(job_name.clone()),
@@ -207,7 +216,10 @@ pub async fn create_build_job(
             ttl_seconds_after_finished: Some(120),
             active_deadline_seconds: Some(i64::from(config.max_build_seconds())),
             template: PodTemplateSpec {
-                metadata: None,
+                metadata: Some(ObjectMeta {
+                    labels: Some(pod_labels),
+                    ..Default::default()
+                }),
                 spec: Some(PodSpec {
                     restart_policy: Some("Never".to_string()),
                     containers: vec![container],

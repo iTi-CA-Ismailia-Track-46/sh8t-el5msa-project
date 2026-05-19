@@ -13,14 +13,20 @@ import com.sh8tel5msa.crud.common.pipeline.DeployStatus;
 import com.sh8tel5msa.crud.common.storage.StorageService;
 import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserRepository;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @Slf4j
 @Service
@@ -170,6 +176,7 @@ public class AppService {
         );
     }
 
+    /** Gets the associated application with this user and appId */
     public App getApp(Integer appId) {
         return appRepository
             .findByIdAndUser_Username(appId, userContext.getUsername())
@@ -192,6 +199,18 @@ public class AppService {
             )
             .orElseThrow(() ->
                 new ResourceNotFoundException(Deployment.class, appId)
+            );
+    }
+
+    public Deployment getDeployment(Integer appId, Integer deploymentId) {
+        return deploymentRepository
+            .findByIdAndAppIdAndAppUserUsername(
+                deploymentId,
+                appId,
+                userContext.getUsername()
+            )
+            .orElseThrow(() ->
+                new ResourceNotFoundException(Deployment.class, deploymentId)
             );
     }
 
@@ -256,5 +275,44 @@ public class AppService {
 
         appRepository.delete(app);
         return app;
+    }
+
+    @Async
+    public void streamAppLogs(
+        String appName,
+        String namespace,
+        Integer tail,
+        SseEmitter emitter
+    ) {
+        try (
+            InputStream stream = kubeService.streamPodLogs(
+                namespace,
+                appName,
+                tail
+            )
+        ) {
+            BufferedReader reader = new BufferedReader(
+                new InputStreamReader(stream, StandardCharsets.UTF_8)
+            );
+
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                try {
+                    emitter.send(
+                        SseEmitter.event()
+                            .name(appName + "-log")
+                            .data(line)
+                    );
+                } catch (IllegalStateException e) {
+                    // Client disconnected / connection timed out
+                    break;
+                }
+            }
+
+            emitter.complete();
+        } catch (Exception e) {
+            emitter.completeWithError(e);
+        }
     }
 }
