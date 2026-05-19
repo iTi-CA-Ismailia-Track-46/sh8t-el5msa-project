@@ -140,13 +140,13 @@ data:
         regex         = "Running|Succeeded|Failed"
       }
       rule {
-        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_kaniko_build_id"]
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_build_id"]
         action        = "keep"
         regex         = "(.+)"
       }
       rule {
-        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_kaniko_build_id"]
-        target_label  = "sh8t_el5msa_kaniko_build_id"
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_build_id"]
+        target_label  = "sh8t_el5msa_build_id"
       }
       
       // NEW: Force a distinct label for the Kaniko stream
@@ -189,13 +189,13 @@ data:
         regex         = "Running|Succeeded|Failed"
       }
       rule {
-        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_kaniko_build_id"]
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_build_id"]
         action        = "keep"
         regex         = "(.+)"
       }
       rule {
-        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_kaniko_build_id"]
-        target_label  = "sh8t_el5msa_kaniko_build_id"
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_build_id"]
+        target_label  = "sh8t_el5msa_build_id"
       }
       
       // NEW: Force a distinct label for the Deployment stream
