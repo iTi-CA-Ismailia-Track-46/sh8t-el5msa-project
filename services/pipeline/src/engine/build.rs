@@ -69,6 +69,8 @@ impl<'a> BuildConfig for ServerBuildParams<'a> {
             "--skip-tls-verify".to_string(),
             "--insecure-pull".to_string(),
             "--cache=true".to_string(),
+            "--log-format=json".to_string(),
+            "--verbosity=error".to_string(),
             format!("--cache-repo={}/cache", self.image_registry),
             format!("--registry-mirror={}", self.image_registry),
         ])
