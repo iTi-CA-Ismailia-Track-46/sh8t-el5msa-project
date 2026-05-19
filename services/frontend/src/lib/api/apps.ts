@@ -152,3 +152,35 @@ export const getAppLogs = async (
 export const getAppLogsStreamUrl = (appId: string): string => {
 	return `/api/apps/${appId}/logs/stream`;
 };
+
+export const getDeploymentLogs = async (
+	token: string,
+	appId: string,
+	deploymentId: string
+): Promise<string[]> => {
+	const client = createApiClient(token);
+	const { data, error } = await client.GET('/apps/{appId}/deployments/{deploymentId}/logs', {
+		params: {
+			path: { appId: parseInt(appId), deploymentId: parseInt(deploymentId) }
+		}
+	});
+
+	if (error) throw error;
+	return data || [];
+};
+
+export const getLatestDeployment = async (
+	token: string,
+	appId: string
+): Promise<components['schemas']['DeploymentDto']> => {
+	const client = createApiClient(token);
+	const { data, error } = await client.GET('/apps/{appId}/deployments/latest', {
+		params: { path: { appId: parseInt(appId) } }
+	});
+	if (error) throw error;
+	return data;
+};
+
+export const getDeploymentLogsStreamUrl = (appId: string, deploymentId: string): string => {
+	return `/api/apps/${appId}/deployments/${deploymentId}/logs/stream`;
+};
