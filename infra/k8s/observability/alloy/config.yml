@@ -157,16 +157,35 @@ data:
       }
     }
 
-    loki.process "remove_ansi" {
+    loki.process "clean_kaniko" {
       forward_to = [loki.write.local.receiver]
 
-      stage.decolorize {}
+      stage.drop {
+        expression = "(\\r)"
     }
 
+      stage.replace {
+        expression = "(zot\\.registry\\.svc\\.cluster\\.local)"
+        replace    = "registry"
+    }
+
+      stage.replace {
+        expression = "(\\n)"
+        replace    = ""
+    }
+
+      stage.regex {
+        expression = `^"?(?P<level>INFO|WARN|ERROR|FATAL)\[\d+\]`
+      }
+
+      stage.labels {
+        values = { level = "" }
+      }
+    }
 
     loki.source.kubernetes "kaniko_streams" {
       targets    = discovery.relabel.kaniko_logs.output
-      forward_to = [loki.process.remove_ansi.receiver]
+      forward_to = [loki.process.clean_kaniko.receiver]
     }
 
 
@@ -207,9 +226,35 @@ data:
       }
     }
 
+    loki.process "clean_apps" {
+      forward_to = [loki.write.local.receiver]
+
+      stage.json {
+        expressions = { "level" = "", "msg" = "" }
+      }
+
+      stage.replace {
+        expression = "(zot\\.registry\\.svc\\.cluster\\.local)"
+        replace    = "registry"
+    }
+
+      stage.replace {
+        expression = "(\\r|\\n)"
+        replace    = " "
+    }
+
+      stage.regex {
+        expression = `^"?(?P<level>INFO|WARN|ERROR|FATAL)\[\d+\]`
+      }
+
+      stage.labels {
+        values = { level = "" }
+      }
+    }
+
     loki.source.kubernetes "app_streams" {
       targets    = discovery.relabel.app_logs.output
-      forward_to = [loki.write.local.receiver]
+      forward_to = [loki.process.clean_apps.receiver]
     }
 
 
