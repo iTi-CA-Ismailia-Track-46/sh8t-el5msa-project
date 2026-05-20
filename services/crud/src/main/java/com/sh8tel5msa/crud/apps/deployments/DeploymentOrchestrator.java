@@ -1,5 +1,7 @@
 package com.sh8tel5msa.crud.apps.deployments;
 
+import static net.logstash.logback.argument.StructuredArguments.kv;
+
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.apps.AppMapper;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
@@ -31,11 +33,12 @@ public class DeploymentOrchestrator {
         String commitSha
     ) {
         log.info(
-            "action=start_deployment app_id={} app_name={} trigger={} commit_sha={}",
-            app.getId(),
-            app.getAppName(),
-            triggerType,
-            commitSha
+            "Starting deployment",
+            kv("action", "start_deployment"),
+            kv("app_id", app.getId()),
+            kv("app_name", app.getAppName()),
+            kv("trigger", triggerType),
+            kv("commit_sha", commitSha)
         );
 
         AppConfig config = switch (app.getAppType()) {
@@ -61,10 +64,11 @@ public class DeploymentOrchestrator {
             deployRequest
         );
         log.info(
-            "action=pipeline_deploy_accepted app_id={} job_name={} initial_status={}",
-            app.getId(),
-            resp.jobName(),
-            resp.status().getClass().getSimpleName()
+            "Pipeline deploy accepted",
+            kv("action", "pipeline_deploy_accepted"),
+            kv("app_id", app.getId()),
+            kv("job_name", resp.jobName()),
+            kv("initial_status", resp.status().getClass().getSimpleName())
         );
 
         var initialStatus = switch (resp.status()) {
@@ -85,10 +89,11 @@ public class DeploymentOrchestrator {
         );
 
         log.info(
-            "action=start_deployment_success app_id={} deployment_id={} job_name={}",
-            app.getId(),
-            deployment.getId(),
-            deployment.getJobName()
+            "Deployment started",
+            kv("action", "start_deployment_success"),
+            kv("app_id", app.getId()),
+            kv("deployment_id", deployment.getId()),
+            kv("job_name", deployment.getJobName())
         );
         return deployment;
     }

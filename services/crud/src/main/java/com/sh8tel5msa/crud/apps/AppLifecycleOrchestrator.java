@@ -1,5 +1,7 @@
 package com.sh8tel5msa.crud.apps;
 
+import static net.logstash.logback.argument.StructuredArguments.kv;
+
 import com.sh8tel5msa.crud.apps.deployments.DeploymentOrchestrator;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
@@ -31,10 +33,11 @@ public class AppLifecycleOrchestrator {
     public App deleteApplication(Integer appId) {
         App app = appService.getApp(appId);
         log.info(
-            "action=delete_app_resources app_id={} app_name={} app_type={}",
-            appId,
-            app.getAppName(),
-            app.getAppType()
+            "Deleting application resources",
+            kv("action", "delete_app_resources"),
+            kv("app_id", appId),
+            kv("app_name", app.getAppName()),
+            kv("app_type", app.getAppType())
         );
 
         switch (app.getAppType()) {
@@ -42,28 +45,35 @@ public class AppLifecycleOrchestrator {
                 try {
                     kubeService.deleteAppFromCluster("apps", app.getAppName());
                     log.info(
-                        "action=delete_kube_resources_success app_name={}",
-                        app.getAppName()
+                        "Deleted Kubernetes resources",
+                        kv("action", "delete_kube_resources_success"),
+                        kv("app_name", app.getAppName())
                     );
                 } catch (ResourceNotFoundException e) {
                     log.warn(
-                        "action=delete_kube_resources_not_found app_name={} error={}",
-                        app.getAppName(),
-                        e.getMessage()
+                        "Kubernetes resources not found",
+                        kv("action", "delete_kube_resources_not_found"),
+                        kv("app_name", app.getAppName()),
+                        kv("error", e.getMessage())
                     );
                 }
             }
             case STATIC -> {
                 storageService.deleteBucket(app.getAppName());
                 log.info(
-                    "action=delete_static_bucket_success app_name={}",
-                    app.getAppName()
+                    "Deleted static bucket",
+                    kv("action", "delete_static_bucket_success"),
+                    kv("app_name", app.getAppName())
                 );
             }
         }
 
         appService.deleteAppFromDb(appId);
-        log.info("action=delete_app_db_record_success app_id={}", appId);
+        log.info(
+            "Deleted application record",
+            kv("action", "delete_app_db_record_success"),
+            kv("app_id", appId)
+        );
         return app;
     }
 
@@ -75,10 +85,11 @@ public class AppLifecycleOrchestrator {
         String branch
     ) {
         log.info(
-            "action=provision_app app_name={} repo_url={} branch={}",
-            app.getAppName(),
-            repoUrl,
-            branch
+            "Starting application provisioning",
+            kv("action", "provision_app"),
+            kv("app_name", app.getAppName()),
+            kv("repo_url", repoUrl),
+            kv("branch", branch)
         );
 
         var verifyResponse = gitHubService.verify(
@@ -88,23 +99,26 @@ public class AppLifecycleOrchestrator {
 
         if (!verifyResponse.success()) {
             log.warn(
-                "action=provision_app_github_verify_failed app_name={} error={}",
-                app.getAppName(),
-                verifyResponse.error()
+                "GitHub verification failed",
+                kv("action", "provision_app_github_verify_failed"),
+                kv("app_name", app.getAppName()),
+                kv("error", verifyResponse.error())
             );
             throw new GitHubValidationException(verifyResponse.error());
         }
         log.info(
-            "action=provision_app_github_verify_success app_name={} commit_sha={}",
-            app.getAppName(),
-            verifyResponse.commitSha()
+            "GitHub verification succeeded",
+            kv("action", "provision_app_github_verify_success"),
+            kv("app_name", app.getAppName()),
+            kv("commit_sha", verifyResponse.commitSha())
         );
 
         var newApp = appService.createApp(app, envVars);
         log.info(
-            "action=provision_app_db_record_created app_id={} app_name={}",
-            newApp.getId(),
-            newApp.getAppName()
+            "Created application record",
+            kv("action", "provision_app_db_record_created"),
+            kv("app_id", newApp.getId()),
+            kv("app_name", newApp.getAppName())
         );
 
         var deployment = deploymentOrchestrator.startDeployment(
@@ -114,9 +128,10 @@ public class AppLifecycleOrchestrator {
         );
 
         log.info(
-            "action=provision_app_success app_id={} deployment_id={}",
-            newApp.getId(),
-            deployment.getId()
+            "Provisioned application",
+            kv("action", "provision_app_success"),
+            kv("app_id", newApp.getId()),
+            kv("deployment_id", deployment.getId())
         );
         return new AppProvisionResult(app, deployment);
     }

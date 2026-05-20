@@ -1,5 +1,7 @@
 package com.sh8tel5msa.crud.common.data;
 
+import static net.logstash.logback.argument.StructuredArguments.kv;
+
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.apps.AppRepository;
 import com.sh8tel5msa.crud.apps.AppStatus;
@@ -32,12 +34,18 @@ public class DataSeeder implements CommandLineRunner {
     public void run(String... args) {
         String mockUsername = "MoCl48254";
         if (userRepository.findByUsername(mockUsername).isPresent()) {
-            log.info("Mock data already exists. Skipping seeder.");
+            log.info(
+                "Mock data already exists",
+                kv("action", "seed_data_skipped"),
+                kv("username", mockUsername)
+            );
             return;
         }
 
         log.info(
-            "No mock data found. Seeding database with development entities..."
+            "Seeding development data",
+            kv("action", "seed_data_started"),
+            kv("username", mockUsername)
         );
 
         // 1. Create User
@@ -104,6 +112,10 @@ public class DataSeeder implements CommandLineRunner {
         );
         deploymentRepository.save(staticDeployment);
 
-        log.info("Successfully seeded database for user '{}'", mockUsername);
+        log.info(
+            "Seeded development data",
+            kv("action", "seed_data_completed"),
+            kv("username", mockUsername)
+        );
     }
 }

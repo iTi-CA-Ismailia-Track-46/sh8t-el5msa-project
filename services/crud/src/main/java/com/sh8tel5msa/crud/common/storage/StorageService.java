@@ -1,5 +1,7 @@
 package com.sh8tel5msa.crud.common.storage;
 
+import static net.logstash.logback.argument.StructuredArguments.kv;
+
 import io.minio.ListObjectsArgs;
 import io.minio.MinioClient;
 import io.minio.RemoveBucketArgs;
@@ -47,23 +49,36 @@ public class StorageService {
                 for (Result<DeleteResult.Error> errorResult : deleteErrors) {
                     DeleteResult.Error error = errorResult.get();
                     log.warn(
-                        "Failed to delete object: " +
-                            error.objectName() +
-                            "; " +
-                            error.message()
+                        "Failed to delete bucket object",
+                        kv("action", "delete_bucket_object_failed"),
+                        kv("bucket_name", bucketName),
+                        kv("object_name", error.objectName()),
+                        kv("error", error.message())
                     );
                 }
-                log.info("Successfully emptied all objects from the bucket.");
+                log.info(
+                    "Emptied bucket objects",
+                    kv("action", "delete_bucket_objects_success"),
+                    kv("bucket_name", bucketName),
+                    kv("count", objectsToDelete.size())
+                );
             }
 
             minioClient.removeBucket(
                 RemoveBucketArgs.builder().bucket(bucketName).build()
             );
 
-            log.info("Bucket '" + bucketName + "' deleted successfully.");
+            log.info(
+                "Deleted bucket",
+                kv("action", "delete_bucket_success"),
+                kv("bucket_name", bucketName)
+            );
         } catch (Exception e) {
             log.error(
-                "Error occurred while deleting bucket: " + e.getMessage()
+                "Failed to delete bucket",
+                kv("action", "delete_bucket_failed"),
+                kv("bucket_name", bucketName),
+                kv("error", e.getMessage())
             );
         }
     }

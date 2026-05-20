@@ -1,5 +1,7 @@
 package com.sh8tel5msa.crud.apps.deployments;
 
+import static net.logstash.logback.argument.StructuredArguments.kv;
+
 import com.sh8tel5msa.crud.apps.AppRepository;
 import com.sh8tel5msa.crud.apps.AppStatus;
 import com.sh8tel5msa.crud.common.auth.UserContext;
@@ -33,11 +35,12 @@ public class DeploymentService {
         TriggerType triggerType
     ) {
         log.info(
-            "deployment_persist_requested appId={} jobName={} triggerType={} buildStatus={}",
-            appId,
-            jobName,
-            triggerType,
-            buildStatus
+            "Persisting deployment",
+            kv("action", "deployment_persist_requested"),
+            kv("app_id", appId),
+            kv("job_name", jobName),
+            kv("trigger_type", triggerType),
+            kv("build_status", buildStatus)
         );
         var deployment = new Deployment();
         var appRef = appRepository.getReferenceById(appId);
@@ -55,11 +58,12 @@ public class DeploymentService {
         appRepository.save(appRef);
         var savedDeployment = deploymentRepository.save(deployment);
         log.info(
-            "deployment_persist_completed deploymentId={} appId={} jobName={} status={}",
-            savedDeployment.getId(),
-            appId,
-            savedDeployment.getJobName(),
-            savedDeployment.getStatus()
+            "Persisted deployment",
+            kv("action", "deployment_persist_completed"),
+            kv("deployment_id", savedDeployment.getId()),
+            kv("app_id", appId),
+            kv("job_name", savedDeployment.getJobName()),
+            kv("status", savedDeployment.getStatus())
         );
         return savedDeployment;
     }
@@ -72,10 +76,11 @@ public class DeploymentService {
         String imageTag
     ) {
         log.info(
-            "deployment_status_update_requested jobName={} statusType={} hasImageTag={}",
-            jobName,
-            status.getClass().getSimpleName(),
-            imageTag != null
+            "Updating deployment status",
+            kv("action", "deployment_status_update_requested"),
+            kv("job_name", jobName),
+            kv("status_type", status.getClass().getSimpleName()),
+            kv("has_image_tag", imageTag != null)
         );
         var deployment = deploymentRepository
             .findByJobName(jobName)
@@ -97,26 +102,29 @@ public class DeploymentService {
                 deployment.setStatus(BuildStatus.FAILED);
                 app.setStatus(AppStatus.FAILED);
                 log.warn(
-                    "deployment_status_failed jobName={} reason={}",
-                    jobName,
-                    reason
+                    "Deployment failed",
+                    kv("action", "deployment_status_failed"),
+                    kv("job_name", jobName),
+                    kv("reason", reason)
                 );
             }
             default -> {
                 log.warn(
-                    "deployment_status_unexpected jobName={} statusType={}",
-                    jobName,
-                    status.getClass().getSimpleName()
+                    "Unexpected deployment status",
+                    kv("action", "deployment_status_unexpected"),
+                    kv("job_name", jobName),
+                    kv("status_type", status.getClass().getSimpleName())
                 );
             }
         }
 
         deploymentRepository.save(deployment);
         log.info(
-            "deployment_status_update_completed jobName={} deploymentStatus={} appStatus={}",
-            jobName,
-            deployment.getStatus(),
-            app.getStatus()
+            "Updated deployment status",
+            kv("action", "deployment_status_update_completed"),
+            kv("job_name", jobName),
+            kv("deployment_status", deployment.getStatus()),
+            kv("app_status", app.getStatus())
         );
     }
 

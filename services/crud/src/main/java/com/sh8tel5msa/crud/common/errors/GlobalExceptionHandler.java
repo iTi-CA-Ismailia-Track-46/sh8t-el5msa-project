@@ -1,5 +1,7 @@
 package com.sh8tel5msa.crud.common.errors;
 
+import static net.logstash.logback.argument.StructuredArguments.kv;
+
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
@@ -25,9 +27,11 @@ public class GlobalExceptionHandler {
         HttpServletRequest request
     ) {
         log.warn(
-            "action=error_response status=404 path={} message={}",
-            request.getRequestURI(),
-            ex.getMessage()
+            "Returning error response",
+            kv("action", "error_response"),
+            kv("status", HttpStatus.NOT_FOUND.value()),
+            kv("path", request.getRequestURI()),
+            kv("message", ex.getMessage())
         );
         var problem = buildProblemDetail(
             HttpStatus.NOT_FOUND,
@@ -53,9 +57,11 @@ public class GlobalExceptionHandler {
             });
 
         log.warn(
-            "action=error_response status=422 path={} errors={}",
-            request.getRequestURI(),
-            fieldErrors
+            "Validation failed",
+            kv("action", "error_response"),
+            kv("status", HttpStatus.UNPROCESSABLE_CONTENT.value()),
+            kv("path", request.getRequestURI()),
+            kv("errors", fieldErrors)
         );
         var problem = buildProblemDetail(
             HttpStatus.UNPROCESSABLE_CONTENT,
@@ -73,9 +79,11 @@ public class GlobalExceptionHandler {
         HttpServletRequest request
     ) {
         log.warn(
-            "action=error_response status=401 path={} message={}",
-            request.getRequestURI(),
-            ex.getMessage()
+            "Returning error response",
+            kv("action", "error_response"),
+            kv("status", HttpStatus.UNAUTHORIZED.value()),
+            kv("path", request.getRequestURI()),
+            kv("message", ex.getMessage())
         );
         var problem = buildProblemDetail(
             HttpStatus.UNAUTHORIZED,
@@ -92,9 +100,11 @@ public class GlobalExceptionHandler {
         HttpServletRequest request
     ) {
         log.warn(
-            "action=error_response status=403 path={} message={}",
-            request.getRequestURI(),
-            ex.getMessage()
+            "Returning error response",
+            kv("action", "error_response"),
+            kv("status", HttpStatus.FORBIDDEN.value()),
+            kv("path", request.getRequestURI()),
+            kv("message", ex.getMessage())
         );
         var problem = buildProblemDetail(
             HttpStatus.FORBIDDEN,
@@ -111,9 +121,11 @@ public class GlobalExceptionHandler {
         HttpServletRequest request
     ) {
         log.warn(
-            "action=error_response status=409 path={} message={}",
-            request.getRequestURI(),
-            ex.getMessage()
+            "Returning error response",
+            kv("action", "error_response"),
+            kv("status", HttpStatus.CONFLICT.value()),
+            kv("path", request.getRequestURI()),
+            kv("message", ex.getMessage())
         );
         var problem = buildProblemDetail(
             HttpStatus.CONFLICT,
@@ -130,9 +142,11 @@ public class GlobalExceptionHandler {
         HttpServletRequest request
     ) {
         log.warn(
-            "action=error_response status=400 path={} message={}",
-            request.getRequestURI(),
-            ex.getMessage()
+            "Returning error response",
+            kv("action", "error_response"),
+            kv("status", HttpStatus.BAD_REQUEST.value()),
+            kv("path", request.getRequestURI()),
+            kv("message", ex.getMessage())
         );
         var problem = buildProblemDetail(
             HttpStatus.BAD_REQUEST,
@@ -150,11 +164,12 @@ public class GlobalExceptionHandler {
         HttpServletRequest request
     ) {
         log.error(
-            "action=unexpected_error_occurred method={} path={} error_type={} message={}",
-            request.getMethod(),
-            request.getRequestURI(),
-            ex.getClass().getSimpleName(),
-            ex.getMessage(),
+            "Unexpected error occurred",
+            kv("action", "unexpected_error_occurred"),
+            kv("method", request.getMethod()),
+            kv("path", request.getRequestURI()),
+            kv("error_type", ex.getClass().getSimpleName()),
+            kv("message", ex.getMessage()),
             ex // This logs the full stack trace
         );
 

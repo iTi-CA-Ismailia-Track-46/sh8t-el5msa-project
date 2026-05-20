@@ -1,5 +1,7 @@
 package com.sh8tel5msa.crud.apps.controller;
 
+import static net.logstash.logback.argument.StructuredArguments.kv;
+
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.apps.AppService;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentService;
@@ -37,14 +39,20 @@ public class AppLogController {
         @PathVariable Integer appId,
         @RequestParam(defaultValue = "0") Integer tail
     ) {
-        log.info("action=stream_app_logs app_id={} tail={}", appId, tail);
+        log.info(
+            "Starting app log stream",
+            kv("action", "stream_app_logs"),
+            kv("app_id", appId),
+            kv("tail", tail)
+        );
         App app = appService.getApp(appId);
         var logs = lokiClient.tailAppLogs(app.getAppName());
 
         log.info(
-            "action=stream_app_logs_started app_id={} app_name={}",
-            appId,
-            app.getAppName()
+            "App log stream started",
+            kv("action", "stream_app_logs_started"),
+            kv("app_id", appId),
+            kv("app_name", app.getAppName())
         );
 
         return logs;
@@ -57,20 +65,22 @@ public class AppLogController {
         @Max(MAX_LOG_TIME_SECONDS) @RequestParam Integer sinceSeconds
     ) {
         log.info(
-            "action=get_app_logs app_id={} tail={} since_seconds={}",
-            appId,
-            tail,
-            sinceSeconds
+            "Fetching app logs",
+            kv("action", "get_app_logs"),
+            kv("app_id", appId),
+            kv("tail", tail),
+            kv("since_seconds", sinceSeconds)
         );
         App app = appService.getApp(appId);
 
         var logs = lokiClient.getAppLogs(app.getAppName(), tail, sinceSeconds);
 
         log.info(
-            "action=get_app_logs_success app_id={} app_name={} count={}",
-            appId,
-            app.getAppName(),
-            logs.size()
+            "Fetched app logs",
+            kv("action", "get_app_logs_success"),
+            kv("app_id", appId),
+            kv("app_name", app.getAppName()),
+            kv("count", logs.size())
         );
 
         return logs;
@@ -82,20 +92,22 @@ public class AppLogController {
         @PathVariable Integer deploymentId
     ) {
         log.info(
-            "action=get_deployment_logs app_id={} deployment_id={}",
-            appId,
-            deploymentId
+            "Fetching deployment logs",
+            kv("action", "get_deployment_logs"),
+            kv("app_id", appId),
+            kv("deployment_id", deploymentId)
         );
         var deployment = deploymentService.getDeployment(appId, deploymentId);
 
         var logs = lokiClient.getBuildLogs(deployment.getJobName());
 
         log.info(
-            "action=get_deployment_logs_success app_id={} deployment_id={} job_name={} count={}",
-            appId,
-            deploymentId,
-            deployment.getJobName(),
-            logs.size()
+            "Fetched deployment logs",
+            kv("action", "get_deployment_logs_success"),
+            kv("app_id", appId),
+            kv("deployment_id", deploymentId),
+            kv("job_name", deployment.getJobName()),
+            kv("count", logs.size())
         );
 
         return logs;
@@ -110,17 +122,19 @@ public class AppLogController {
         @PathVariable Integer deploymentId
     ) {
         log.info(
-            "action=stream_deployment_logs app_id={} deployment_id={}",
-            appId,
-            deploymentId
+            "Starting deployment log stream",
+            kv("action", "stream_deployment_logs"),
+            kv("app_id", appId),
+            kv("deployment_id", deploymentId)
         );
 
         var deployment = deploymentService.getDeployment(appId, deploymentId);
 
         log.info(
-            "action=stream_deployment_logs_started app_id={} job_name={}",
-            appId,
-            deployment.getJobName()
+            "Deployment log stream started",
+            kv("action", "stream_deployment_logs_started"),
+            kv("app_id", appId),
+            kv("job_name", deployment.getJobName())
         );
 
         return lokiClient.tailDeploymentLogs(deployment.getJobName());
