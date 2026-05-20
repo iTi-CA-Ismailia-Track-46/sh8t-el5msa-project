@@ -43,7 +43,7 @@ public class AppEnvVarController {
         appService.addEnvVar(appId, appMapper.fromDto(envVar));
     }
 
-    @DeleteMapping
+    @DeleteMapping("/{key}")
     @ResponseStatus(code = HttpStatus.NO_CONTENT)
     public void deleteEnvVar(
         @PathVariable Integer appId,
