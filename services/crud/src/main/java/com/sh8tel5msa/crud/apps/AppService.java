@@ -1,5 +1,7 @@
 package com.sh8tel5msa.crud.apps;
 
+import static net.logstash.logback.argument.StructuredArguments.kv;
+
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.auth.UserContext;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
@@ -26,12 +28,13 @@ public class AppService {
     public App createApp(App app, List<EnvVar> envVars) {
         String username = userContext.getUsername();
         log.info(
-            "app_persist_requested username={} appName={} repoUrl={} branch={} envVarCount={}",
-            username,
-            app.getAppName(),
-            app.getRepoUrl(),
-            app.getBranch(),
-            envVars.size()
+            "Persisting application",
+            kv("action", "app_persist_requested"),
+            kv("username", username),
+            kv("app_name", app.getAppName()),
+            kv("repo_url", app.getRepoUrl()),
+            kv("branch", app.getBranch()),
+            kv("env_var_count", envVars.size())
         );
 
         User user = userService.getOrCreate(username);
@@ -45,10 +48,11 @@ public class AppService {
 
         var savedApp = appRepository.save(app);
         log.info(
-            "app_persist_completed appId={} username={} appName={}",
-            savedApp.getId(),
-            username,
-            savedApp.getAppName()
+            "Persisted application",
+            kv("action", "app_persist_completed"),
+            kv("app_id", savedApp.getId()),
+            kv("username", username),
+            kv("app_name", savedApp.getAppName())
         );
         return savedApp;
     }

@@ -1,5 +1,7 @@
 package com.sh8tel5msa.crud.apps.controller;
 
+import static net.logstash.logback.argument.StructuredArguments.kv;
+
 import com.sh8tel5msa.crud.apps.AppMapper;
 import com.sh8tel5msa.crud.apps.AppService;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentOrchestrator;
@@ -36,10 +38,11 @@ public class InternalAppController {
         @RequestBody @Valid UpdateDeploymentStatusDto request
     ) {
         log.info(
-            "action=internal_update_deployment_status job_name={} status_type={} has_image_tag={}",
-            request.jobName(),
-            request.status().getClass().getSimpleName(),
-            request.imageTag() != null
+            "Updating deployment status",
+            kv("action", "internal_update_deployment_status"),
+            kv("job_name", request.jobName()),
+            kv("status_type", request.status().getClass().getSimpleName()),
+            kv("has_image_tag", request.imageTag() != null)
         );
         // TODO: Workaround, fix later
         var tag = request.imageTag();
@@ -61,18 +64,20 @@ public class InternalAppController {
             );
         }
         log.info(
-            "action=internal_update_deployment_status_success job_name={}",
-            request.jobName()
+            "Updated deployment status",
+            kv("action", "internal_update_deployment_status_success"),
+            kv("job_name", request.jobName())
         );
     }
 
     @PostMapping("/deploy")
     public DeploymentDto deploy(@RequestBody InternalDeployRequestDto request) {
         log.info(
-            "action=internal_deploy repo_url={} branch={} commit_sha={}",
-            request.repoUrl(),
-            request.branch(),
-            request.commitSha()
+            "Starting internal deployment",
+            kv("action", "internal_deploy"),
+            kv("repo_url", request.repoUrl()),
+            kv("branch", request.branch()),
+            kv("commit_sha", request.commitSha())
         );
         var app = appService.getApp(request.repoUrl(), request.branch());
 
@@ -83,10 +88,11 @@ public class InternalAppController {
         );
 
         log.info(
-            "action=internal_deploy_success app_id={} deployment_id={} job_name={}",
-            app.getId(),
-            deployment.getId(),
-            deployment.getJobName()
+            "Started internal deployment",
+            kv("action", "internal_deploy_success"),
+            kv("app_id", app.getId()),
+            kv("deployment_id", deployment.getId()),
+            kv("job_name", deployment.getJobName())
         );
         return appMapper.toDto(deployment);
     }

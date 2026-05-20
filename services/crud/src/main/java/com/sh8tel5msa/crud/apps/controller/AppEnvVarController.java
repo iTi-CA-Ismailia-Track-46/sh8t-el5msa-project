@@ -1,5 +1,7 @@
 package com.sh8tel5msa.crud.apps.controller;
 
+import static net.logstash.logback.argument.StructuredArguments.kv;
+
 import com.sh8tel5msa.crud.apps.AppMapper;
 import com.sh8tel5msa.crud.apps.AppService;
 import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
@@ -28,16 +30,21 @@ public class AppEnvVarController {
 
     @GetMapping
     public List<EnvVarDto> getEnvVars(@PathVariable Integer appId) {
-        log.debug("action=get_env_vars app_id={}", appId);
+        log.debug(
+            "Fetching environment variables",
+            kv("action", "get_env_vars"),
+            kv("app_id", appId)
+        );
         var envVars = appService
             .getEnvVarsForApp(appId)
             .stream()
             .map(appMapper::toDto)
             .toList();
         log.info(
-            "action=get_env_vars_success app_id={} count={}",
-            appId,
-            envVars.size()
+            "Fetched environment variables",
+            kv("action", "get_env_vars_success"),
+            kv("app_id", appId),
+            kv("count", envVars.size())
         );
         return envVars;
     }
@@ -47,12 +54,18 @@ public class AppEnvVarController {
         @PathVariable Integer appId,
         @RequestBody @Valid EnvVarDto envVar
     ) {
-        log.info("action=set_env_var app_id={} key={}", appId, envVar.name());
+        log.info(
+            "Setting environment variable",
+            kv("action", "set_env_var"),
+            kv("app_id", appId),
+            kv("key", envVar.name())
+        );
         appService.addEnvVar(appId, appMapper.fromDto(envVar));
         log.info(
-            "action=set_env_var_success app_id={} key={}",
-            appId,
-            envVar.name()
+            "Set environment variable",
+            kv("action", "set_env_var_success"),
+            kv("app_id", appId),
+            kv("key", envVar.name())
         );
     }
 
@@ -62,8 +75,18 @@ public class AppEnvVarController {
         @PathVariable Integer appId,
         @PathVariable String key
     ) {
-        log.info("action=delete_env_var app_id={} key={}", appId, key);
+        log.info(
+            "Deleting environment variable",
+            kv("action", "delete_env_var"),
+            kv("app_id", appId),
+            kv("key", key)
+        );
         appService.deleteEnvVar(appId, key);
-        log.info("action=delete_env_var_success app_id={} key={}", appId, key);
+        log.info(
+            "Deleted environment variable",
+            kv("action", "delete_env_var_success"),
+            kv("app_id", appId),
+            kv("key", key)
+        );
     }
 }

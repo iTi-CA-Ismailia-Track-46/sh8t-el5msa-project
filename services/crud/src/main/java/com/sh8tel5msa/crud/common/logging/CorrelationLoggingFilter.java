@@ -1,5 +1,7 @@
 package com.sh8tel5msa.crud.common.logging;
 
+import static net.logstash.logback.argument.StructuredArguments.kv;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -53,27 +55,30 @@ public class CorrelationLoggingFilter extends OncePerRequestFilter {
 
             if (status >= 500) {
                 log.error(
-                    "http_request_completed method={} path={} status={} durationMs={}",
-                    request.getMethod(),
-                    request.getRequestURI(),
-                    status,
-                    durationMs
+                    "HTTP request completed",
+                    kv("action", "http_request_completed"),
+                    kv("method", request.getMethod()),
+                    kv("path", request.getRequestURI()),
+                    kv("status", status),
+                    kv("duration_ms", durationMs)
                 );
             } else if (status >= 400) {
                 log.warn(
-                    "http_request_completed method={} path={} status={} durationMs={}",
-                    request.getMethod(),
-                    request.getRequestURI(),
-                    status,
-                    durationMs
+                    "HTTP request completed",
+                    kv("action", "http_request_completed"),
+                    kv("method", request.getMethod()),
+                    kv("path", request.getRequestURI()),
+                    kv("status", status),
+                    kv("duration_ms", durationMs)
                 );
             } else {
                 log.info(
-                    "http_request_completed method={} path={} status={} durationMs={}",
-                    request.getMethod(),
-                    request.getRequestURI(),
-                    status,
-                    durationMs
+                    "HTTP request completed",
+                    kv("action", "http_request_completed"),
+                    kv("method", request.getMethod()),
+                    kv("path", request.getRequestURI()),
+                    kv("status", status),
+                    kv("duration_ms", durationMs)
                 );
             }
 

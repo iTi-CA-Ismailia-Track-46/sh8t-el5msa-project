@@ -1,10 +1,12 @@
 package com.sh8tel5msa.crud.apps.controller;
 
+import static net.logstash.logback.argument.StructuredArguments.kv;
+
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.apps.AppLifecycleOrchestrator;
 import com.sh8tel5msa.crud.apps.AppMapper;
-import com.sh8tel5msa.crud.apps.AppService;
 import com.sh8tel5msa.crud.apps.AppProvisionResult;
+import com.sh8tel5msa.crud.apps.AppService;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentService;
 import com.sh8tel5msa.crud.apps.dto.AppCreatedDto;
 import com.sh8tel5msa.crud.apps.dto.AppCreatedDto.DeploymentInfo;
@@ -46,11 +48,12 @@ public class AppController {
         @RequestBody @Valid CreateAppDto req
     ) {
         log.info(
-            "action=create_app repo_url={} branch={} app_name={} app_type={}",
-            req.repoUrl(),
-            req.branch(),
-            req.appName(),
-            req.appType()
+            "Starting app creation process",
+            kv("action", "create_app"),
+            kv("repo_url", req.repoUrl()),
+            kv("branch", req.branch()),
+            kv("app_name", req.appName()),
+            kv("app_type", req.appType())
         );
 
         App app = appMapper.fromDto(req);
@@ -76,10 +79,11 @@ public class AppController {
         );
 
         log.info(
-            "action=create_app_success app_id={} app_name={} job_name={}",
-            result.app().getId(),
-            result.app().getAppName(),
-            result.deployment().getJobName()
+            "Successfully created application",
+            kv("action", "create_app_success"),
+            kv("app_id", result.app().getId()),
+            kv("app_name", result.app().getAppName()),
+            kv("job_name", result.deployment().getJobName())
         );
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -92,26 +96,39 @@ public class AppController {
 
     @GetMapping
     public List<AppDto> getApps() {
-        log.debug("action=list_apps");
+        log.debug("Listing applications for user", kv("action", "list_apps"));
+
         var apps = appService
             .getAppsForUser()
             .stream()
             .map(appMapper::toDto)
             .toList();
-        log.info("action=list_apps_success count={}", apps.size());
+
+        log.info(
+            "Successfully retrieved applications",
+            kv("action", "list_apps_success"),
+            kv("count", apps.size())
+        );
+
         return apps;
     }
 
     @GetMapping("/{appId}")
     public AppDetailsDto getAppDetails(@PathVariable Integer appId) {
-        log.debug("action=get_app_details app_id={}", appId);
+        log.debug(
+            "Fetching application details",
+            kv("action", "get_app_details"),
+            kv("app_id", appId)
+        );
+
         var app = appService.getApp(appId);
         var deployment = deploymentService.getLatestDeployment(appId);
 
         log.info(
-            "action=get_app_details_success app_id={} app_name={}",
-            appId,
-            app.getAppName()
+            "Successfully retrieved application details",
+            kv("action", "get_app_details_success"),
+            kv("app_id", appId),
+            kv("app_name", app.getAppName())
         );
 
         return new AppDetailsDto(
@@ -123,12 +140,19 @@ public class AppController {
     @DeleteMapping("/{appId}")
     @ResponseStatus(code = HttpStatus.NO_CONTENT)
     public void deleteApp(@PathVariable Integer appId) {
-        log.info("action=delete_app app_id={}", appId);
-        App app = appLifecycleOrchestrator.deleteApplication(appId);
         log.info(
-            "action=delete_app_success app_id={} app_name={}",
-            appId,
-            app.getAppName()
+            "Starting application deletion",
+            kv("action", "delete_app"),
+            kv("app_id", appId)
+        );
+
+        App app = appLifecycleOrchestrator.deleteApplication(appId);
+
+        log.info(
+            "Successfully deleted application",
+            kv("action", "delete_app_success"),
+            kv("app_id", appId),
+            kv("app_name", app.getAppName())
         );
     }
 }

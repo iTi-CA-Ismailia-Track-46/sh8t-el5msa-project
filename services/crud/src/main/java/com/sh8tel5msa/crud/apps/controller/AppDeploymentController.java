@@ -1,5 +1,7 @@
 package com.sh8tel5msa.crud.apps.controller;
 
+import static net.logstash.logback.argument.StructuredArguments.kv;
+
 import com.sh8tel5msa.crud.apps.AppMapper;
 import com.sh8tel5msa.crud.apps.AppService;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentOrchestrator;
@@ -39,10 +41,11 @@ public class AppDeploymentController {
         @PageableDefault Pageable pageable
     ) {
         log.debug(
-            "action=get_app_deployments app_id={} page={} size={}",
-            appId,
-            pageable.getPageNumber(),
-            pageable.getPageSize()
+            "Fetching application deployments",
+            kv("action", "get_app_deployments"),
+            kv("app_id", appId),
+            kv("page", pageable.getPageNumber()),
+            kv("size", pageable.getPageSize())
         );
         var deployments = PaginatedResponse.from(
             deploymentService
@@ -50,9 +53,10 @@ public class AppDeploymentController {
                 .map(appMapper::toDto)
         );
         log.info(
-            "action=get_app_deployments_success app_id={} count={}",
-            appId,
-            deployments.content().size()
+            "Successfully retrieved application deployments",
+            kv("action", "get_app_deployments_success"),
+            kv("app_id", appId),
+            kv("count", deployments.content().size())
         );
 
         return deployments;
@@ -60,14 +64,19 @@ public class AppDeploymentController {
 
     @GetMapping("/latest")
     public DeploymentDto getLatestDeployment(@PathVariable Integer appId) {
-        log.debug("action=get_latest_deployment app_id={}", appId);
+        log.debug(
+            "Fetching latest deployment",
+            kv("action", "get_latest_deployment"),
+            kv("app_id", appId)
+        );
         var deployment = appMapper.toDto(
             deploymentService.getLatestDeployment(appId)
         );
         log.info(
-            "action=get_latest_deployment_success app_id={} deployment_id={}",
-            appId,
-            deployment.id()
+            "Successfully retrieved latest deployment",
+            kv("action", "get_latest_deployment_success"),
+            kv("app_id", appId),
+            kv("deployment_id", deployment.id())
         );
         return deployment;
     }
@@ -77,7 +86,11 @@ public class AppDeploymentController {
     public ResponseEntity<DeploymentDto> redeployApp(
         @PathVariable Integer appId
     ) {
-        log.info("action=redeploy_app app_id={}", appId);
+        log.info(
+            "Starting application redeployment",
+            kv("action", "redeploy_app"),
+            kv("app_id", appId)
+        );
         var app = appService.getApp(appId);
         var deployment = deploymentOrchestrator.startDeployment(
             app,
@@ -85,10 +98,11 @@ public class AppDeploymentController {
             app.getCurrentSha()
         );
         log.info(
-            "action=redeploy_app_success app_id={} job_name={} status={}",
-            appId,
-            deployment.getJobName(),
-            deployment.getStatus()
+            "Successfully started application redeployment",
+            kv("action", "redeploy_app_success"),
+            kv("app_id", appId),
+            kv("job_name", deployment.getJobName()),
+            kv("status", deployment.getStatus())
         );
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
