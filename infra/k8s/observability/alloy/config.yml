@@ -88,7 +88,7 @@ data:
     discovery.kubernetes "pods" {
       role = "pod"
       namespaces {
-        names = ["sh8t-el5msa", "storage", "registry", "apps"]
+        names = ["sh8t-el5msa", "storage", "registry", "apps", "observability"]
       }
     }
 
@@ -327,7 +327,7 @@ data:
     discovery.kubernetes "pods_metrics" {
       role = "pod"
       namespaces {
-        names = ["sh8t-el5msa", "storage", "registry", "apps"]
+        names = ["sh8t-el5msa", "storage", "registry", "apps", "observability"]
       }
     }
 
