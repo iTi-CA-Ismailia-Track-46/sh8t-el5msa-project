@@ -1,7 +1,5 @@
 package com.sh8tel5msa.crud.common.data;
 
-import static net.logstash.logback.argument.StructuredArguments.kv;
-
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.apps.AppRepository;
 import com.sh8tel5msa.crud.apps.AppStatus;
@@ -34,19 +32,19 @@ public class DataSeeder implements CommandLineRunner {
     public void run(String... args) {
         String mockUsername = "MoCl48254";
         if (userRepository.findByUsername(mockUsername).isPresent()) {
-            log.info(
-                "Mock data already exists",
-                kv("action", "seed_data_skipped"),
-                kv("username", mockUsername)
-            );
+            log.atInfo()
+                .setMessage("Mock data already exists")
+                .addKeyValue("action", "seed_data_skipped")
+                .addKeyValue("username", mockUsername)
+                .log();
             return;
         }
 
-        log.info(
-            "Seeding development data",
-            kv("action", "seed_data_started"),
-            kv("username", mockUsername)
-        );
+        log.atInfo()
+            .setMessage("Seeding development data")
+            .addKeyValue("action", "seed_data_started")
+            .addKeyValue("username", mockUsername)
+            .log();
 
         // 1. Create User
         var user = new User();
@@ -112,10 +110,10 @@ public class DataSeeder implements CommandLineRunner {
         );
         deploymentRepository.save(staticDeployment);
 
-        log.info(
-            "Seeded development data",
-            kv("action", "seed_data_completed"),
-            kv("username", mockUsername)
-        );
+        log.atInfo()
+            .setMessage("Seeded development data")
+            .addKeyValue("action", "seed_data_completed")
+            .addKeyValue("username", mockUsername)
+            .log();
     }
 }

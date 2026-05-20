@@ -1,7 +1,5 @@
 package com.sh8tel5msa.crud.apps.controller;
 
-import static net.logstash.logback.argument.StructuredArguments.kv;
-
 import com.sh8tel5msa.crud.apps.AppMapper;
 import com.sh8tel5msa.crud.apps.AppService;
 import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
@@ -30,22 +28,22 @@ public class AppEnvVarController {
 
     @GetMapping
     public List<EnvVarDto> getEnvVars(@PathVariable Integer appId) {
-        log.debug(
-            "Fetching environment variables",
-            kv("action", "get_env_vars"),
-            kv("app_id", appId)
-        );
+        log.atDebug()
+            .setMessage("Fetching environment variables")
+            .addKeyValue("action", "get_env_vars")
+            .addKeyValue("app_id", appId)
+            .log();
         var envVars = appService
             .getEnvVarsForApp(appId)
             .stream()
             .map(appMapper::toDto)
             .toList();
-        log.info(
-            "Fetched environment variables",
-            kv("action", "get_env_vars_success"),
-            kv("app_id", appId),
-            kv("count", envVars.size())
-        );
+        log.atInfo()
+            .setMessage("Fetched environment variables")
+            .addKeyValue("action", "get_env_vars_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("count", envVars.size())
+            .log();
         return envVars;
     }
 
@@ -54,19 +52,19 @@ public class AppEnvVarController {
         @PathVariable Integer appId,
         @RequestBody @Valid EnvVarDto envVar
     ) {
-        log.info(
-            "Setting environment variable",
-            kv("action", "set_env_var"),
-            kv("app_id", appId),
-            kv("key", envVar.name())
-        );
+        log.atInfo()
+            .setMessage("Setting environment variable")
+            .addKeyValue("action", "set_env_var")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("key", envVar.name())
+            .log();
         appService.addEnvVar(appId, appMapper.fromDto(envVar));
-        log.info(
-            "Set environment variable",
-            kv("action", "set_env_var_success"),
-            kv("app_id", appId),
-            kv("key", envVar.name())
-        );
+        log.atInfo()
+            .setMessage("Set environment variable")
+            .addKeyValue("action", "set_env_var_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("key", envVar.name())
+            .log();
     }
 
     @DeleteMapping("/{key}")
@@ -75,18 +73,18 @@ public class AppEnvVarController {
         @PathVariable Integer appId,
         @PathVariable String key
     ) {
-        log.info(
-            "Deleting environment variable",
-            kv("action", "delete_env_var"),
-            kv("app_id", appId),
-            kv("key", key)
-        );
+        log.atInfo()
+            .setMessage("Deleting environment variable")
+            .addKeyValue("action", "delete_env_var")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("key", key)
+            .log();
         appService.deleteEnvVar(appId, key);
-        log.info(
-            "Deleted environment variable",
-            kv("action", "delete_env_var_success"),
-            kv("app_id", appId),
-            kv("key", key)
-        );
+        log.atInfo()
+            .setMessage("Deleted environment variable")
+            .addKeyValue("action", "delete_env_var_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("key", key)
+            .log();
     }
 }

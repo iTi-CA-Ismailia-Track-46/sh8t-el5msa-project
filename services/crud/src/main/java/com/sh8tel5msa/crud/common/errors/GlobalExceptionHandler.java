@@ -1,7 +1,5 @@
 package com.sh8tel5msa.crud.common.errors;
 
-import static net.logstash.logback.argument.StructuredArguments.kv;
-
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
@@ -26,13 +24,13 @@ public class GlobalExceptionHandler {
         ResourceNotFoundException ex,
         HttpServletRequest request
     ) {
-        log.warn(
-            "Returning error response",
-            kv("action", "error_response"),
-            kv("status", HttpStatus.NOT_FOUND.value()),
-            kv("path", request.getRequestURI()),
-            kv("message", ex.getMessage())
-        );
+        log.atWarn()
+            .setMessage("Returning error response")
+            .addKeyValue("action", "error_response")
+            .addKeyValue("status", HttpStatus.NOT_FOUND.value())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("error_message", ex.getMessage())
+            .log();
         var problem = buildProblemDetail(
             HttpStatus.NOT_FOUND,
             ex.getMessage(),
@@ -56,13 +54,13 @@ public class GlobalExceptionHandler {
                 fieldErrors.put(fieldName, errorMessage);
             });
 
-        log.warn(
-            "Validation failed",
-            kv("action", "error_response"),
-            kv("status", HttpStatus.UNPROCESSABLE_CONTENT.value()),
-            kv("path", request.getRequestURI()),
-            kv("errors", fieldErrors)
-        );
+        log.atWarn()
+            .setMessage("Validation failed")
+            .addKeyValue("action", "error_response")
+            .addKeyValue("status", HttpStatus.UNPROCESSABLE_CONTENT.value())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("errors", fieldErrors)
+            .log();
         var problem = buildProblemDetail(
             HttpStatus.UNPROCESSABLE_CONTENT,
             "Validation failed",
@@ -78,13 +76,13 @@ public class GlobalExceptionHandler {
         BadCredentialsException ex,
         HttpServletRequest request
     ) {
-        log.warn(
-            "Returning error response",
-            kv("action", "error_response"),
-            kv("status", HttpStatus.UNAUTHORIZED.value()),
-            kv("path", request.getRequestURI()),
-            kv("message", ex.getMessage())
-        );
+        log.atWarn()
+            .setMessage("Returning error response")
+            .addKeyValue("action", "error_response")
+            .addKeyValue("status", HttpStatus.UNAUTHORIZED.value())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("error_message", ex.getMessage())
+            .log();
         var problem = buildProblemDetail(
             HttpStatus.UNAUTHORIZED,
             ex.getMessage(),
@@ -99,13 +97,13 @@ public class GlobalExceptionHandler {
         AuthorizationDeniedException ex,
         HttpServletRequest request
     ) {
-        log.warn(
-            "Returning error response",
-            kv("action", "error_response"),
-            kv("status", HttpStatus.FORBIDDEN.value()),
-            kv("path", request.getRequestURI()),
-            kv("message", ex.getMessage())
-        );
+        log.atWarn()
+            .setMessage("Returning error response")
+            .addKeyValue("action", "error_response")
+            .addKeyValue("status", HttpStatus.FORBIDDEN.value())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("error_message", ex.getMessage())
+            .log();
         var problem = buildProblemDetail(
             HttpStatus.FORBIDDEN,
             ex.getMessage(),
@@ -120,13 +118,13 @@ public class GlobalExceptionHandler {
         ResourceAlreadyExistsException ex,
         HttpServletRequest request
     ) {
-        log.warn(
-            "Returning error response",
-            kv("action", "error_response"),
-            kv("status", HttpStatus.CONFLICT.value()),
-            kv("path", request.getRequestURI()),
-            kv("message", ex.getMessage())
-        );
+        log.atWarn()
+            .setMessage("Returning error response")
+            .addKeyValue("action", "error_response")
+            .addKeyValue("status", HttpStatus.CONFLICT.value())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("error_message", ex.getMessage())
+            .log();
         var problem = buildProblemDetail(
             HttpStatus.CONFLICT,
             ex.getMessage(),
@@ -141,13 +139,13 @@ public class GlobalExceptionHandler {
         GitHubValidationException ex,
         HttpServletRequest request
     ) {
-        log.warn(
-            "Returning error response",
-            kv("action", "error_response"),
-            kv("status", HttpStatus.BAD_REQUEST.value()),
-            kv("path", request.getRequestURI()),
-            kv("message", ex.getMessage())
-        );
+        log.atWarn()
+            .setMessage("Returning error response")
+            .addKeyValue("action", "error_response")
+            .addKeyValue("status", HttpStatus.BAD_REQUEST.value())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("error_message", ex.getMessage())
+            .log();
         var problem = buildProblemDetail(
             HttpStatus.BAD_REQUEST,
             ex.getMessage(),
@@ -163,15 +161,15 @@ public class GlobalExceptionHandler {
         Exception ex,
         HttpServletRequest request
     ) {
-        log.error(
-            "Unexpected error occurred",
-            kv("action", "unexpected_error_occurred"),
-            kv("method", request.getMethod()),
-            kv("path", request.getRequestURI()),
-            kv("error_type", ex.getClass().getSimpleName()),
-            kv("message", ex.getMessage()),
-            ex // This logs the full stack trace
-        );
+        log.atError()
+            .setMessage("Unexpected error occurred")
+            .addKeyValue("action", "unexpected_error_occurred")
+            .addKeyValue("method", request.getMethod())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("error_type", ex.getClass().getSimpleName())
+            .addKeyValue("error_message", ex.getMessage())
+            .setCause(ex) // This logs the full stack trace
+            .log();
 
         var problem = buildProblemDetail(
             HttpStatus.INTERNAL_SERVER_ERROR,

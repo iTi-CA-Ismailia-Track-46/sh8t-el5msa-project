@@ -1,7 +1,5 @@
 package com.sh8tel5msa.crud.common.storage;
 
-import static net.logstash.logback.argument.StructuredArguments.kv;
-
 import io.minio.ListObjectsArgs;
 import io.minio.MinioClient;
 import io.minio.RemoveBucketArgs;
@@ -48,38 +46,39 @@ public class StorageService {
 
                 for (Result<DeleteResult.Error> errorResult : deleteErrors) {
                     DeleteResult.Error error = errorResult.get();
-                    log.warn(
-                        "Failed to delete bucket object",
-                        kv("action", "delete_bucket_object_failed"),
-                        kv("bucket_name", bucketName),
-                        kv("object_name", error.objectName()),
-                        kv("error", error.message())
-                    );
+                    log.atWarn()
+                        .setMessage("Failed to delete bucket object")
+                        .addKeyValue("action", "delete_bucket_object_failed")
+                        .addKeyValue("bucket_name", bucketName)
+                        .addKeyValue("object_name", error.objectName())
+                        .addKeyValue("error", error.message())
+                        .log();
                 }
-                log.info(
-                    "Emptied bucket objects",
-                    kv("action", "delete_bucket_objects_success"),
-                    kv("bucket_name", bucketName),
-                    kv("count", objectsToDelete.size())
-                );
+                log.atInfo()
+                    .setMessage("Emptied bucket objects")
+                    .addKeyValue("action", "delete_bucket_objects_success")
+                    .addKeyValue("bucket_name", bucketName)
+                    .addKeyValue("count", objectsToDelete.size())
+                    .log();
             }
 
             minioClient.removeBucket(
                 RemoveBucketArgs.builder().bucket(bucketName).build()
             );
 
-            log.info(
-                "Deleted bucket",
-                kv("action", "delete_bucket_success"),
-                kv("bucket_name", bucketName)
-            );
+            log.atInfo()
+                .setMessage("Deleted bucket")
+                .addKeyValue("action", "delete_bucket_success")
+                .addKeyValue("bucket_name", bucketName)
+                .log();
         } catch (Exception e) {
-            log.error(
-                "Failed to delete bucket",
-                kv("action", "delete_bucket_failed"),
-                kv("bucket_name", bucketName),
-                kv("error", e.getMessage())
-            );
+            log.atError()
+                .setMessage("Failed to delete bucket")
+                .addKeyValue("action", "delete_bucket_failed")
+                .addKeyValue("bucket_name", bucketName)
+                .addKeyValue("error", e.getMessage())
+                .setCause(e)
+                .log();
         }
     }
 }

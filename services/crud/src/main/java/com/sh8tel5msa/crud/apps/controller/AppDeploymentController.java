@@ -1,7 +1,5 @@
 package com.sh8tel5msa.crud.apps.controller;
 
-import static net.logstash.logback.argument.StructuredArguments.kv;
-
 import com.sh8tel5msa.crud.apps.AppMapper;
 import com.sh8tel5msa.crud.apps.AppService;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentOrchestrator;
@@ -40,44 +38,44 @@ public class AppDeploymentController {
         @PathVariable Integer appId,
         @PageableDefault Pageable pageable
     ) {
-        log.debug(
-            "Fetching application deployments",
-            kv("action", "get_app_deployments"),
-            kv("app_id", appId),
-            kv("page", pageable.getPageNumber()),
-            kv("size", pageable.getPageSize())
-        );
+        log.atDebug()
+            .setMessage("Fetching application deployments")
+            .addKeyValue("action", "get_app_deployments")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("page", pageable.getPageNumber())
+            .addKeyValue("size", pageable.getPageSize())
+            .log();
         var deployments = PaginatedResponse.from(
             deploymentService
                 .getAppDeployments(appId, pageable)
                 .map(appMapper::toDto)
         );
-        log.info(
-            "Successfully retrieved application deployments",
-            kv("action", "get_app_deployments_success"),
-            kv("app_id", appId),
-            kv("count", deployments.content().size())
-        );
+        log.atInfo()
+            .setMessage("Successfully retrieved application deployments")
+            .addKeyValue("action", "get_app_deployments_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("count", deployments.content().size())
+            .log();
 
         return deployments;
     }
 
     @GetMapping("/latest")
     public DeploymentDto getLatestDeployment(@PathVariable Integer appId) {
-        log.debug(
-            "Fetching latest deployment",
-            kv("action", "get_latest_deployment"),
-            kv("app_id", appId)
-        );
+        log.atDebug()
+            .setMessage("Fetching latest deployment")
+            .addKeyValue("action", "get_latest_deployment")
+            .addKeyValue("app_id", appId)
+            .log();
         var deployment = appMapper.toDto(
             deploymentService.getLatestDeployment(appId)
         );
-        log.info(
-            "Successfully retrieved latest deployment",
-            kv("action", "get_latest_deployment_success"),
-            kv("app_id", appId),
-            kv("deployment_id", deployment.id())
-        );
+        log.atInfo()
+            .setMessage("Successfully retrieved latest deployment")
+            .addKeyValue("action", "get_latest_deployment_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("deployment_id", deployment.id())
+            .log();
         return deployment;
     }
 
@@ -86,24 +84,24 @@ public class AppDeploymentController {
     public ResponseEntity<DeploymentDto> redeployApp(
         @PathVariable Integer appId
     ) {
-        log.info(
-            "Starting application redeployment",
-            kv("action", "redeploy_app"),
-            kv("app_id", appId)
-        );
+        log.atInfo()
+            .setMessage("Starting application redeployment")
+            .addKeyValue("action", "redeploy_app")
+            .addKeyValue("app_id", appId)
+            .log();
         var app = appService.getApp(appId);
         var deployment = deploymentOrchestrator.startDeployment(
             app,
             TriggerType.MANUAL,
             app.getCurrentSha()
         );
-        log.info(
-            "Successfully started application redeployment",
-            kv("action", "redeploy_app_success"),
-            kv("app_id", appId),
-            kv("job_name", deployment.getJobName()),
-            kv("status", deployment.getStatus())
-        );
+        log.atInfo()
+            .setMessage("Successfully started application redeployment")
+            .addKeyValue("action", "redeploy_app_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("job_name", deployment.getJobName())
+            .addKeyValue("status", deployment.getStatus())
+            .log();
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
             .path("/{id}/deployments/latest")

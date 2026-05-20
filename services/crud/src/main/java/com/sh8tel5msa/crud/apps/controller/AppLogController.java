@@ -1,7 +1,5 @@
 package com.sh8tel5msa.crud.apps.controller;
 
-import static net.logstash.logback.argument.StructuredArguments.kv;
-
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.apps.AppService;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentService;
@@ -39,21 +37,21 @@ public class AppLogController {
         @PathVariable Integer appId,
         @RequestParam(defaultValue = "0") Integer tail
     ) {
-        log.info(
-            "Starting app log stream",
-            kv("action", "stream_app_logs"),
-            kv("app_id", appId),
-            kv("tail", tail)
-        );
+        log.atInfo()
+            .setMessage("Starting app log stream")
+            .addKeyValue("action", "stream_app_logs")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("tail", tail)
+            .log();
         App app = appService.getApp(appId);
         var logs = lokiClient.tailAppLogs(app.getAppName());
 
-        log.info(
-            "App log stream started",
-            kv("action", "stream_app_logs_started"),
-            kv("app_id", appId),
-            kv("app_name", app.getAppName())
-        );
+        log.atInfo()
+            .setMessage("App log stream started")
+            .addKeyValue("action", "stream_app_logs_started")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("app_name", app.getAppName())
+            .log();
 
         return logs;
     }
@@ -64,24 +62,24 @@ public class AppLogController {
         @Max(MAX_LOG_LENGTH) @RequestParam(defaultValue = "100") Integer tail,
         @Max(MAX_LOG_TIME_SECONDS) @RequestParam Integer sinceSeconds
     ) {
-        log.info(
-            "Fetching app logs",
-            kv("action", "get_app_logs"),
-            kv("app_id", appId),
-            kv("tail", tail),
-            kv("since_seconds", sinceSeconds)
-        );
+        log.atInfo()
+            .setMessage("Fetching app logs")
+            .addKeyValue("action", "get_app_logs")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("tail", tail)
+            .addKeyValue("since_seconds", sinceSeconds)
+            .log();
         App app = appService.getApp(appId);
 
         var logs = lokiClient.getAppLogs(app.getAppName(), tail, sinceSeconds);
 
-        log.info(
-            "Fetched app logs",
-            kv("action", "get_app_logs_success"),
-            kv("app_id", appId),
-            kv("app_name", app.getAppName()),
-            kv("count", logs.size())
-        );
+        log.atInfo()
+            .setMessage("Fetched app logs")
+            .addKeyValue("action", "get_app_logs_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("app_name", app.getAppName())
+            .addKeyValue("count", logs.size())
+            .log();
 
         return logs;
     }
@@ -91,24 +89,24 @@ public class AppLogController {
         @PathVariable Integer appId,
         @PathVariable Integer deploymentId
     ) {
-        log.info(
-            "Fetching deployment logs",
-            kv("action", "get_deployment_logs"),
-            kv("app_id", appId),
-            kv("deployment_id", deploymentId)
-        );
+        log.atInfo()
+            .setMessage("Fetching deployment logs")
+            .addKeyValue("action", "get_deployment_logs")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("deployment_id", deploymentId)
+            .log();
         var deployment = deploymentService.getDeployment(appId, deploymentId);
 
         var logs = lokiClient.getBuildLogs(deployment.getJobName());
 
-        log.info(
-            "Fetched deployment logs",
-            kv("action", "get_deployment_logs_success"),
-            kv("app_id", appId),
-            kv("deployment_id", deploymentId),
-            kv("job_name", deployment.getJobName()),
-            kv("count", logs.size())
-        );
+        log.atInfo()
+            .setMessage("Fetched deployment logs")
+            .addKeyValue("action", "get_deployment_logs_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("deployment_id", deploymentId)
+            .addKeyValue("job_name", deployment.getJobName())
+            .addKeyValue("count", logs.size())
+            .log();
 
         return logs;
     }
@@ -121,21 +119,21 @@ public class AppLogController {
         @PathVariable Integer appId,
         @PathVariable Integer deploymentId
     ) {
-        log.info(
-            "Starting deployment log stream",
-            kv("action", "stream_deployment_logs"),
-            kv("app_id", appId),
-            kv("deployment_id", deploymentId)
-        );
+        log.atInfo()
+            .setMessage("Starting deployment log stream")
+            .addKeyValue("action", "stream_deployment_logs")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("deployment_id", deploymentId)
+            .log();
 
         var deployment = deploymentService.getDeployment(appId, deploymentId);
 
-        log.info(
-            "Deployment log stream started",
-            kv("action", "stream_deployment_logs_started"),
-            kv("app_id", appId),
-            kv("job_name", deployment.getJobName())
-        );
+        log.atInfo()
+            .setMessage("Deployment log stream started")
+            .addKeyValue("action", "stream_deployment_logs_started")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("job_name", deployment.getJobName())
+            .log();
 
         return lokiClient.tailDeploymentLogs(deployment.getJobName());
     }
