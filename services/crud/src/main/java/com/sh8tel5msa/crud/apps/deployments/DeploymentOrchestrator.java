@@ -1,7 +1,5 @@
 package com.sh8tel5msa.crud.apps.deployments;
 
-import static net.logstash.logback.argument.StructuredArguments.kv;
-
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.apps.AppMapper;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
@@ -30,14 +28,14 @@ public class DeploymentOrchestrator {
         TriggerType triggerType,
         String commitSha
     ) {
-        log.info(
-            "Starting deployment",
-            kv("action", "start_deployment"),
-            kv("app_id", app.getId()),
-            kv("app_name", app.getAppName()),
-            kv("trigger", triggerType),
-            kv("commit_sha", commitSha)
-        );
+        log.atInfo()
+            .setMessage("Starting deployment")
+            .addKeyValue("action", "start_deployment")
+            .addKeyValue("app_id", app.getId())
+            .addKeyValue("app_name", app.getAppName())
+            .addKeyValue("trigger", triggerType)
+            .addKeyValue("commit_sha", commitSha)
+            .log();
 
         AppConfig config = switch (app.getAppType()) {
             case SERVER -> new ServerConfig(app.getPort());
@@ -60,13 +58,16 @@ public class DeploymentOrchestrator {
             CorrelationIdContext.getOrCreate(),
             deployRequest
         );
-        log.info(
-            "Pipeline deploy accepted",
-            kv("action", "pipeline_deploy_accepted"),
-            kv("app_id", app.getId()),
-            kv("job_name", resp.jobName()),
-            kv("initial_status", resp.status().getClass().getSimpleName())
-        );
+        log.atInfo()
+            .setMessage("Pipeline deploy accepted")
+            .addKeyValue("action", "pipeline_deploy_accepted")
+            .addKeyValue("app_id", app.getId())
+            .addKeyValue("job_name", resp.jobName())
+            .addKeyValue(
+                "initial_status",
+                resp.status().getClass().getSimpleName()
+            )
+            .log();
 
         var initialStatus = switch (resp.status()) {
             case DeployStatus.Building _ -> BuildStatus.BUILDING;
@@ -83,13 +84,13 @@ public class DeploymentOrchestrator {
             triggerType
         );
 
-        log.info(
-            "Deployment started",
-            kv("action", "start_deployment_success"),
-            kv("app_id", app.getId()),
-            kv("deployment_id", deployment.getId()),
-            kv("job_name", deployment.getJobName())
-        );
+        log.atInfo()
+            .setMessage("Deployment started")
+            .addKeyValue("action", "start_deployment_success")
+            .addKeyValue("app_id", app.getId())
+            .addKeyValue("deployment_id", deployment.getId())
+            .addKeyValue("job_name", deployment.getJobName())
+            .log();
         return deployment;
     }
 }

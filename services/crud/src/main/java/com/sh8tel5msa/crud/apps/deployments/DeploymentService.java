@@ -1,7 +1,5 @@
 package com.sh8tel5msa.crud.apps.deployments;
 
-import static net.logstash.logback.argument.StructuredArguments.kv;
-
 import com.sh8tel5msa.crud.apps.AppRepository;
 import com.sh8tel5msa.crud.apps.AppStatus;
 import com.sh8tel5msa.crud.common.auth.UserContext;
@@ -33,14 +31,14 @@ public class DeploymentService {
         BuildStatus buildStatus,
         TriggerType triggerType
     ) {
-        log.info(
-            "Persisting deployment",
-            kv("action", "deployment_persist_requested"),
-            kv("app_id", appId),
-            kv("job_name", jobName),
-            kv("trigger_type", triggerType),
-            kv("build_status", buildStatus)
-        );
+        log.atInfo()
+            .setMessage("Persisting deployment")
+            .addKeyValue("action", "deployment_persist_requested")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("job_name", jobName)
+            .addKeyValue("trigger_type", triggerType)
+            .addKeyValue("build_status", buildStatus)
+            .log();
         var deployment = new Deployment();
         var appRef = appRepository.getReferenceById(appId);
         appRef.setCurrentJobName(jobName);
@@ -55,14 +53,14 @@ public class DeploymentService {
 
         appRepository.save(appRef);
         var savedDeployment = deploymentRepository.save(deployment);
-        log.info(
-            "Persisted deployment",
-            kv("action", "deployment_persist_completed"),
-            kv("deployment_id", savedDeployment.getId()),
-            kv("app_id", appId),
-            kv("job_name", savedDeployment.getJobName()),
-            kv("status", savedDeployment.getStatus())
-        );
+        log.atInfo()
+            .setMessage("Persisted deployment")
+            .addKeyValue("action", "deployment_persist_completed")
+            .addKeyValue("deployment_id", savedDeployment.getId())
+            .addKeyValue("app_id", appId)
+            .addKeyValue("job_name", savedDeployment.getJobName())
+            .addKeyValue("status", savedDeployment.getStatus())
+            .log();
         return savedDeployment;
     }
 
@@ -73,13 +71,13 @@ public class DeploymentService {
         String commitSha,
         String imageTag
     ) {
-        log.info(
-            "Updating deployment status",
-            kv("action", "deployment_status_update_requested"),
-            kv("job_name", jobName),
-            kv("status_type", status.getClass().getSimpleName()),
-            kv("has_image_tag", imageTag != null)
-        );
+        log.atInfo()
+            .setMessage("Updating deployment status")
+            .addKeyValue("action", "deployment_status_update_requested")
+            .addKeyValue("job_name", jobName)
+            .addKeyValue("status_type", status.getClass().getSimpleName())
+            .addKeyValue("has_image_tag", imageTag != null)
+            .log();
         var deployment = deploymentRepository
             .findByJobName(jobName)
             .orElseThrow(() ->
@@ -99,31 +97,34 @@ public class DeploymentService {
             case DeployStatus.Failed(String reason) -> {
                 deployment.setStatus(BuildStatus.FAILED);
                 app.setStatus(AppStatus.FAILED);
-                log.warn(
-                    "Deployment failed",
-                    kv("action", "deployment_status_failed"),
-                    kv("job_name", jobName),
-                    kv("reason", reason)
-                );
+                log.atWarn()
+                    .setMessage("Deployment failed")
+                    .addKeyValue("action", "deployment_status_failed")
+                    .addKeyValue("job_name", jobName)
+                    .addKeyValue("reason", reason)
+                    .log();
             }
             default -> {
-                log.warn(
-                    "Unexpected deployment status",
-                    kv("action", "deployment_status_unexpected"),
-                    kv("job_name", jobName),
-                    kv("status_type", status.getClass().getSimpleName())
-                );
+                log.atWarn()
+                    .setMessage("Unexpected deployment status")
+                    .addKeyValue("action", "deployment_status_unexpected")
+                    .addKeyValue("job_name", jobName)
+                    .addKeyValue(
+                        "status_type",
+                        status.getClass().getSimpleName()
+                    )
+                    .log();
             }
         }
 
         deploymentRepository.save(deployment);
-        log.info(
-            "Updated deployment status",
-            kv("action", "deployment_status_update_completed"),
-            kv("job_name", jobName),
-            kv("deployment_status", deployment.getStatus()),
-            kv("app_status", app.getStatus())
-        );
+        log.atInfo()
+            .setMessage("Updated deployment status")
+            .addKeyValue("action", "deployment_status_update_completed")
+            .addKeyValue("job_name", jobName)
+            .addKeyValue("deployment_status", deployment.getStatus())
+            .addKeyValue("app_status", app.getStatus())
+            .log();
     }
 
     public Deployment getLatestDeployment(Integer appId) {

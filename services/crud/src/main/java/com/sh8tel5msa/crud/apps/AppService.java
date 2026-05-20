@@ -1,7 +1,5 @@
 package com.sh8tel5msa.crud.apps;
 
-import static net.logstash.logback.argument.StructuredArguments.kv;
-
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.auth.UserContext;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
@@ -27,15 +25,15 @@ public class AppService {
     @Transactional
     public App createApp(App app, List<EnvVar> envVars) {
         String username = userContext.getUsername();
-        log.info(
-            "Persisting application",
-            kv("action", "app_persist_requested"),
-            kv("username", username),
-            kv("app_name", app.getAppName()),
-            kv("repo_url", app.getRepoUrl()),
-            kv("branch", app.getBranch()),
-            kv("env_var_count", envVars.size())
-        );
+        log.atInfo()
+            .setMessage("Persisting application")
+            .addKeyValue("action", "app_persist_requested")
+            .addKeyValue("username", username)
+            .addKeyValue("app_name", app.getAppName())
+            .addKeyValue("repo_url", app.getRepoUrl())
+            .addKeyValue("branch", app.getBranch())
+            .addKeyValue("env_var_count", envVars.size())
+            .log();
 
         User user = userService.getOrCreate(username);
 
@@ -47,13 +45,13 @@ public class AppService {
         envVars.forEach(app::addEnvVar);
 
         var savedApp = appRepository.save(app);
-        log.info(
-            "Persisted application",
-            kv("action", "app_persist_completed"),
-            kv("app_id", savedApp.getId()),
-            kv("username", username),
-            kv("app_name", savedApp.getAppName())
-        );
+        log.atInfo()
+            .setMessage("Persisted application")
+            .addKeyValue("action", "app_persist_completed")
+            .addKeyValue("app_id", savedApp.getId())
+            .addKeyValue("username", username)
+            .addKeyValue("app_name", savedApp.getAppName())
+            .log();
         return savedApp;
     }
 

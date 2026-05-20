@@ -1,7 +1,5 @@
 package com.sh8tel5msa.crud.apps.controller;
 
-import static net.logstash.logback.argument.StructuredArguments.kv;
-
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.apps.AppLifecycleOrchestrator;
 import com.sh8tel5msa.crud.apps.AppMapper;
@@ -47,14 +45,14 @@ public class AppController {
     public ResponseEntity<AppCreatedDto> createApp(
         @RequestBody @Valid CreateAppDto req
     ) {
-        log.info(
-            "Starting app creation process",
-            kv("action", "create_app"),
-            kv("repo_url", req.repoUrl()),
-            kv("branch", req.branch()),
-            kv("app_name", req.appName()),
-            kv("app_type", req.appType())
-        );
+        log.atInfo()
+            .setMessage("Starting app creation process")
+            .addKeyValue("action", "create_app")
+            .addKeyValue("repo_url", req.repoUrl())
+            .addKeyValue("branch", req.branch())
+            .addKeyValue("app_name", req.appName())
+            .addKeyValue("app_type", req.appType())
+            .log();
 
         App app = appMapper.fromDto(req);
         List<EnvVar> envVars = req
@@ -78,13 +76,13 @@ public class AppController {
             )
         );
 
-        log.info(
-            "Successfully created application",
-            kv("action", "create_app_success"),
-            kv("app_id", result.app().getId()),
-            kv("app_name", result.app().getAppName()),
-            kv("job_name", result.deployment().getJobName())
-        );
+        log.atInfo()
+            .setMessage("Successfully created application")
+            .addKeyValue("action", "create_app_success")
+            .addKeyValue("app_id", result.app().getId())
+            .addKeyValue("app_name", result.app().getAppName())
+            .addKeyValue("job_name", result.deployment().getJobName())
+            .log();
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
             .path("/{id}")
@@ -96,7 +94,10 @@ public class AppController {
 
     @GetMapping
     public List<AppDto> getApps() {
-        log.debug("Listing applications for user", kv("action", "list_apps"));
+        log.atDebug()
+            .setMessage("Listing applications for user")
+            .addKeyValue("action", "list_apps")
+            .log();
 
         var apps = appService
             .getAppsForUser()
@@ -104,32 +105,32 @@ public class AppController {
             .map(appMapper::toDto)
             .toList();
 
-        log.info(
-            "Successfully retrieved applications",
-            kv("action", "list_apps_success"),
-            kv("count", apps.size())
-        );
+        log.atInfo()
+            .setMessage("Successfully retrieved applications")
+            .addKeyValue("action", "list_apps_success")
+            .addKeyValue("count", apps.size())
+            .log();
 
         return apps;
     }
 
     @GetMapping("/{appId}")
     public AppDetailsDto getAppDetails(@PathVariable Integer appId) {
-        log.debug(
-            "Fetching application details",
-            kv("action", "get_app_details"),
-            kv("app_id", appId)
-        );
+        log.atDebug()
+            .setMessage("Fetching application details")
+            .addKeyValue("action", "get_app_details")
+            .addKeyValue("app_id", appId)
+            .log();
 
         var app = appService.getApp(appId);
         var deployment = deploymentService.getLatestDeployment(appId);
 
-        log.info(
-            "Successfully retrieved application details",
-            kv("action", "get_app_details_success"),
-            kv("app_id", appId),
-            kv("app_name", app.getAppName())
-        );
+        log.atInfo()
+            .setMessage("Successfully retrieved application details")
+            .addKeyValue("action", "get_app_details_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("app_name", app.getAppName())
+            .log();
 
         return new AppDetailsDto(
             appMapper.toDto(app),
@@ -140,19 +141,19 @@ public class AppController {
     @DeleteMapping("/{appId}")
     @ResponseStatus(code = HttpStatus.NO_CONTENT)
     public void deleteApp(@PathVariable Integer appId) {
-        log.info(
-            "Starting application deletion",
-            kv("action", "delete_app"),
-            kv("app_id", appId)
-        );
+        log.atInfo()
+            .setMessage("Starting application deletion")
+            .addKeyValue("action", "delete_app")
+            .addKeyValue("app_id", appId)
+            .log();
 
         App app = appLifecycleOrchestrator.deleteApplication(appId);
 
-        log.info(
-            "Successfully deleted application",
-            kv("action", "delete_app_success"),
-            kv("app_id", appId),
-            kv("app_name", app.getAppName())
-        );
+        log.atInfo()
+            .setMessage("Successfully deleted application")
+            .addKeyValue("action", "delete_app_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("app_name", app.getAppName())
+            .log();
     }
 }

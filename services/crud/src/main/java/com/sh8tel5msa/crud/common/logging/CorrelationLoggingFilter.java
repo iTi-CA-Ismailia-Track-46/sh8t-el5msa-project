@@ -1,7 +1,5 @@
 package com.sh8tel5msa.crud.common.logging;
 
-import static net.logstash.logback.argument.StructuredArguments.kv;
-
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -54,32 +52,32 @@ public class CorrelationLoggingFilter extends OncePerRequestFilter {
             int status = response.getStatus();
 
             if (status >= 500) {
-                log.error(
-                    "HTTP request completed",
-                    kv("action", "http_request_completed"),
-                    kv("method", request.getMethod()),
-                    kv("path", request.getRequestURI()),
-                    kv("status", status),
-                    kv("duration_ms", durationMs)
-                );
+                log.atError()
+                    .setMessage("HTTP request completed")
+                    .addKeyValue("action", "http_request_completed")
+                    .addKeyValue("method", request.getMethod())
+                    .addKeyValue("path", request.getRequestURI())
+                    .addKeyValue("status", status)
+                    .addKeyValue("duration_ms", durationMs)
+                    .log();
             } else if (status >= 400) {
-                log.warn(
-                    "HTTP request completed",
-                    kv("action", "http_request_completed"),
-                    kv("method", request.getMethod()),
-                    kv("path", request.getRequestURI()),
-                    kv("status", status),
-                    kv("duration_ms", durationMs)
-                );
+                log.atWarn()
+                    .setMessage("HTTP request completed")
+                    .addKeyValue("action", "http_request_completed")
+                    .addKeyValue("method", request.getMethod())
+                    .addKeyValue("path", request.getRequestURI())
+                    .addKeyValue("status", status)
+                    .addKeyValue("duration_ms", durationMs)
+                    .log();
             } else {
-                log.info(
-                    "HTTP request completed",
-                    kv("action", "http_request_completed"),
-                    kv("method", request.getMethod()),
-                    kv("path", request.getRequestURI()),
-                    kv("status", status),
-                    kv("duration_ms", durationMs)
-                );
+                log.atInfo()
+                    .setMessage("HTTP request completed")
+                    .addKeyValue("action", "http_request_completed")
+                    .addKeyValue("method", request.getMethod())
+                    .addKeyValue("path", request.getRequestURI())
+                    .addKeyValue("status", status)
+                    .addKeyValue("duration_ms", durationMs)
+                    .log();
             }
 
             MDC.remove(CorrelationIdContext.MDC_KEY);

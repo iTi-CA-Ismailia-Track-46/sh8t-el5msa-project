@@ -1,7 +1,5 @@
 package com.sh8tel5msa.crud.common.auth;
 
-import static net.logstash.logback.argument.StructuredArguments.kv;
-
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -83,12 +81,13 @@ public class AuthFilter extends OncePerRequestFilter {
                 userContext.setUsername(username);
             }
         } catch (Exception e) {
-            log.error(
-                "Authentication verification failed",
-                kv("action", "auth_verification_failed"),
-                kv("endpoint", AUTH_URL),
-                kv("error", e.getMessage())
-            );
+            log.atError()
+                .setMessage("Authentication verification failed")
+                .addKeyValue("action", "auth_verification_failed")
+                .addKeyValue("endpoint", AUTH_URL)
+                .addKeyValue("error", e.getMessage())
+                .setCause(e)
+                .log();
             SecurityContextHolder.clearContext();
         }
     }
