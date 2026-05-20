@@ -1,5 +1,4 @@
 replicaCount: 1
-deploymentType: "statefulset"
 
 mode:
   distributed:
@@ -7,26 +6,17 @@ mode:
   standalone:
     enabled: true
 
-auth:
-  enabled: false 
-
 ingress:
-  enabled: false
-
-consoleIngress:
   enabled: false
 
 secret:
   existingSecret: rustfs-auth
 
 config:
-  volumes: "/data/drive{0..3}"
-  consoleEnabled: true
-  # rustfs:
-  #   serverDomains: "sh8t-el5msa.opik.net"
-  #   domains: "sh8t-el5msa.opik.net"
-  s3:
-    forcePathStyle: true
+  rustfs:
+    # volumes: "/data/drive{0..3}"
+    log_level: "warn"
+    console_enable: "true"
 
 storageclass:
   name: local-path
