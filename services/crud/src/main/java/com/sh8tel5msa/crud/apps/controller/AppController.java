@@ -17,8 +17,7 @@ import com.sh8tel5msa.crud.common.errors.GitHubValidationException;
 import com.sh8tel5msa.crud.common.github.GitHubService;
 import com.sh8tel5msa.crud.common.github.VerifyRequest;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
-import com.sh8tel5msa.crud.common.loki.LokiService;
-import com.sh8tel5msa.crud.common.loki.LokiTailService;
+import com.sh8tel5msa.crud.common.loki.LokiClient;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import java.net.URI;
@@ -54,8 +53,7 @@ public class AppController {
     private final GitHubService gitHubService;
     private final DeployerService deployerService;
     private final AppMapper appMapper;
-    private final LokiService lokiService;
-    private final LokiTailService lokiTailService;
+    private final LokiClient lokiClient;
 
     private static final int MAX_LOG_LENGTH = 500;
     private static final int MAX_LOG_TIME_SECONDS = 3600;
@@ -240,7 +238,7 @@ public class AppController {
     ) {
         log.info("app_log_stream_requested appId={} tail={}", appId, tail);
         App app = appService.getApp(appId);
-        var logs = lokiTailService.tailLogs(app.getAppName());
+        var logs = lokiClient.tailAppLogs(app.getAppName());
 
         log.info(
             "app_log_stream_completed appId={} appName={}",
@@ -263,7 +261,7 @@ public class AppController {
             Instant.now().minusSeconds(sinceSeconds).toEpochMilli() *
             1_000_000L;
 
-        var logs = lokiService.getAppLogs(
+        var logs = lokiClient.getAppLogs(
             app.getAppName(),
             tail,
             startTimestampNs
@@ -286,7 +284,7 @@ public class AppController {
         log.info("app_logs_requested appId={}", appId);
         var deployment = appService.getDeployment(appId, deploymentId);
 
-        return lokiService.getBuildLogs(deployment.getJobName());
+        return lokiClient.getBuildLogs(deployment.getJobName());
     }
 
     @GetMapping(
@@ -311,6 +309,6 @@ public class AppController {
             deployment.getJobName()
         );
 
-        return lokiTailService.tailDeploymentLogs(deployment.getJobName());
+        return lokiClient.tailDeploymentLogs(deployment.getJobName());
     }
 }
