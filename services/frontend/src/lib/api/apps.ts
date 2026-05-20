@@ -63,7 +63,7 @@ export const redeployApp = async (
 	appId: string
 ): Promise<components['schemas']['DeploymentDto']> => {
 	const client = createApiClient(token);
-	const { data, error } = await client.POST('/apps/{appId}/redeploy', {
+	const { data, error } = await client.POST('/apps/{appId}/deployments', {
 		params: { path: { appId: parseInt(appId) } }
 	});
 	if (error) throw error;

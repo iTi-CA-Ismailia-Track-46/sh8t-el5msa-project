@@ -36,14 +36,14 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/apps/{appId}/redeploy': {
+	'/apps/{appId}/deployments': {
 		parameters: {
 			query?: never;
 			header?: never;
 			path?: never;
 			cookie?: never;
 		};
-		get?: never;
+		get: operations['getAppDeployments'];
 		put?: never;
 		post: operations['redeployApp'];
 		delete?: never;
@@ -124,22 +124,6 @@ export interface paths {
 			cookie?: never;
 		};
 		get: operations['streamLogs'];
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/apps/{appId}/deployments': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get: operations['getAppDeployments'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -397,6 +381,30 @@ export interface operations {
 			};
 		};
 	};
+	getAppDeployments: {
+		parameters: {
+			query: {
+				pageable: components['schemas']['Pageable'];
+			};
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['PaginatedResponseDeploymentDto'];
+				};
+			};
+		};
+	};
 	redeployApp: {
 		parameters: {
 			query?: never;
@@ -546,30 +554,6 @@ export interface operations {
 				};
 				content: {
 					'text/event-stream': string[];
-				};
-			};
-		};
-	};
-	getAppDeployments: {
-		parameters: {
-			query: {
-				pageable: components['schemas']['Pageable'];
-			};
-			header?: never;
-			path: {
-				appId: number;
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description OK */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'*/*': components['schemas']['PaginatedResponseDeploymentDto'];
 				};
 			};
 		};
