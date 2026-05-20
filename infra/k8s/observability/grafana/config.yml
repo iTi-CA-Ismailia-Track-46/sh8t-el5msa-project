@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources
+  namespace: observability
+data:
+  datasources.yml: |
+    apiVersion: 1
+    datasources:
+      # Loki for logs
+      - name: Loki
+        type: loki
+        access: proxy
+        url: http://loki.observability.svc.cluster.local:3100
+        isDefault: false
+        jsonData:
+          maxLines: 1000
+          derivedFields:
+            # Extract trace_id from logs for trace correlation
+            - datasourceUid: tempo
+              matcherRegex: "trace_id[\":]\\s*([A-Za-z0-9]+)"
+              name: TraceID
+              url: "$${__value.raw}"
+        editable: true
+ 
+      # VictoriaMetrics for metrics (Prometheus-compatible)
+      - name: VictoriaMetrics
+        type: prometheus
+        access: proxy
+        url: http://victoriametrics.observability.svc.cluster.local:8428
+        isDefault: true
+        jsonData:
+          timeInterval: 30s
+          httpMethod: POST
+        editable: true
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-config
+  namespace: observability
+data:
+  grafana.ini: |
+    [analytics]
+    check_for_updates = false
+    reporting_enabled = false
+ 
+    [server]
+    domain = localhost
+    root_url = http://localhost:3000
+ 
+    [auth.anonymous]
+    enabled = true
+    org_role = Admin
+ 
+    [security]
+    admin_user = admin
+    admin_password = admin
+    allow_embedding = true
+ 
+    [users]
+    default_theme = dark
+ 
+    [explore]
+    enabled = true
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-provider
+  namespace: observability
+data:
+  dashboards.yml: |
+    apiVersion: 1
+    providers:
+      - name: default
+        orgId: 1
+        folder: ''
+        type: file
+        disableDeletion: true
+        editable: false
+        updateIntervalSeconds: 30
+        allowUiUpdates: false
+        options:
+          path: /etc/grafana/provisioning/dashboards/json

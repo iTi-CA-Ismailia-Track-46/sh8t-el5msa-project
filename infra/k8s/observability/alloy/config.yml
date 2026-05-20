@@ -1,0 +1,424 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alloy-config
+  namespace: observability
+data:
+  config.alloy: |
+    // ====================================================================
+    // LOGS COLLECTION & PROCESSING ENGINE (Unified)
+    // ====================================================================
+    
+    // Stream 1: Core Pod Logs
+    loki.source.kubernetes "pods" {
+      targets    = discovery.relabel.pods.output
+      forward_to = [loki.process.clean_logs.receiver]
+    }
+
+    // Stream 2: Kaniko Build Logs
+    loki.source.kubernetes "kaniko_streams" {
+      targets    = discovery.relabel.kaniko_logs.output
+      forward_to = [loki.process.clean_logs.receiver]
+    }
+
+    // Stream 3: App Deployment Logs
+    loki.source.kubernetes "app_streams" {
+      targets    = discovery.relabel.app_logs.output
+      forward_to = [loki.process.clean_logs.receiver]
+    }
+
+    // Central Processing Pipeline for ALL Log Streams
+    loki.process "clean_logs" {
+      stage.cri {}
+
+      // 1. Extract structured fields from JSON formatted logs
+      stage.json {
+        expressions = {
+          level    = "level",
+          msg      = "msg",
+          timestamp = "timestamp",
+          method   = "method",
+          path     = "path",
+          status   = "status",
+          duration = "duration",
+          error    = "error",
+        }
+      }
+
+      // 2. Fallback regex to capture log level for non-JSON or standard text streams (like Kaniko/App text)
+      stage.regex {
+        expression = `(?i)^"?((?P<level>TRACE|DEBUG|INFO|WARN|ERROR|FATAL))(\[\d+\])?`
+      }
+
+      // 3. Promote extracted level to a searchable Loki label
+      stage.labels {
+        values = { level = "" }
+      }
+
+      // 4. Global Log Normalization & Cleaning Rules
+      stage.replace {
+        expression = "(zot\\.registry\\.svc\\.cluster\\.local)"
+        replace    = "registry"
+      }
+
+      stage.replace {
+        expression = "(\\r|\\n)"
+        replace    = " "
+      }
+
+      forward_to = [loki.write.local.receiver]
+    }
+
+    // Unified Loki Writer
+    loki.write "local" {
+      endpoint {
+        url        = "http://loki.observability.svc.cluster.local:3100/loki/api/v1/push"
+        batch_wait = "200ms" 
+        batch_size = "1MB"
+      }
+      external_labels = {
+        cluster = "sh8t-el5msa-cluster",
+      }
+    }
+
+    // ====================================================================
+    // SERVICE DISCOVERY: Kubernetes Pod Infrastructure
+    // ====================================================================
+    
+    discovery.kubernetes "pods" {
+      role = "pod"
+      namespaces {
+        names = ["sh8t-el5msa", "storage", "registry", "apps", "observability"]
+      }
+    }
+
+    discovery.relabel "pods" {
+      targets = discovery.kubernetes.pods.targets
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_phase"]
+        action        = "keep"
+        regex         = "Running"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "namespace"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
+        separator     = "/"
+        regex         = "ReplicaSet/(.*)-[a-z0-9]+"
+        target_label  = "deployment"
+        replacement   = "$1"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
+        separator     = "/"
+        regex         = "StatefulSet/(.*)"
+        target_label  = "deployment"
+        replacement   = "$1"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
+        separator     = "/"
+        regex         = "DaemonSet/(.*)"
+        target_label  = "deployment"
+        replacement   = "$1"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_container_name"]
+        target_label  = "container"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_app"]
+        target_label  = "service"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_node_name"]
+        target_label  = "node"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+        separator     = "/"
+        target_label  = "__path__"
+        replacement   = "/var/log/pods/$1_$2_$3/$4/*.log"
+      }
+    }
+
+    // --- Stream Discovery: Kaniko Build Jobs ---
+    discovery.kubernetes "kaniko_jobs" {
+      role = "pod"
+      namespaces {
+        names = ["build-pipeline"]
+      }
+    }
+
+    discovery.relabel "kaniko_logs" {
+      targets = discovery.kubernetes.kaniko_jobs.targets
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_phase"]
+        action        = "keep"
+        regex         = "Running|Succeeded|Failed"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_build_id"]
+        action        = "keep"
+        regex         = "(.+)"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_build_id"]
+        target_label  = "sh8t_el5msa_build_id"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+        separator     = "/"
+        target_label  = "__path__"
+        replacement   = "/var/log/pods/$1_$2_$3/$4/*.log"
+      }
+    }
+
+    // --- Stream Discovery: Dedicated App Deployments ---
+    discovery.kubernetes "app_deployments" {
+      role = "pod"
+      namespaces {
+        names = ["apps"]
+      }
+    }
+
+    discovery.relabel "app_logs" {
+      targets = discovery.kubernetes.app_deployments.targets
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_phase"]
+        action        = "keep"
+        regex         = "Running|Succeeded|Failed"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_app_name"]
+        action        = "keep"
+        regex         = "(.+)"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_app_name"]
+        target_label  = "sh8t_el5msa_app_name"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+        separator     = "/"
+        target_label  = "__path__"
+        replacement   = "/var/log/pods/$1_$2_$3/$4/*.log"
+      }
+    }
+
+    // ====================================================================
+    // METRICS COLLECTION ENGINE (VictoriaMetrics Outbound)
+    // ====================================================================
+
+    discovery.kubernetes "nodes" {
+      role = "node"
+    }
+
+    // --- Metrics Group 1: Infrastructure Node Hardware Exporter ---
+    prometheus.exporter.unix "node_exporter" {
+      procfs_path = "/proc"
+      sysfs_path  = "/sys"
+    }
+
+    prometheus.scrape "hardware_metrics" {
+      targets         = prometheus.exporter.unix.node_exporter.targets
+      forward_to      = [prometheus.relabel.hardware_metrics.receiver]
+      scrape_interval = "30s"
+    }
+
+    prometheus.relabel "hardware_metrics" {
+      forward_to = [prometheus.remote_write.victoriametrics.receiver]
+      rule {
+        target_label = "cluster"
+        replacement  = "sh8t-el5msa-cluster"
+      }
+    }
+
+    // --- Metrics Group 2: Core Kubelet Internal Metrics ---
+    discovery.relabel "kubelet" {
+      targets = discovery.kubernetes.nodes.targets
+      rule {
+        target_label = "__address__"
+        replacement  = "kubernetes.default.svc:443"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_node_name"]
+        regex         = "(.+)"
+        target_label  = "__metrics_path__"
+        replacement   = "/api/v1/nodes/${1}/proxy/metrics"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_node_name"]
+        target_label  = "node"
+      }
+    }
+
+    prometheus.scrape "kubelet" {
+      targets           = discovery.relabel.kubelet.output
+      forward_to        = [prometheus.relabel.kubelet.receiver]
+      scrape_interval   = "30s"
+      scheme            = "https"
+      scrape_timeout    = "10s"
+      bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+      tls_config {
+        ca_file              = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+        insecure_skip_verify = true
+      }
+    }
+
+    prometheus.relabel "kubelet" {
+      forward_to = [prometheus.remote_write.victoriametrics.receiver]
+      rule {
+        target_label = "cluster"
+        replacement  = "sh8t-el5msa-cluster"
+      }
+    }
+
+    // --- Metrics Group 3: cAdvisor Container Metrics ---
+    discovery.relabel "kubelet_cadvisor" {
+      targets = discovery.kubernetes.nodes.targets
+      rule {
+        target_label = "__address__"
+        replacement  = "kubernetes.default.svc:443"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_node_name"]
+        regex         = "(.+)"
+        target_label  = "__metrics_path__"
+        replacement   = "/api/v1/nodes/${1}/proxy/metrics/cadvisor"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_node_name"]
+        target_label  = "node"
+      }
+    }
+
+    prometheus.scrape "cadvisor" {
+      targets           = discovery.relabel.kubelet_cadvisor.output
+      forward_to        = [prometheus.relabel.cadvisor.receiver]
+      scrape_interval   = "30s"
+      scrape_timeout    = "10s"
+      scheme            = "https"
+      bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+      tls_config {
+        ca_file              = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+        insecure_skip_verify = true
+      }
+    }
+
+    prometheus.relabel "cadvisor" {
+      forward_to = [prometheus.remote_write.victoriametrics.receiver]
+      rule {
+        target_label = "cluster"
+        replacement  = "sh8t-el5msa-cluster"
+      }
+    }
+
+    // --- Metrics Group 4: Custom App Pod Scraping ---
+    discovery.kubernetes "pods_metrics" {
+      role = "pod"
+      namespaces {
+        names = ["sh8t-el5msa", "storage", "registry", "apps", "observability"]
+      }
+    }
+
+    discovery.relabel "pods_metrics" {
+      targets = discovery.kubernetes.pods_metrics.targets
+      rule {
+        source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_scrape"]
+        action        = "keep"
+        regex         = "true"
+      }
+      rule {
+        source_labels = ["__address__", "__meta_kubernetes_pod_annotation_prometheus_io_port"]
+        action        = "replace"
+        regex         = "([^:]+)(?::\\d+)?;(\\d+)"
+        replacement   = "$1:$2"
+        target_label  = "__address__"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_path"]
+        action        = "replace"
+        target_label  = "__metrics_path__"
+        regex         = "(.+)"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "namespace"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
+        separator     = "/"
+        regex         = "ReplicaSet/(.*)-[a-z0-9]+"
+        target_label  = "deployment"
+        replacement   = "$1"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
+        separator     = "/"
+        regex         = "StatefulSet/(.*)"
+        target_label  = "deployment"
+        replacement   = "$1"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
+        separator     = "/"
+        regex         = "DaemonSet/(.*)"
+        target_label  = "deployment"
+        replacement   = "$1"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_app"]
+        target_label  = "service"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_node_name"]
+        target_label  = "node"
+      }
+      rule {
+        target_label = "cluster"
+        replacement  = "sh8t-el5msa-cluster"
+      }
+    }
+
+    prometheus.scrape "pods" {
+      targets         = discovery.relabel.pods_metrics.output
+      forward_to      = [prometheus.remote_write.victoriametrics.receiver]
+      scrape_interval = "30s"
+      scrape_timeout  = "10s"
+    }
+
+    // --- Outbound Remote Write Backend ---
+    prometheus.remote_write "victoriametrics" {
+      endpoint {
+        url = "http://victoriametrics.observability.svc.cluster.local:8428/api/v1/write"
+        queue_config {
+          capacity             = 10000
+          max_shards           = 10
+          min_shards           = 1
+          max_samples_per_send = 5000
+          batch_send_deadline  = "5s"
+        }
+      }
+    }
+
+    // --- Alloy Agent Self-Scrape ---
+    prometheus.exporter.self "alloy" {}
+
+    prometheus.scrape "alloy" {
+      targets    = prometheus.exporter.self.alloy.targets
+      forward_to = [prometheus.remote_write.victoriametrics.receiver]
+    }

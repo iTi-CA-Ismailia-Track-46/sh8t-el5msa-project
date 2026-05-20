@@ -3,10 +3,7 @@ package com.sh8tel5msa.crud.common.kube;
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 import io.fabric8.kubernetes.client.KubernetesClient;
-import io.fabric8.kubernetes.client.dsl.PodResource;
 import io.fabric8.kubernetes.client.dsl.base.ResourceDefinitionContext;
-import java.io.InputStream;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -84,56 +81,5 @@ public class KubeService {
             .inNamespace(namespace)
             .withName(appName)
             .delete();
-    }
-
-    public InputStream streamPodLogs(
-        String namespace,
-        String appName,
-        Integer tail
-    ) {
-        String podName = kubernetesClient
-            .pods()
-            .inNamespace(namespace)
-            .withLabel("app", appName)
-            .list()
-            .getItems()
-            .getFirst()
-            .getMetadata()
-            .getName();
-
-        PodResource pod = kubernetesClient
-            .pods()
-            .inNamespace(namespace)
-            .withName(podName);
-
-        return pod.tailingLines(tail).watchLog().getOutput();
-    }
-
-    public Stream<String> getPodLogs(
-        String namespace,
-        String appName,
-        Integer tail,
-        Integer sinceSeconds
-    ) {
-        String podName = kubernetesClient
-            .pods()
-            .inNamespace(namespace)
-            .withLabel("app", appName)
-            .list()
-            .getItems()
-            .getFirst()
-            .getMetadata()
-            .getName();
-
-        PodResource pod = kubernetesClient
-            .pods()
-            .inNamespace(namespace)
-            .withName(podName);
-
-        return pod
-            .sinceSeconds(sinceSeconds)
-            .tailingLines(tail)
-            .getLog()
-            .lines();
     }
 }

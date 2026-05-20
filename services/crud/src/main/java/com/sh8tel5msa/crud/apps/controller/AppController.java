@@ -16,12 +16,12 @@ import com.sh8tel5msa.crud.common.dto.PaginatedResponse;
 import com.sh8tel5msa.crud.common.errors.GitHubValidationException;
 import com.sh8tel5msa.crud.common.github.GitHubService;
 import com.sh8tel5msa.crud.common.github.VerifyRequest;
-import com.sh8tel5msa.crud.common.kube.KubeService;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
-import com.sh8tel5msa.crud.common.pipeline.PipelineService;
+import com.sh8tel5msa.crud.common.loki.LokiClient;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import java.net.URI;
+import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +30,6 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,7 +40,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import reactor.core.publisher.Flux;
 
@@ -53,14 +51,12 @@ public class AppController {
 
     private final AppService appService;
     private final GitHubService gitHubService;
-    private final PipelineService pipelineService;
     private final DeployerService deployerService;
     private final AppMapper appMapper;
-    private final KubeService kubeService;
+    private final LokiClient lokiClient;
+
     private static final int MAX_LOG_LENGTH = 500;
     private static final int MAX_LOG_TIME_SECONDS = 3600;
-    // 5 minute timeout
-    private static final long MAX_SSE_TIMEOUT = 300_000L;
 
     @PostMapping
     @ResponseStatus(code = HttpStatus.CREATED)
@@ -143,8 +139,6 @@ public class AppController {
         // Will throw if the app isn't owned by user
         var app = appService.getApp(appId);
         var deployment = appService.getLatestDeployment(appId);
-
-        System.out.println(deployment);
 
         return new AppDetailsDto(
             appMapper.toDto(app),
@@ -238,22 +232,13 @@ public class AppController {
         path = "/{appId}/logs/stream",
         produces = MediaType.TEXT_EVENT_STREAM_VALUE
     )
-    public SseEmitter streamLogs(
+    public Flux<String> streamLogs(
         @PathVariable Integer appId,
         @RequestParam(defaultValue = "0") Integer tail
     ) {
         log.info("app_log_stream_requested appId={} tail={}", appId, tail);
         App app = appService.getApp(appId);
-        SseEmitter emitter = new SseEmitter(MAX_SSE_TIMEOUT);
-
-        emitter.onCompletion(() ->
-            log.info("SSE stream completed for app: {}", app.getAppName())
-        );
-        emitter.onTimeout(() ->
-            log.warn("SSE stream timed out for app: {}", app.getAppName())
-        );
-
-        appService.streamAppLogs(app.getAppName(), "apps", tail, emitter);
+        var logs = lokiClient.tailAppLogs(app.getAppName());
 
         log.info(
             "app_log_stream_completed appId={} appName={}",
@@ -261,23 +246,25 @@ public class AppController {
             app.getAppName()
         );
 
-        return emitter;
+        return logs;
     }
 
     @GetMapping("/{appId}/logs")
-    public List<String> getLogs(
+    public List<String> getAppLogs(
         @PathVariable Integer appId,
         @Max(MAX_LOG_LENGTH) @RequestParam(defaultValue = "100") Integer tail,
         @Max(MAX_LOG_TIME_SECONDS) @RequestParam Integer sinceSeconds
     ) {
         log.info("app_logs_requested appId={}", appId);
         App app = appService.getApp(appId);
+        long startTimestampNs =
+            Instant.now().minusSeconds(sinceSeconds).toEpochMilli() *
+            1_000_000L;
 
-        var logs = kubeService.getPodLogs(
-            "apps",
+        var logs = lokiClient.getAppLogs(
             app.getAppName(),
             tail,
-            sinceSeconds
+            startTimestampNs
         );
 
         log.info(
@@ -286,7 +273,18 @@ public class AppController {
             app.getAppName()
         );
 
-        return logs.toList();
+        return logs;
+    }
+
+    @GetMapping("/{appId}/deployments/{deploymentId}/logs")
+    public List<String> getDeploymentLogs(
+        @PathVariable Integer appId,
+        @PathVariable Integer deploymentId
+    ) {
+        log.info("app_logs_requested appId={}", appId);
+        var deployment = appService.getDeployment(appId, deploymentId);
+
+        return lokiClient.getBuildLogs(deployment.getJobName());
     }
 
     @GetMapping(
@@ -311,9 +309,6 @@ public class AppController {
             deployment.getJobName()
         );
 
-        return pipelineService.streamDeploymentLogs(
-            CorrelationIdContext.getOrCreate(),
-            deployment.getJobName()
-        );
+        return lokiClient.tailDeploymentLogs(deployment.getJobName());
     }
 }

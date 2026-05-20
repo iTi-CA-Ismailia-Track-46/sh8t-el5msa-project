@@ -21,3 +21,6 @@ bash ./zot/setup.sh
 
 # Setup reloader (assumes Kubectl and Helm are installed)
 bash ./reloader/setup.sh
+
+# Setup reloader (assumes Kubectl and Helm are installed)
+bash ./observability/setup.sh

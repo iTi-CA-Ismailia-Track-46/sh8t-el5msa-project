@@ -14,6 +14,8 @@ data:
     PIPELINE_SERVICE_SERVER-URL: "http://pipeline.sh8t-el5msa.svc.cluster.local" # From pipeline.service.server-url
     GITHUB_SERVICE_SERVER-URL: "http://github.sh8t-el5msa.svc.cluster.local" # From github.service.server-url
     GITHUB_APP-CREATION-URL: "https://github.com/apps/sh8t-el5msa-platform/installations/new" # From github.app-creation-url
+    LOKI_SERVICE_SERVER-URL: "http://loki.observability.svc.cluster.local:3100" # From loki.service.server-url
+    LOKI_SERVICE_MAX-RETENTION-DAYS: "3" # From loki.service.max-retention-days
     LOG_FORMAT: "pretty"
     SCALAR_ENABLED: "true"
     SCALAR_URL: http://localhost:8080/v3/api-docs

@@ -25,4 +25,3 @@ uuid = { version = "1.23.1", features = ["v4"] }
 utoipa = { version = "5", features = ["axum_extras"] }
 utoipa-axum = "0.2"
 utoipa-scalar = { version = "0.3", features = ["axum"] }
-strip-ansi-escapes = "0.2.1"

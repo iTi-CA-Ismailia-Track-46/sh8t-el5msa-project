@@ -42,8 +42,9 @@ pub async fn create_deployment<'a>(
         ..Default::default()
     });
 
-    let mut labels = BTreeMap::new();
-    labels.insert("app".to_string(), app_name.to_string());
+    let mut pod_labels = BTreeMap::new();
+    pod_labels.insert("app".to_string(), app_name.to_string());
+    pod_labels.insert("sh8t-el5msa/app-name".to_string(), app_name.to_string());
 
     let deployment = Deployment {
         metadata: ObjectMeta {
@@ -54,12 +55,12 @@ pub async fn create_deployment<'a>(
         spec: Some(DeploymentSpec {
             replicas: Some(1),
             selector: LabelSelector {
-                match_labels: Some(labels.clone()),
+                match_labels: Some(pod_labels.clone()),
                 ..Default::default()
             },
             template: PodTemplateSpec {
                 metadata: Some(ObjectMeta {
-                    labels: Some(labels.clone()),
+                    labels: Some(pod_labels.clone()),
                     ..Default::default()
                 }),
                 spec: Some(PodSpec {
@@ -100,7 +101,7 @@ pub async fn create_deployment<'a>(
             ..Default::default()
         },
         spec: Some(ServiceSpec {
-            selector: Some(labels),
+            selector: Some(pod_labels),
             ports: Some(vec![ServicePort {
                 port: 80,
                 target_port: Some(IntOrString::Int(i32::from(port))),
@@ -127,7 +128,7 @@ pub async fn create_http_route(
     client: &Client,
     app_name: &str,
     app_namespace: &str,
-    domain_name: &str
+    domain_name: &str,
 ) -> anyhow::Result<String> {
     let deploy_url = format!("{app_name}.{domain_name}");
 
