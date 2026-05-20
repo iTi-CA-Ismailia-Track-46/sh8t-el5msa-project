@@ -401,6 +401,42 @@ data:
       scrape_timeout  = "10s"
     }
 
+    // --- Metrics Group 5: Kube-State-Metrics ---
+    discovery.kubernetes "ksm_endpoints" {
+      role = "endpoints"
+      namespaces {
+        names = ["observability"]
+      }
+    }
+
+    discovery.relabel "ksm" {
+      targets = discovery.kubernetes.ksm_endpoints.targets
+
+      // Only keep the kube-state-metrics service
+      rule {
+        source_labels = ["__meta_kubernetes_service_name"]
+        action        = "keep"
+        regex         = "kube-state-metrics"
+      }
+      // Only scrape the http-metrics port (8080), not the telemetry port
+      rule {
+        source_labels = ["__meta_kubernetes_endpoint_port_name"]
+        action        = "keep"
+        regex         = "http-metrics"
+      }
+      // Inject the cluster label to match your other metrics
+      rule {
+        target_label = "cluster"
+        replacement  = "sh8t-el5msa-cluster"
+      }
+    }
+
+    prometheus.scrape "kube_state_metrics" {
+      targets         = discovery.relabel.ksm.output
+      forward_to      = [prometheus.remote_write.victoriametrics.receiver]
+      scrape_interval = "30s"
+    }
+
     // --- Outbound Remote Write Backend ---
     prometheus.remote_write "victoriametrics" {
       endpoint {
