@@ -39,6 +39,7 @@ kubectl wait --for=condition=ready pod -l app=victoriametrics -n observability -
 
 cd ../grafana
 
+kubectl apply -k .
 kubectl apply -f config.yml
 kubectl apply -f deployment.yml
 kubectl apply -f httproute.yml
