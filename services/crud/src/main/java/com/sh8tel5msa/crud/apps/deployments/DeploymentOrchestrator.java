@@ -1,8 +1,7 @@
-package com.sh8tel5msa.crud.apps;
+package com.sh8tel5msa.crud.apps.deployments;
 
-import com.sh8tel5msa.crud.apps.deployments.BuildStatus;
-import com.sh8tel5msa.crud.apps.deployments.Deployment;
-import com.sh8tel5msa.crud.apps.deployments.TriggerType;
+import com.sh8tel5msa.crud.apps.App;
+import com.sh8tel5msa.crud.apps.AppMapper;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig.ServerConfig;
@@ -17,25 +16,26 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class DeployerService {
+public class DeploymentOrchestrator {
 
     // Must use as we communicate with external services
     private final AppMapper appMapper;
     private final PipelineService pipelineService;
-    private final AppService appService;
+    private final DeploymentService deploymentService;
 
     public Deployment startDeployment(
         App app,
         TriggerType triggerType,
         String commitSha
     ) {
-        log.info(
-            "pipeline_deploy_requested appId={} appName={} trigger={} reference={}",
-            app.getId(),
-            app.getAppName(),
-            triggerType,
-            commitSha
-        );
+        log.atInfo()
+            .setMessage("Starting deployment")
+            .addKeyValue("action", "start_deployment")
+            .addKeyValue("app_id", app.getId())
+            .addKeyValue("app_name", app.getAppName())
+            .addKeyValue("trigger", triggerType)
+            .addKeyValue("commit_sha", commitSha)
+            .log();
 
         AppConfig config = switch (app.getAppType()) {
             case SERVER -> new ServerConfig(app.getPort());
@@ -58,12 +58,16 @@ public class DeployerService {
             CorrelationIdContext.getOrCreate(),
             deployRequest
         );
-        log.info(
-            "pipeline_deploy_accepted appId={} jobName={} statusType={}",
-            app.getId(),
-            resp.jobName(),
-            resp.status().getClass().getSimpleName()
-        );
+        log.atInfo()
+            .setMessage("Pipeline deploy accepted")
+            .addKeyValue("action", "pipeline_deploy_accepted")
+            .addKeyValue("app_id", app.getId())
+            .addKeyValue("job_name", resp.jobName())
+            .addKeyValue(
+                "initial_status",
+                resp.status().getClass().getSimpleName()
+            )
+            .log();
 
         var initialStatus = switch (resp.status()) {
             case DeployStatus.Building _ -> BuildStatus.BUILDING;
@@ -71,7 +75,7 @@ public class DeployerService {
             case DeployStatus.Failed _ -> BuildStatus.FAILED;
         };
 
-        return appService.createDeployment(
+        var deployment = deploymentService.createDeployment(
             app.getId(),
             commitSha,
             resp.jobName(),
@@ -79,5 +83,14 @@ public class DeployerService {
             initialStatus,
             triggerType
         );
+
+        log.atInfo()
+            .setMessage("Deployment started")
+            .addKeyValue("action", "start_deployment_success")
+            .addKeyValue("app_id", app.getId())
+            .addKeyValue("deployment_id", deployment.getId())
+            .addKeyValue("job_name", deployment.getJobName())
+            .log();
+        return deployment;
     }
 }

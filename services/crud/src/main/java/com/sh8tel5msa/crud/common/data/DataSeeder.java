@@ -32,13 +32,19 @@ public class DataSeeder implements CommandLineRunner {
     public void run(String... args) {
         String mockUsername = "MoCl48254";
         if (userRepository.findByUsername(mockUsername).isPresent()) {
-            log.info("Mock data already exists. Skipping seeder.");
+            log.atInfo()
+                .setMessage("Mock data already exists")
+                .addKeyValue("action", "seed_data_skipped")
+                .addKeyValue("username", mockUsername)
+                .log();
             return;
         }
 
-        log.info(
-            "No mock data found. Seeding database with development entities..."
-        );
+        log.atInfo()
+            .setMessage("Seeding development data")
+            .addKeyValue("action", "seed_data_started")
+            .addKeyValue("username", mockUsername)
+            .log();
 
         // 1. Create User
         var user = new User();
@@ -104,6 +110,10 @@ public class DataSeeder implements CommandLineRunner {
         );
         deploymentRepository.save(staticDeployment);
 
-        log.info("Successfully seeded database for user '{}'", mockUsername);
+        log.atInfo()
+            .setMessage("Seeded development data")
+            .addKeyValue("action", "seed_data_completed")
+            .addKeyValue("username", mockUsername)
+            .log();
     }
 }

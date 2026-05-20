@@ -46,25 +46,39 @@ public class StorageService {
 
                 for (Result<DeleteResult.Error> errorResult : deleteErrors) {
                     DeleteResult.Error error = errorResult.get();
-                    log.warn(
-                        "Failed to delete object: " +
-                            error.objectName() +
-                            "; " +
-                            error.message()
-                    );
+                    log.atWarn()
+                        .setMessage("Failed to delete bucket object")
+                        .addKeyValue("action", "delete_bucket_object_failed")
+                        .addKeyValue("bucket_name", bucketName)
+                        .addKeyValue("object_name", error.objectName())
+                        .addKeyValue("error", error.message())
+                        .log();
                 }
-                log.info("Successfully emptied all objects from the bucket.");
+                log.atInfo()
+                    .setMessage("Emptied bucket objects")
+                    .addKeyValue("action", "delete_bucket_objects_success")
+                    .addKeyValue("bucket_name", bucketName)
+                    .addKeyValue("count", objectsToDelete.size())
+                    .log();
             }
 
             minioClient.removeBucket(
                 RemoveBucketArgs.builder().bucket(bucketName).build()
             );
 
-            log.info("Bucket '" + bucketName + "' deleted successfully.");
+            log.atInfo()
+                .setMessage("Deleted bucket")
+                .addKeyValue("action", "delete_bucket_success")
+                .addKeyValue("bucket_name", bucketName)
+                .log();
         } catch (Exception e) {
-            log.error(
-                "Error occurred while deleting bucket: " + e.getMessage()
-            );
+            log.atError()
+                .setMessage("Failed to delete bucket")
+                .addKeyValue("action", "delete_bucket_failed")
+                .addKeyValue("bucket_name", bucketName)
+                .addKeyValue("error", e.getMessage())
+                .setCause(e)
+                .log();
         }
     }
 }

@@ -81,11 +81,13 @@ public class AuthFilter extends OncePerRequestFilter {
                 userContext.setUsername(username);
             }
         } catch (Exception e) {
-            log.error(
-                "auth_verification_failed endpoint={} error={}",
-                AUTH_URL,
-                e.getMessage()
-            );
+            log.atError()
+                .setMessage("Authentication verification failed")
+                .addKeyValue("action", "auth_verification_failed")
+                .addKeyValue("endpoint", AUTH_URL)
+                .addKeyValue("error", e.getMessage())
+                .setCause(e)
+                .log();
             SecurityContextHolder.clearContext();
         }
     }

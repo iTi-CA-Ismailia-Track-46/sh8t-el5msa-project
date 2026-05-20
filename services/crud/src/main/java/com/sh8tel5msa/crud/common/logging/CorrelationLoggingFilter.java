@@ -52,29 +52,32 @@ public class CorrelationLoggingFilter extends OncePerRequestFilter {
             int status = response.getStatus();
 
             if (status >= 500) {
-                log.error(
-                    "http_request_completed method={} path={} status={} durationMs={}",
-                    request.getMethod(),
-                    request.getRequestURI(),
-                    status,
-                    durationMs
-                );
+                log.atError()
+                    .setMessage("HTTP request completed")
+                    .addKeyValue("action", "http_request_completed")
+                    .addKeyValue("method", request.getMethod())
+                    .addKeyValue("path", request.getRequestURI())
+                    .addKeyValue("status", status)
+                    .addKeyValue("duration_ms", durationMs)
+                    .log();
             } else if (status >= 400) {
-                log.warn(
-                    "http_request_completed method={} path={} status={} durationMs={}",
-                    request.getMethod(),
-                    request.getRequestURI(),
-                    status,
-                    durationMs
-                );
+                log.atWarn()
+                    .setMessage("HTTP request completed")
+                    .addKeyValue("action", "http_request_completed")
+                    .addKeyValue("method", request.getMethod())
+                    .addKeyValue("path", request.getRequestURI())
+                    .addKeyValue("status", status)
+                    .addKeyValue("duration_ms", durationMs)
+                    .log();
             } else {
-                log.info(
-                    "http_request_completed method={} path={} status={} durationMs={}",
-                    request.getMethod(),
-                    request.getRequestURI(),
-                    status,
-                    durationMs
-                );
+                log.atInfo()
+                    .setMessage("HTTP request completed")
+                    .addKeyValue("action", "http_request_completed")
+                    .addKeyValue("method", request.getMethod())
+                    .addKeyValue("path", request.getRequestURI())
+                    .addKeyValue("status", status)
+                    .addKeyValue("duration_ms", durationMs)
+                    .log();
             }
 
             MDC.remove(CorrelationIdContext.MDC_KEY);

@@ -19,6 +19,12 @@ public interface AppMapper {
     @Mapping(target = "envVars", ignore = true)
     @Mapping(target = "deployments", ignore = true)
     @Mapping(target = "user", ignore = true)
+    @Mapping(target = "appType", ignore = true)
+    @Mapping(target = "port", ignore = true)
+    @Mapping(target = "buildCommand", ignore = true)
+    @Mapping(target = "outDir", ignore = true)
+    @Mapping(target = "currentJobName", ignore = true)
+    @Mapping(target = "currentSha", ignore = true)
     App fromDto(AppDto dto);
 
     @Mapping(target = "envVars", ignore = true)
@@ -31,6 +37,13 @@ public interface AppMapper {
         qualifiedByName = "mapBuildCommand"
     )
     @Mapping(target = "outDir", source = "dto", qualifiedByName = "mapOutDir")
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "status", ignore = true)
+    @Mapping(target = "url", ignore = true)
+    @Mapping(target = "currentJobName", ignore = true)
+    @Mapping(target = "currentSha", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     App fromDto(CreateAppDto dto);
 
     // Deployments
@@ -38,6 +51,11 @@ public interface AppMapper {
 
     // Env Vars
     EnvVarDto toDto(EnvVar entity);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "app", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     EnvVar fromDto(EnvVarDto dto);
 
     @Named("mapPort")

@@ -36,14 +36,14 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/apps/{appId}/redeploy': {
+	'/apps/{appId}/deployments': {
 		parameters: {
 			query?: never;
 			header?: never;
 			path?: never;
 			cookie?: never;
 		};
-		get?: never;
+		get: operations['getAppDeployments'];
 		put?: never;
 		post: operations['redeployApp'];
 		delete?: never;
@@ -132,14 +132,30 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/apps/{appId}/deployments': {
+	'/apps/{appId}/deployments/{deploymentId}/logs': {
 		parameters: {
 			query?: never;
 			header?: never;
 			path?: never;
 			cookie?: never;
 		};
-		get: operations['getAppDeployments'];
+		get: operations['getDeploymentLogs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/deployments/{deploymentId}/logs/stream': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['getDeploymentLogStream'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -397,6 +413,30 @@ export interface operations {
 			};
 		};
 	};
+	getAppDeployments: {
+		parameters: {
+			query: {
+				pageable: components['schemas']['Pageable'];
+			};
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['PaginatedResponseDeploymentDto'];
+				};
+			};
+		};
+	};
 	redeployApp: {
 		parameters: {
 			query?: never;
@@ -550,14 +590,13 @@ export interface operations {
 			};
 		};
 	};
-	getAppDeployments: {
+	getDeploymentLogs: {
 		parameters: {
-			query: {
-				pageable: components['schemas']['Pageable'];
-			};
+			query?: never;
 			header?: never;
 			path: {
 				appId: number;
+				deploymentId: number;
 			};
 			cookie?: never;
 		};
@@ -569,7 +608,30 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'*/*': components['schemas']['PaginatedResponseDeploymentDto'];
+					'*/*': string[];
+				};
+			};
+		};
+	};
+	getDeploymentLogStream: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+				deploymentId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/event-stream': string[];
 				};
 			};
 		};

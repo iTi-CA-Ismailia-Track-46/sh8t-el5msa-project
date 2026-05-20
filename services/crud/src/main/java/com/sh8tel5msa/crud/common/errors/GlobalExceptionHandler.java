@@ -24,6 +24,13 @@ public class GlobalExceptionHandler {
         ResourceNotFoundException ex,
         HttpServletRequest request
     ) {
+        log.atWarn()
+            .setMessage("Returning error response")
+            .addKeyValue("action", "error_response")
+            .addKeyValue("status", HttpStatus.NOT_FOUND.value())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("error_message", ex.getMessage())
+            .log();
         var problem = buildProblemDetail(
             HttpStatus.NOT_FOUND,
             ex.getMessage(),
@@ -39,8 +46,7 @@ public class GlobalExceptionHandler {
         HttpServletRequest request
     ) {
         Map<String, String> fieldErrors = new HashMap<>();
-        ex
-            .getBindingResult()
+        ex.getBindingResult()
             .getAllErrors()
             .forEach(error -> {
                 String fieldName = ((FieldError) error).getField();
@@ -48,6 +54,13 @@ public class GlobalExceptionHandler {
                 fieldErrors.put(fieldName, errorMessage);
             });
 
+        log.atWarn()
+            .setMessage("Validation failed")
+            .addKeyValue("action", "error_response")
+            .addKeyValue("status", HttpStatus.UNPROCESSABLE_CONTENT.value())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("errors", fieldErrors)
+            .log();
         var problem = buildProblemDetail(
             HttpStatus.UNPROCESSABLE_CONTENT,
             "Validation failed",
@@ -63,6 +76,13 @@ public class GlobalExceptionHandler {
         BadCredentialsException ex,
         HttpServletRequest request
     ) {
+        log.atWarn()
+            .setMessage("Returning error response")
+            .addKeyValue("action", "error_response")
+            .addKeyValue("status", HttpStatus.UNAUTHORIZED.value())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("error_message", ex.getMessage())
+            .log();
         var problem = buildProblemDetail(
             HttpStatus.UNAUTHORIZED,
             ex.getMessage(),
@@ -77,6 +97,13 @@ public class GlobalExceptionHandler {
         AuthorizationDeniedException ex,
         HttpServletRequest request
     ) {
+        log.atWarn()
+            .setMessage("Returning error response")
+            .addKeyValue("action", "error_response")
+            .addKeyValue("status", HttpStatus.FORBIDDEN.value())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("error_message", ex.getMessage())
+            .log();
         var problem = buildProblemDetail(
             HttpStatus.FORBIDDEN,
             ex.getMessage(),
@@ -91,6 +118,13 @@ public class GlobalExceptionHandler {
         ResourceAlreadyExistsException ex,
         HttpServletRequest request
     ) {
+        log.atWarn()
+            .setMessage("Returning error response")
+            .addKeyValue("action", "error_response")
+            .addKeyValue("status", HttpStatus.CONFLICT.value())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("error_message", ex.getMessage())
+            .log();
         var problem = buildProblemDetail(
             HttpStatus.CONFLICT,
             ex.getMessage(),
@@ -105,6 +139,13 @@ public class GlobalExceptionHandler {
         GitHubValidationException ex,
         HttpServletRequest request
     ) {
+        log.atWarn()
+            .setMessage("Returning error response")
+            .addKeyValue("action", "error_response")
+            .addKeyValue("status", HttpStatus.BAD_REQUEST.value())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("error_message", ex.getMessage())
+            .log();
         var problem = buildProblemDetail(
             HttpStatus.BAD_REQUEST,
             ex.getMessage(),
@@ -115,23 +156,24 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(problem, HttpStatus.BAD_REQUEST);
     }
 
-    @ExceptionHandler(RuntimeException.class)
+    @ExceptionHandler(Exception.class)
     public ResponseEntity<ProblemDetail> catchAll(
-        RuntimeException ex,
+        Exception ex,
         HttpServletRequest request
     ) {
-        var safeErrorMessage = ex.getMessage() == null
-            ? "n/a"
-            : ex.getMessage().replace("\"", "'").replaceAll("[\\r\\n]+", " ");
-        log.error(
-            "request_failed path={} errorType={} error={}",
-            request.getRequestURI(),
-            ex.getClass().getSimpleName(),
-            safeErrorMessage
-        );
+        log.atError()
+            .setMessage("Unexpected error occurred")
+            .addKeyValue("action", "unexpected_error_occurred")
+            .addKeyValue("method", request.getMethod())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("error_type", ex.getClass().getSimpleName())
+            .addKeyValue("error_message", ex.getMessage())
+            .setCause(ex) // This logs the full stack trace
+            .log();
+
         var problem = buildProblemDetail(
             HttpStatus.INTERNAL_SERVER_ERROR,
-            "Something went wrong",
+            "An unexpected error occurred. Please contact support with the correlation ID.",
             request
         );
 
