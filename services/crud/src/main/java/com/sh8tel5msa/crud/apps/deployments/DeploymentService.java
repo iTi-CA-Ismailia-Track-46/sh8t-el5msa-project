@@ -29,6 +29,7 @@ public class DeploymentService {
         String jobName,
         String imageTag,
         BuildStatus buildStatus,
+        String envSnapshot,
         TriggerType triggerType
     ) {
         log.info(
@@ -49,6 +50,7 @@ public class DeploymentService {
         deployment.setTriggeredBy(triggerType);
         deployment.setStatus(buildStatus);
         deployment.setApp(appRef);
+        deployment.setEnvSnapshot(envSnapshot);
 
         appRepository.save(appRef);
         var savedDeployment = deploymentRepository.save(deployment);

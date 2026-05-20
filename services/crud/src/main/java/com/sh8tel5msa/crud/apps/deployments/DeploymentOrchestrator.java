@@ -12,6 +12,7 @@ import com.sh8tel5msa.crud.common.pipeline.PipelineService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
 @Service
@@ -22,6 +23,7 @@ public class DeploymentOrchestrator {
     private final AppMapper appMapper;
     private final PipelineService pipelineService;
     private final DeploymentService deploymentService;
+    private ObjectMapper objectMapper = new ObjectMapper();
 
     public Deployment startDeployment(
         App app,
@@ -44,12 +46,13 @@ public class DeploymentOrchestrator {
             );
         };
 
+        var envVars = app.getEnvVars().stream().map(appMapper::toDto).toList();
         var deployRequest = new DeployRequest(
             app.getRepoUrl(),
             app.getBranch(),
             commitSha,
             app.getAppName(),
-            app.getEnvVars().stream().map(appMapper::toDto).toList(),
+            envVars,
             config
         );
 
@@ -70,12 +73,14 @@ public class DeploymentOrchestrator {
             case DeployStatus.Failed _ -> BuildStatus.FAILED;
         };
 
+        String envSnapshot = objectMapper.writeValueAsString(envVars);
         var deployment = deploymentService.createDeployment(
             app.getId(),
             commitSha,
             resp.jobName(),
             null,
             initialStatus,
+            envSnapshot,
             triggerType
         );
 
