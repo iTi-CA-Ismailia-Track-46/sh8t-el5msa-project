@@ -37,6 +37,27 @@ data:
       stage.labels {
         values = { level = "" }
       }
+      // Route through the global cleaner instead of straight to the writer
+      forward_to = [loki.process.clean_logs.receiver] 
+    }
+
+    // ====================================================================
+    // GLOBAL LOG CLEANER (Applies to ALL streams)
+    // ====================================================================
+    loki.process "clean_logs" {
+      // 1. Shorten registry URLs
+      stage.replace {
+        expression = "(zot\\.registry\\.svc\\.cluster\\.local)"
+        replace    = "registry"
+      }
+
+      // 2. Strip out trailing/rogue newlines and carriage returns
+      stage.replace {
+        expression = "(\\r|\\n)"
+        replace    = " "
+      }
+
+      // Final destination: Write to Loki
       forward_to = [loki.write.local.receiver]
     }
 
@@ -158,21 +179,12 @@ data:
     }
 
     loki.process "clean_kaniko" {
-      forward_to = [loki.write.local.receiver]
+      // Forward to the global log cleaner
+      forward_to = [loki.process.clean_logs.receiver]
 
       stage.drop {
         expression = "(\\r)"
-    }
-
-      stage.replace {
-        expression = "(zot\\.registry\\.svc\\.cluster\\.local)"
-        replace    = "registry"
-    }
-
-      stage.replace {
-        expression = "(\\n)"
-        replace    = ""
-    }
+      }
 
       stage.regex {
         expression = `^"?(?P<level>INFO|WARN|ERROR|FATAL)\[\d+\]`
@@ -227,21 +239,12 @@ data:
     }
 
     loki.process "clean_apps" {
-      forward_to = [loki.write.local.receiver]
+      // Forward to the global log cleaner
+      forward_to = [loki.process.clean_logs.receiver]
 
       stage.json {
         expressions = { "level" = "", "msg" = "" }
       }
-
-      stage.replace {
-        expression = "(zot\\.registry\\.svc\\.cluster\\.local)"
-        replace    = "registry"
-    }
-
-      stage.replace {
-        expression = "(\\r|\\n)"
-        replace    = " "
-    }
 
       stage.regex {
         expression = `^"?(?P<level>INFO|WARN|ERROR|FATAL)\[\d+\]`
@@ -286,7 +289,7 @@ data:
 
     prometheus.scrape "cadvisor" {
       targets           = discovery.relabel.kubelet_cadvisor.output
-      forward_to         = [prometheus.relabel.cadvisor.receiver]
+      forward_to        = [prometheus.relabel.cadvisor.receiver]
       scrape_interval   = "30s"
       scrape_timeout    = "10s"
       bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
