@@ -6,69 +6,70 @@ metadata:
 data:
   config.alloy: |
     // ====================================================================
-    // LOGS COLLECTION & WRITERS
+    // LOGS COLLECTION & PROCESSING ENGINE (Unified)
     // ====================================================================
     
-    // Tail logs from discovered system pods
+    // Stream 1: Core Pod Logs
     loki.source.kubernetes "pods" {
       targets    = discovery.relabel.pods.output
-      forward_to = [loki.process.parse_logs.receiver]
+      forward_to = [loki.process.clean_logs.receiver]
     }
 
-    // Process and parse microservice logs
-    loki.process "parse_logs" {
+    // Stream 2: Kaniko Build Logs
+    loki.source.kubernetes "kaniko_streams" {
+      targets    = discovery.relabel.kaniko_logs.output
+      forward_to = [loki.process.clean_logs.receiver]
+    }
+
+    // Stream 3: App Deployment Logs
+    loki.source.kubernetes "app_streams" {
+      targets    = discovery.relabel.app_logs.output
+      forward_to = [loki.process.clean_logs.receiver]
+    }
+
+    // Central Processing Pipeline for ALL Log Streams
+    loki.process "clean_logs" {
       stage.cri {}
-      
-      // Extract structured fields including trace context
+
+      // 1. Extract structured fields from JSON formatted logs
       stage.json {
         expressions = {
-          level      = "level",
-          msg        = "msg",
-          timestamp  = "timestamp",
-          method     = "method",
-          path       = "path",
-          status     = "status",
-          duration   = "duration",
-          error      = "error",
-          trace_id   = "trace_id",
-          span_id    = "span_id",
+          level    = "level",
+          msg      = "msg",
+          timestamp = "timestamp",
+          method   = "method",
+          path     = "path",
+          status   = "status",
+          duration = "duration",
+          error    = "error",
         }
       }
-      
+
+      // 2. Fallback regex to capture log level for non-JSON or standard text streams (like Kaniko/App text)
       stage.regex {
-        expression = "(?i)(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)"
-        source     = "content"
+        expression = `(?i)^"?((?P<level>TRACE|DEBUG|INFO|WARN|ERROR|FATAL))(\[\d+\])?`
       }
-      
+
+      // 3. Promote extracted level to a searchable Loki label
       stage.labels {
         values = { level = "" }
       }
-      
-      // Route through the global cleaner
-      forward_to = [loki.process.clean_logs.receiver] 
-    }
 
-    // ====================================================================
-    // GLOBAL LOG CLEANER (Applies to ALL streams)
-    // ====================================================================
-    loki.process "clean_logs" {
-      // 1. Shorten registry URLs
+      // 4. Global Log Normalization & Cleaning Rules
       stage.replace {
         expression = "(zot\\.registry\\.svc\\.cluster\\.local)"
         replace    = "registry"
       }
 
-      // 2. Strip out trailing/rogue newlines and carriage returns
       stage.replace {
         expression = "(\\r|\\n)"
         replace    = " "
       }
 
-      // Final destination: Write to Loki (with trace extraction)
       forward_to = [loki.write.local.receiver]
     }
 
-    // Unified Loki Writer with trace support
+    // Unified Loki Writer
     loki.write "local" {
       endpoint {
         url        = "http://loki.observability.svc.cluster.local:3100/loki/api/v1/push"
@@ -81,13 +82,13 @@ data:
     }
 
     // ====================================================================
-    // SERVICE DISCOVERY: Core Infrastructure Namespaces
+    // SERVICE DISCOVERY: Kubernetes Pod Infrastructure
     // ====================================================================
     
     discovery.kubernetes "pods" {
       role = "pod"
       namespaces {
-        names = ["sh8t-el5msa", "storage", "registry", "apps"]
+        names = ["sh8t-el5msa", "storage", "registry", "apps", "observability"]
       }
     }
 
@@ -148,10 +149,7 @@ data:
       }
     }
 
-    // ====================================================================
-    // STREAM 1: Kaniko Build Logs (Namespace: build-pipeline)
-    // ====================================================================
-
+    // --- Stream Discovery: Kaniko Build Jobs ---
     discovery.kubernetes "kaniko_jobs" {
       role = "pod"
       namespaces {
@@ -176,7 +174,6 @@ data:
         source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_build_id"]
         target_label  = "sh8t_el5msa_build_id"
       }
-      
       rule {
         source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
         separator     = "/"
@@ -185,31 +182,7 @@ data:
       }
     }
 
-    loki.process "clean_kaniko" {
-      forward_to = [loki.process.clean_logs.receiver]
-
-      stage.drop {
-        expression = "(\\r)"
-      }
-
-      stage.regex {
-        expression = `^"?(?P<level>INFO|WARN|ERROR|FATAL)\[\d+\]`
-      }
-
-      stage.labels {
-        values = { level = "" }
-      }
-    }
-
-    loki.source.kubernetes "kaniko_streams" {
-      targets    = discovery.relabel.kaniko_logs.output
-      forward_to = [loki.process.clean_kaniko.receiver]
-    }
-
-    // ====================================================================
-    // STREAM 2: App Deployment Logs (Namespace: apps)
-    // ====================================================================
-
+    // --- Stream Discovery: Dedicated App Deployments ---
     discovery.kubernetes "app_deployments" {
       role = "pod"
       namespaces {
@@ -234,7 +207,6 @@ data:
         source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_app_name"]
         target_label  = "sh8t_el5msa_app_name"
       }
-
       rule {
         source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
         separator     = "/"
@@ -243,36 +215,35 @@ data:
       }
     }
 
-    loki.process "clean_apps" {
-      forward_to = [loki.process.clean_logs.receiver]
-
-      stage.json {
-        expressions = { "level" = "", "msg" = "" }
-      }
-
-      stage.regex {
-        expression = `^"?(?P<level>INFO|WARN|ERROR|FATAL)\[\d+\]`
-      }
-
-      stage.labels {
-        values = { level = "" }
-      }
-    }
-
-    loki.source.kubernetes "app_streams" {
-      targets    = discovery.relabel.app_logs.output
-      forward_to = [loki.process.clean_apps.receiver]
-    }
-
     // ====================================================================
-    // METRICS COLLECTION ENGINE (Now sending to VictoriaMetrics)
+    // METRICS COLLECTION ENGINE (VictoriaMetrics Outbound)
     // ====================================================================
 
     discovery.kubernetes "nodes" {
       role = "node"
     }
 
-    // --- Node Resource Scraper 1: Core Kubelet Metrics ---
+    // --- Metrics Group 1: Infrastructure Node Hardware Exporter ---
+    prometheus.exporter.unix "node_exporter" {
+      procfs_path = "/proc"
+      sysfs_path  = "/sys"
+    }
+
+    prometheus.scrape "hardware_metrics" {
+      targets         = prometheus.exporter.unix.node_exporter.targets
+      forward_to      = [prometheus.relabel.hardware_metrics.receiver]
+      scrape_interval = "30s"
+    }
+
+    prometheus.relabel "hardware_metrics" {
+      forward_to = [prometheus.remote_write.victoriametrics.receiver]
+      rule {
+        target_label = "cluster"
+        replacement  = "sh8t-el5msa-cluster"
+      }
+    }
+
+    // --- Metrics Group 2: Core Kubelet Internal Metrics ---
     discovery.relabel "kubelet" {
       targets = discovery.kubernetes.nodes.targets
       rule {
@@ -312,7 +283,7 @@ data:
       }
     }
 
-    // --- Node Resource Scraper 2: cAdvisor Container Metrics ---
+    // --- Metrics Group 3: cAdvisor Container Metrics ---
     discovery.relabel "kubelet_cadvisor" {
       targets = discovery.kubernetes.nodes.targets
       rule {
@@ -352,11 +323,11 @@ data:
       }
     }
 
-    // --- Custom App Pod Metrics ---
+    // --- Metrics Group 4: Custom App Pod Scraping ---
     discovery.kubernetes "pods_metrics" {
       role = "pod"
       namespaces {
-        names = ["sh8t-el5msa", "storage", "registry", "apps"]
+        names = ["sh8t-el5msa", "storage", "registry", "apps", "observability"]
       }
     }
 
@@ -424,13 +395,13 @@ data:
     }
 
     prometheus.scrape "pods" {
-      targets    = discovery.relabel.pods_metrics.output
-      forward_to = [prometheus.remote_write.victoriametrics.receiver]
+      targets         = discovery.relabel.pods_metrics.output
+      forward_to      = [prometheus.remote_write.victoriametrics.receiver]
       scrape_interval = "30s"
       scrape_timeout  = "10s"
     }
 
-    // Remote write to VictoriaMetrics (instead of Prometheus)
+    // --- Outbound Remote Write Backend ---
     prometheus.remote_write "victoriametrics" {
       endpoint {
         url = "http://victoriametrics.observability.svc.cluster.local:8428/api/v1/write"
@@ -444,7 +415,7 @@ data:
       }
     }
 
-    // Alloy self-monitoring
+    // --- Alloy Agent Self-Scrape ---
     prometheus.exporter.self "alloy" {}
 
     prometheus.scrape "alloy" {
