@@ -18,6 +18,8 @@ data:
     // Process and parse microservice logs
     loki.process "parse_logs" {
       stage.cri {}
+      
+      // Extract structured fields including trace context
       stage.json {
         expressions = {
           level      = "level",
@@ -28,16 +30,21 @@ data:
           status     = "status",
           duration   = "duration",
           error      = "error",
+          trace_id   = "trace_id",
+          span_id    = "span_id",
         }
       }
+      
       stage.regex {
         expression = "(?i)(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)"
         source     = "content"
       }
+      
       stage.labels {
         values = { level = "" }
       }
-      // Route through the global cleaner instead of straight to the writer
+      
+      // Route through the global cleaner
       forward_to = [loki.process.clean_logs.receiver] 
     }
 
@@ -57,16 +64,16 @@ data:
         replace    = " "
       }
 
-      // Final destination: Write to Loki
+      // Final destination: Write to Loki (with trace extraction)
       forward_to = [loki.write.local.receiver]
     }
 
-    // Unified Loki Writer with low-latency configuration
+    // Unified Loki Writer with trace support
     loki.write "local" {
       endpoint {
         url        = "http://loki.observability.svc.cluster.local:3100/loki/api/v1/push"
         batch_wait = "200ms" 
-        batch_size = "1MB"   // Fixed: Expects data size payload capacity
+        batch_size = "1MB"
       }
       external_labels = {
         cluster = "sh8t-el5msa-cluster",
@@ -179,7 +186,6 @@ data:
     }
 
     loki.process "clean_kaniko" {
-      // Forward to the global log cleaner
       forward_to = [loki.process.clean_logs.receiver]
 
       stage.drop {
@@ -199,7 +205,6 @@ data:
       targets    = discovery.relabel.kaniko_logs.output
       forward_to = [loki.process.clean_kaniko.receiver]
     }
-
 
     // ====================================================================
     // STREAM 2: App Deployment Logs (Namespace: apps)
@@ -239,7 +244,6 @@ data:
     }
 
     loki.process "clean_apps" {
-      // Forward to the global log cleaner
       forward_to = [loki.process.clean_logs.receiver]
 
       stage.json {
@@ -260,9 +264,8 @@ data:
       forward_to = [loki.process.clean_apps.receiver]
     }
 
-
     // ====================================================================
-    // METRICS COLLECTION ENGINE
+    // METRICS COLLECTION ENGINE (Now sending to VictoriaMetrics)
     // ====================================================================
 
     discovery.kubernetes "nodes" {
@@ -300,7 +303,7 @@ data:
     }
 
     prometheus.relabel "cadvisor" {
-      forward_to = [prometheus.remote_write.default.receiver]
+      forward_to = [prometheus.remote_write.victoriametrics.receiver]
       rule {
         target_label = "cluster"
         replacement  = "sh8t-el5msa-cluster"
@@ -310,7 +313,7 @@ data:
     discovery.kubernetes "pods_metrics" {
       role = "pod"
       namespaces {
-        names = ["apps", "sh8t-el5msa", "storage", "registry", "observability"]
+        names = ["sh8t-el5msa", "storage", "registry"]
       }
     }
 
@@ -379,14 +382,15 @@ data:
 
     prometheus.scrape "pods" {
       targets    = discovery.relabel.pods_metrics.output
-      forward_to = [prometheus.remote_write.default.receiver]
+      forward_to = [prometheus.remote_write.victoriametrics.receiver]
       scrape_interval = "30s"
       scrape_timeout  = "10s"
     }
 
-    prometheus.remote_write "default" {
+    // Remote write to VictoriaMetrics (instead of Prometheus)
+    prometheus.remote_write "victoriametrics" {
       endpoint {
-        url = "http://prometheus.observability.svc.cluster.local:9090/api/v1/write"
+        url = "http://victoriametrics.observability.svc.cluster.local:8428/api/v1/write"
         queue_config {
           capacity             = 10000
           max_shards           = 10
@@ -397,9 +401,10 @@ data:
       }
     }
 
+    // Alloy self-monitoring
     prometheus.exporter.self "alloy" {}
 
     prometheus.scrape "alloy" {
       targets    = prometheus.exporter.self.alloy.targets
-      forward_to = [prometheus.remote_write.default.receiver]
+      forward_to = [prometheus.remote_write.victoriametrics.receiver]
     }
