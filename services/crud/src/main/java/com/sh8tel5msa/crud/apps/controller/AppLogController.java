@@ -37,12 +37,12 @@ public class AppLogController {
         @PathVariable Integer appId,
         @RequestParam(defaultValue = "0") Integer tail
     ) {
-        log.info("app_log_stream_requested appId={} tail={}", appId, tail);
+        log.info("action=stream_app_logs app_id={} tail={}", appId, tail);
         App app = appService.getApp(appId);
         var logs = lokiClient.tailAppLogs(app.getAppName());
 
         log.info(
-            "app_log_stream_completed appId={} appName={}",
+            "action=stream_app_logs_started app_id={} app_name={}",
             appId,
             app.getAppName()
         );
@@ -56,15 +56,21 @@ public class AppLogController {
         @Max(MAX_LOG_LENGTH) @RequestParam(defaultValue = "100") Integer tail,
         @Max(MAX_LOG_TIME_SECONDS) @RequestParam Integer sinceSeconds
     ) {
-        log.info("app_logs_requested appId={}", appId);
+        log.info(
+            "action=get_app_logs app_id={} tail={} since_seconds={}",
+            appId,
+            tail,
+            sinceSeconds
+        );
         App app = appService.getApp(appId);
 
         var logs = lokiClient.getAppLogs(app.getAppName(), tail, sinceSeconds);
 
         log.info(
-            "app_logs_completed appId={} appName={}",
+            "action=get_app_logs_success app_id={} app_name={} count={}",
             appId,
-            app.getAppName()
+            app.getAppName(),
+            logs.size()
         );
 
         return logs;
@@ -75,10 +81,24 @@ public class AppLogController {
         @PathVariable Integer appId,
         @PathVariable Integer deploymentId
     ) {
-        log.info("app_logs_requested appId={}", appId);
+        log.info(
+            "action=get_deployment_logs app_id={} deployment_id={}",
+            appId,
+            deploymentId
+        );
         var deployment = deploymentService.getDeployment(appId, deploymentId);
 
-        return lokiClient.getBuildLogs(deployment.getJobName());
+        var logs = lokiClient.getBuildLogs(deployment.getJobName());
+
+        log.info(
+            "action=get_deployment_logs_success app_id={} deployment_id={} job_name={} count={}",
+            appId,
+            deploymentId,
+            deployment.getJobName(),
+            logs.size()
+        );
+
+        return logs;
     }
 
     @GetMapping(
@@ -90,7 +110,7 @@ public class AppLogController {
         @PathVariable Integer deploymentId
     ) {
         log.info(
-            "deployment_log_stream_requested appId={} deploymentId={}",
+            "action=stream_deployment_logs app_id={} deployment_id={}",
             appId,
             deploymentId
         );
@@ -98,7 +118,7 @@ public class AppLogController {
         var deployment = deploymentService.getDeployment(appId, deploymentId);
 
         log.info(
-            "deployment_log_stream_completed appId={} jobName={}",
+            "action=stream_deployment_logs_started app_id={} job_name={}",
             appId,
             deployment.getJobName()
         );

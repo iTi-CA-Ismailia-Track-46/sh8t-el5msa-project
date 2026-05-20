@@ -38,16 +38,38 @@ public class AppDeploymentController {
         @PathVariable Integer appId,
         @PageableDefault Pageable pageable
     ) {
-        return PaginatedResponse.from(
+        log.debug(
+            "action=get_app_deployments app_id={} page={} size={}",
+            appId,
+            pageable.getPageNumber(),
+            pageable.getPageSize()
+        );
+        var deployments = PaginatedResponse.from(
             deploymentService
                 .getAppDeployments(appId, pageable)
                 .map(appMapper::toDto)
         );
+        log.info(
+            "action=get_app_deployments_success app_id={} count={}",
+            appId,
+            deployments.content().size()
+        );
+
+        return deployments;
     }
 
     @GetMapping("/latest")
     public DeploymentDto getLatestDeployment(@PathVariable Integer appId) {
-        return appMapper.toDto(deploymentService.getLatestDeployment(appId));
+        log.debug("action=get_latest_deployment app_id={}", appId);
+        var deployment = appMapper.toDto(
+            deploymentService.getLatestDeployment(appId)
+        );
+        log.info(
+            "action=get_latest_deployment_success app_id={} deployment_id={}",
+            appId,
+            deployment.id()
+        );
+        return deployment;
     }
 
     @PostMapping
@@ -55,7 +77,7 @@ public class AppDeploymentController {
     public ResponseEntity<DeploymentDto> redeployApp(
         @PathVariable Integer appId
     ) {
-        log.info("app_redeploy_requested appId={}", appId);
+        log.info("action=redeploy_app app_id={}", appId);
         var app = appService.getApp(appId);
         var deployment = deploymentOrchestrator.startDeployment(
             app,
@@ -63,7 +85,7 @@ public class AppDeploymentController {
             app.getCurrentSha()
         );
         log.info(
-            "app_redeploy_started appId={} jobName={} status={}",
+            "action=redeploy_app_success app_id={} job_name={} status={}",
             appId,
             deployment.getJobName(),
             deployment.getStatus()

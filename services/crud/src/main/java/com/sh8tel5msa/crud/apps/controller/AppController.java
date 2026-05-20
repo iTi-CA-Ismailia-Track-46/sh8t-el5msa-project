@@ -4,7 +4,7 @@ import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.apps.AppLifecycleOrchestrator;
 import com.sh8tel5msa.crud.apps.AppMapper;
 import com.sh8tel5msa.crud.apps.AppService;
-import com.sh8tel5msa.crud.apps.ProvisionResult;
+import com.sh8tel5msa.crud.apps.AppProvisionResult;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentService;
 import com.sh8tel5msa.crud.apps.dto.AppCreatedDto;
 import com.sh8tel5msa.crud.apps.dto.AppCreatedDto.DeploymentInfo;
@@ -46,12 +46,11 @@ public class AppController {
         @RequestBody @Valid CreateAppDto req
     ) {
         log.info(
-            "app_create_requested repoUrl={} branch={} appName={} appType={}, appConfig={}",
+            "action=create_app repo_url={} branch={} app_name={} app_type={}",
             req.repoUrl(),
             req.branch(),
             req.appName(),
-            req.appType(),
-            req.appConfig()
+            req.appType()
         );
 
         App app = appMapper.fromDto(req);
@@ -61,7 +60,7 @@ public class AppController {
             .map(appMapper::fromDto)
             .toList();
 
-        ProvisionResult result = appLifecycleOrchestrator.provisionNewApp(
+        AppProvisionResult result = appLifecycleOrchestrator.provisionNewApp(
             app,
             envVars,
             req.repoUrl(),
@@ -76,6 +75,13 @@ public class AppController {
             )
         );
 
+        log.info(
+            "action=create_app_success app_id={} app_name={} job_name={}",
+            result.app().getId(),
+            result.app().getAppName(),
+            result.deployment().getJobName()
+        );
+
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
             .path("/{id}")
             .buildAndExpand(responseBody.app().id())
@@ -86,24 +92,27 @@ public class AppController {
 
     @GetMapping
     public List<AppDto> getApps() {
-        // check auth, get userid
-        // return appdto, no up check (pod status), do in details route
-
+        log.debug("action=list_apps");
         var apps = appService
             .getAppsForUser()
             .stream()
             .map(appMapper::toDto)
             .toList();
-        log.info("apps_list_requested count={}", apps.size());
+        log.info("action=list_apps_success count={}", apps.size());
         return apps;
     }
 
     @GetMapping("/{appId}")
     public AppDetailsDto getAppDetails(@PathVariable Integer appId) {
-        log.info("app_details_requested appId={}", appId);
-        // Will throw if the app isn't owned by user
+        log.debug("action=get_app_details app_id={}", appId);
         var app = appService.getApp(appId);
         var deployment = deploymentService.getLatestDeployment(appId);
+
+        log.info(
+            "action=get_app_details_success app_id={} app_name={}",
+            appId,
+            app.getAppName()
+        );
 
         return new AppDetailsDto(
             appMapper.toDto(app),
@@ -114,10 +123,10 @@ public class AppController {
     @DeleteMapping("/{appId}")
     @ResponseStatus(code = HttpStatus.NO_CONTENT)
     public void deleteApp(@PathVariable Integer appId) {
-        log.info("app_delete_requested appId={}", appId);
+        log.info("action=delete_app app_id={}", appId);
         App app = appLifecycleOrchestrator.deleteApplication(appId);
         log.info(
-            "app_delete_completed appId={} appName={}",
+            "action=delete_app_success app_id={} app_name={}",
             appId,
             app.getAppName()
         );

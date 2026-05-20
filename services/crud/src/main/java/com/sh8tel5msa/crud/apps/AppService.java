@@ -1,9 +1,5 @@
 package com.sh8tel5msa.crud.apps;
 
-import com.sh8tel5msa.crud.apps.deployments.BuildStatus;
-import com.sh8tel5msa.crud.apps.deployments.Deployment;
-import com.sh8tel5msa.crud.apps.deployments.DeploymentRepository;
-import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.auth.UserContext;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
@@ -23,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class AppService {
 
     private final AppRepository appRepository;
-    private final DeploymentRepository deploymentRepository;
     private final UserService userService;
     private final UserContext userContext;
 
@@ -56,47 +51,6 @@ public class AppService {
             savedApp.getAppName()
         );
         return savedApp;
-    }
-
-    /** NOTE: Does not check if the user owns the deployment */
-    @Transactional
-    public Deployment createDeployment(
-        Integer appId,
-        String commitSha,
-        String jobName,
-        String imageTag,
-        BuildStatus buildStatus,
-        TriggerType triggerType
-    ) {
-        log.info(
-            "deployment_persist_requested appId={} jobName={} triggerType={} buildStatus={}",
-            appId,
-            jobName,
-            triggerType,
-            buildStatus
-        );
-        var deployment = new Deployment();
-        var appRef = appRepository.getReferenceById(appId);
-        appRef.setCurrentJobName(jobName);
-        appRef.setCurrentSha(commitSha);
-
-        deployment.setCommitSha(commitSha);
-        deployment.setJobName(jobName);
-        deployment.setImageTag(imageTag);
-        deployment.setTriggeredBy(triggerType);
-        deployment.setStatus(buildStatus);
-        deployment.setApp(appRef);
-
-        appRepository.save(appRef);
-        var savedDeployment = deploymentRepository.save(deployment);
-        log.info(
-            "deployment_persist_completed deploymentId={} appId={} jobName={} status={}",
-            savedDeployment.getId(),
-            appId,
-            savedDeployment.getJobName(),
-            savedDeployment.getStatus()
-        );
-        return savedDeployment;
     }
 
     public List<App> getAppsForUser() {

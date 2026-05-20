@@ -28,11 +28,18 @@ public class AppEnvVarController {
 
     @GetMapping
     public List<EnvVarDto> getEnvVars(@PathVariable Integer appId) {
-        return appService
+        log.debug("action=get_env_vars app_id={}", appId);
+        var envVars = appService
             .getEnvVarsForApp(appId)
             .stream()
             .map(appMapper::toDto)
             .toList();
+        log.info(
+            "action=get_env_vars_success app_id={} count={}",
+            appId,
+            envVars.size()
+        );
+        return envVars;
     }
 
     @PutMapping
@@ -40,7 +47,13 @@ public class AppEnvVarController {
         @PathVariable Integer appId,
         @RequestBody @Valid EnvVarDto envVar
     ) {
+        log.info("action=set_env_var app_id={} key={}", appId, envVar.name());
         appService.addEnvVar(appId, appMapper.fromDto(envVar));
+        log.info(
+            "action=set_env_var_success app_id={} key={}",
+            appId,
+            envVar.name()
+        );
     }
 
     @DeleteMapping("/{key}")
@@ -49,6 +62,8 @@ public class AppEnvVarController {
         @PathVariable Integer appId,
         @PathVariable String key
     ) {
+        log.info("action=delete_env_var app_id={} key={}", appId, key);
         appService.deleteEnvVar(appId, key);
+        log.info("action=delete_env_var_success app_id={} key={}", appId, key);
     }
 }

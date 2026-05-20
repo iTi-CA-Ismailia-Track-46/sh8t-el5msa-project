@@ -36,7 +36,7 @@ public class InternalAppController {
         @RequestBody @Valid UpdateDeploymentStatusDto request
     ) {
         log.info(
-            "internal_deployment_status_update_received jobName={} statusType={} hasImageTag={}",
+            "action=internal_update_deployment_status job_name={} status_type={} has_image_tag={}",
             request.jobName(),
             request.status().getClass().getSimpleName(),
             request.imageTag() != null
@@ -60,12 +60,16 @@ public class InternalAppController {
                 request.imageTag()
             );
         }
+        log.info(
+            "action=internal_update_deployment_status_success job_name={}",
+            request.jobName()
+        );
     }
 
     @PostMapping("/deploy")
     public DeploymentDto deploy(@RequestBody InternalDeployRequestDto request) {
         log.info(
-            "internal_deploy_requested repoUrl={} branch={} commitSha={}",
+            "action=internal_deploy repo_url={} branch={} commit_sha={}",
             request.repoUrl(),
             request.branch(),
             request.commitSha()
@@ -79,7 +83,7 @@ public class InternalAppController {
         );
 
         log.info(
-            "internal_deploy_deployment_created appId={} deploymentId={} jobName={}",
+            "action=internal_deploy_success app_id={} deployment_id={} job_name={}",
             app.getId(),
             deployment.getId(),
             deployment.getJobName()
