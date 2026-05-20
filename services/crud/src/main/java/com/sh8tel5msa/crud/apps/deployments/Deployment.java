@@ -15,6 +15,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "deployments")
@@ -39,7 +41,9 @@ public class Deployment extends BaseAuditableEntity {
     @Column(nullable = false)
     private BuildStatus status;
 
-    // TODO: Add env var snapshot
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private String envSnapshot;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
