@@ -4,7 +4,7 @@ configFiles:
         {
           "distSpecVersion": "1.1.1",
           "log": {
-            "level": "debug"
+            "level": "warn"
           },
           "storage": {
             "rootDirectory": "/var/lib/registry"

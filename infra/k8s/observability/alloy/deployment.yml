@@ -60,8 +60,8 @@ spec:
             cpu: 100m
             memory: 128Mi
           limits:
-            cpu: 100m
-            memory: 128Mi
+            cpu: 150m
+            memory: 320Mi
         securityContext:
           privileged: false
           readOnlyRootFilesystem: true
