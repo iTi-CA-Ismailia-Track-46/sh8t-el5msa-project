@@ -272,6 +272,47 @@ data:
       role = "node"
     }
 
+    // --- Node Resource Scraper 1: Core Kubelet Metrics ---
+    discovery.relabel "kubelet" {
+      targets = discovery.kubernetes.nodes.targets
+      rule {
+        target_label = "__address__"
+        replacement  = "kubernetes.default.svc:443"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_node_name"]
+        regex         = "(.+)"
+        target_label  = "__metrics_path__"
+        replacement   = "/api/v1/nodes/${1}/proxy/metrics"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_node_name"]
+        target_label  = "node"
+      }
+    }
+
+    prometheus.scrape "kubelet" {
+      targets           = discovery.relabel.kubelet.output
+      forward_to        = [prometheus.relabel.kubelet.receiver]
+      scrape_interval   = "30s"
+      scheme            = "https"
+      scrape_timeout    = "10s"
+      bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+      tls_config {
+        ca_file              = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+        insecure_skip_verify = true
+      }
+    }
+
+    prometheus.relabel "kubelet" {
+      forward_to = [prometheus.remote_write.victoriametrics.receiver]
+      rule {
+        target_label = "cluster"
+        replacement  = "sh8t-el5msa-cluster"
+      }
+    }
+
+    // --- Node Resource Scraper 2: cAdvisor Container Metrics ---
     discovery.relabel "kubelet_cadvisor" {
       targets = discovery.kubernetes.nodes.targets
       rule {
@@ -295,6 +336,7 @@ data:
       forward_to        = [prometheus.relabel.cadvisor.receiver]
       scrape_interval   = "30s"
       scrape_timeout    = "10s"
+      scheme            = "https"
       bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
       tls_config {
         ca_file              = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
@@ -310,10 +352,11 @@ data:
       }
     }
 
+    // --- Custom App Pod Metrics ---
     discovery.kubernetes "pods_metrics" {
       role = "pod"
       namespaces {
-        names = ["sh8t-el5msa", "storage", "registry"]
+        names = ["sh8t-el5msa", "storage", "registry", "apps"]
       }
     }
 
