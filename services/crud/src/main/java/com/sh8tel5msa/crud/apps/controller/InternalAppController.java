@@ -2,7 +2,8 @@ package com.sh8tel5msa.crud.apps.controller;
 
 import com.sh8tel5msa.crud.apps.AppMapper;
 import com.sh8tel5msa.crud.apps.AppService;
-import com.sh8tel5msa.crud.apps.DeployerService;
+import com.sh8tel5msa.crud.apps.deployments.DeploymentOrchestrator;
+import com.sh8tel5msa.crud.apps.deployments.DeploymentService;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.dto.DeploymentDto;
 import com.sh8tel5msa.crud.apps.dto.InternalDeployRequestDto;
@@ -26,7 +27,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class InternalAppController {
 
     private final AppService appService;
-    private final DeployerService deployerService;
+    private final DeploymentService deploymentService;
+    private final DeploymentOrchestrator deploymentOrchestrator;
     private final AppMapper appMapper;
 
     @PutMapping("/deployments/status")
@@ -43,7 +45,7 @@ public class InternalAppController {
         var tag = request.imageTag();
 
         if (tag == null) {
-            appService.updateDeploymentStatus(
+            deploymentService.updateDeploymentStatus(
                 request.jobName(),
                 request.status(),
                 null,
@@ -51,7 +53,7 @@ public class InternalAppController {
             );
         } else {
             var parts = tag.split(":");
-            appService.updateDeploymentStatus(
+            deploymentService.updateDeploymentStatus(
                 request.jobName(),
                 request.status(),
                 parts[parts.length - 1],
@@ -70,7 +72,7 @@ public class InternalAppController {
         );
         var app = appService.getApp(request.repoUrl(), request.branch());
 
-        var deployment = deployerService.startDeployment(
+        var deployment = deploymentOrchestrator.startDeployment(
             app,
             TriggerType.PUSH,
             request.commitSha()

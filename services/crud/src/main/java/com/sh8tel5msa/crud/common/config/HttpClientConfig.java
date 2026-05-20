@@ -16,5 +16,5 @@ import org.springframework.web.service.registry.ImportHttpServices;
     value = LokiQueryService.class
 )
 @ImportHttpServices(GitHubService.class)
-@Configuration(proxyBeanMethods = false)
+@Configuration
 public class HttpClientConfig {}

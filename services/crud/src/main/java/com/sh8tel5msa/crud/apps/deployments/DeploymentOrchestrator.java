@@ -1,8 +1,8 @@
-package com.sh8tel5msa.crud.apps;
+package com.sh8tel5msa.crud.apps.deployments;
 
-import com.sh8tel5msa.crud.apps.deployments.BuildStatus;
-import com.sh8tel5msa.crud.apps.deployments.Deployment;
-import com.sh8tel5msa.crud.apps.deployments.TriggerType;
+import com.sh8tel5msa.crud.apps.App;
+import com.sh8tel5msa.crud.apps.AppMapper;
+import com.sh8tel5msa.crud.apps.AppService;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig.ServerConfig;
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class DeployerService {
+public class DeploymentOrchestrator {
 
     // Must use as we communicate with external services
     private final AppMapper appMapper;

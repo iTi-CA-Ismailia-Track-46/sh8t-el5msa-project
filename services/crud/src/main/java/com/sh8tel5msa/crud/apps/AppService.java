@@ -8,17 +8,12 @@ import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.auth.UserContext;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
-import com.sh8tel5msa.crud.common.kube.KubeService;
-import com.sh8tel5msa.crud.common.pipeline.DeployStatus;
-import com.sh8tel5msa.crud.common.storage.StorageService;
 import com.sh8tel5msa.crud.users.User;
-import com.sh8tel5msa.crud.users.UserRepository;
+import com.sh8tel5msa.crud.users.UserService;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,10 +24,8 @@ public class AppService {
 
     private final AppRepository appRepository;
     private final DeploymentRepository deploymentRepository;
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final UserContext userContext;
-    private final KubeService kubeService;
-    private final StorageService storageService;
 
     @Transactional
     public App createApp(App app, List<EnvVar> envVars) {
@@ -45,11 +38,8 @@ public class AppService {
             app.getBranch(),
             envVars.size()
         );
-        User user = userRepository.findByUsername(username).orElseGet(() -> {
-            var u = new User();
-            u.setUsername(username);
-            return userRepository.save(u);
-        });
+
+        User user = userService.getOrCreate(username);
 
         if (appRepository.existsByAppName(app.getAppName())) {
             throw new ResourceAlreadyExistsException(App.class);
@@ -114,62 +104,6 @@ public class AppService {
         return appRepository.findAllByUser_Username(userContext.getUsername());
     }
 
-    @Transactional
-    public void updateDeploymentStatus(
-        String jobName,
-        DeployStatus status,
-        String commitSha,
-        String imageTag
-    ) {
-        log.info(
-            "deployment_status_update_requested jobName={} statusType={} hasImageTag={}",
-            jobName,
-            status.getClass().getSimpleName(),
-            imageTag != null
-        );
-        var deployment = deploymentRepository
-            .findByJobName(jobName)
-            .orElseThrow(() ->
-                new ResourceNotFoundException(Deployment.class, jobName)
-            );
-        var app = deployment.getApp();
-
-        switch (status) {
-            case DeployStatus.Running(String url) -> {
-                app.setStatus(AppStatus.RUNNING);
-                app.setUrl(url);
-                app.setCurrentSha(commitSha);
-
-                deployment.setStatus(BuildStatus.SUCCESS);
-                deployment.setImageTag(imageTag);
-            }
-            case DeployStatus.Failed(String reason) -> {
-                deployment.setStatus(BuildStatus.FAILED);
-                app.setStatus(AppStatus.FAILED);
-                log.warn(
-                    "deployment_status_failed jobName={} reason={}",
-                    jobName,
-                    reason
-                );
-            }
-            default -> {
-                log.warn(
-                    "deployment_status_unexpected jobName={} statusType={}",
-                    jobName,
-                    status.getClass().getSimpleName()
-                );
-            }
-        }
-
-        deploymentRepository.save(deployment);
-        log.info(
-            "deployment_status_update_completed jobName={} deploymentStatus={} appStatus={}",
-            jobName,
-            deployment.getStatus(),
-            app.getStatus()
-        );
-    }
-
     /** Gets the associated application with this user and appId */
     public App getApp(Integer appId) {
         return appRepository
@@ -182,29 +116,6 @@ public class AppService {
             .findByRepoUrlAndBranch(repoUrl, branch)
             .orElseThrow(() ->
                 new ResourceNotFoundException(App.class, repoUrl)
-            );
-    }
-
-    public Deployment getLatestDeployment(Integer appId) {
-        return deploymentRepository
-            .findFirstByAppIdAndAppUserUsernameOrderByCreatedAtDesc(
-                appId,
-                userContext.getUsername()
-            )
-            .orElseThrow(() ->
-                new ResourceNotFoundException(Deployment.class, appId)
-            );
-    }
-
-    public Deployment getDeployment(Integer appId, Integer deploymentId) {
-        return deploymentRepository
-            .findByIdAndAppIdAndAppUserUsername(
-                deploymentId,
-                appId,
-                userContext.getUsername()
-            )
-            .orElseThrow(() ->
-                new ResourceNotFoundException(Deployment.class, deploymentId)
             );
     }
 
@@ -233,41 +144,7 @@ public class AppService {
         appRepository.save(app);
     }
 
-    public Page<Deployment> getAppDeployments(
-        Integer appId,
-        Pageable pageable
-    ) {
-        return deploymentRepository.findAllByAppIdAndAppUserUsername(
-            appId,
-            userContext.getUsername(),
-            pageable
-        );
-    }
-
-    @Transactional
-    public App deleteApp(Integer appId) {
-        App app = appRepository
-            .findByIdAndUser_Username(appId, userContext.getUsername())
-            .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
-
-        switch (app.getAppType()) {
-            case SERVER -> {
-                try {
-                    kubeService.deleteAppFromCluster("apps", app.getAppName());
-                } catch (ResourceNotFoundException e) {
-                    log.warn(
-                        "app_delete_kube_resources_not_found appName={} error={}",
-                        app.getAppName(),
-                        e.getMessage()
-                    );
-                }
-            }
-            case STATIC -> {
-                storageService.deleteBucket(app.getAppName());
-            }
-        }
-
-        appRepository.delete(app);
-        return app;
+    public void deleteAppFromDb(Integer appId) {
+        appRepository.deleteById(appId);
     }
 }

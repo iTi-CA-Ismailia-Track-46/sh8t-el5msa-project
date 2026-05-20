@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.socket.WebSocketMessage;
+import org.springframework.web.reactive.socket.client.ReactorNettyWebSocketClient;
 import org.springframework.web.reactive.socket.client.WebSocketClient;
 import org.springframework.web.util.UriComponentsBuilder;
 import reactor.core.publisher.Flux;
@@ -18,14 +19,16 @@ import reactor.core.publisher.Flux;
 public class LokiClient {
 
     private final LokiQueryService lokiQueryService;
-    private final WebSocketClient webSocketClient;
-    private final ObjectMapper objectMapper;
+
+    private final WebSocketClient webSocketClient =
+        new ReactorNettyWebSocketClient();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${loki.service.server-url}")
-    private final String lokiServerUrl;
+    private String lokiServerUrl;
 
     @Value("${loki.service.max-retention-days}")
-    private final int maxRetentionDays;
+    private int maxRetentionDays;
 
     public List<String> getBuildLogs(String jobName) {
         String logQL = String.format("{sh8t_el5msa_build_id=\"%s\"}", jobName);
@@ -57,12 +60,19 @@ public class LokiClient {
             .toList();
     }
 
-    public List<String> getAppLogs(String appName, int limit, long start) {
+    public List<String> getAppLogs(
+        String appName,
+        int limit,
+        long sinceSeconds
+    ) {
         String logQL = String.format("{sh8t_el5msa_app_name=\"%s\"}", appName);
+        long startTimestampNs =
+            Instant.now().minusSeconds(sinceSeconds).toEpochMilli() *
+            1_000_000L;
         LokiResponse response = lokiQueryService.executeQuery(
             logQL,
             limit,
-            start
+            startTimestampNs
         );
 
         if (
@@ -90,7 +100,7 @@ public class LokiClient {
 
     public Flux<String> tailDeploymentLogs(String jobName) {
         String logQL = String.format("{sh8t_el5msa_build_id=\"%s\"}", jobName);
-        return buildTailFlux(logQL, 100); // Maybe a higher limit for builds
+        return buildTailFlux(logQL, 100);
     }
 
     private Flux<String> buildTailFlux(String logQL, int limit) {
