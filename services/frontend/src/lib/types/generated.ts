@@ -164,6 +164,38 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/apps/{appId}/deployments/{deploymentId}/logs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['getDeploymentLogs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/deployments/{deploymentId}/logs/stream': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['getDeploymentLogStream'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/apps/{appId}/deployments/latest': {
 		parameters: {
 			query?: never;
@@ -542,6 +574,52 @@ export interface operations {
 			header?: never;
 			path: {
 				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/event-stream': string[];
+				};
+			};
+		};
+	};
+	getDeploymentLogs: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+				deploymentId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': string[];
+				};
+			};
+		};
+	};
+	getDeploymentLogStream: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+				deploymentId: number;
 			};
 			cookie?: never;
 		};

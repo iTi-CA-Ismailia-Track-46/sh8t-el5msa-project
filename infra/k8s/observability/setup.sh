@@ -30,10 +30,18 @@ kubectl apply -f deployment.yml
 
 kubectl wait --for=condition=ready pod -l app=kube-state-metrics -n observability --timeout=120s
 
-cd ../prometheus
+cd ../victoriametrics
 
-kubectl apply -f config.yml
-kubectl apply -f permissions.yml
 kubectl apply -f deployment.yml
+kubectl apply -f services.yml
 
-kubectl wait --for=condition=ready pod -l app=prometheus -n observability --timeout=120s
+kubectl wait --for=condition=ready pod -l app=victoriametrics -n observability --timeout=120s
+
+cd ../grafana
+
+kubectl apply -k .
+kubectl apply -f config.yml
+kubectl apply -f deployment.yml
+kubectl apply -f httproute.yml
+
+kubectl wait --for=condition=ready pod -l app=grafana -n observability --timeout=120s

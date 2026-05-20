@@ -54,11 +54,11 @@ spec:
           mountPath: /loki
         resources:
           requests:
-            cpu: 200m
+            cpu: 100m
             memory: 256Mi
           limits:
-            cpu: 200m
-            memory: 256Mi
+            cpu: 150m
+            memory: 512Mi
         livenessProbe:
           httpGet:
             path: /ready
