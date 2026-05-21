@@ -188,6 +188,13 @@
 									<SelectItem value="STATIC">Static</SelectItem>
 								</SelectContent>
 							</Root>
+							<p class="text-xs text-muted-foreground/80">
+								{#if form.appType === 'SERVER'}
+									Requires a Dockerfile. Ideal for Next.js SSR, Express, Java, Go, and Python.
+								{:else}
+									Builds and serves static assets. Ideal for Vite, React, Vue, and vanilla JS.
+								{/if}
+							</p>
 						</div>
 					</div>
 				</div>

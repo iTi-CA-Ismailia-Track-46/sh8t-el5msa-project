@@ -30,7 +30,7 @@
 		User
 	} from 'lucide-svelte';
 	import { writable } from 'svelte/store';
-	import { getStatusLabel, getTriggerLabel } from '$lib/utils/enum-mapper';
+	import { getStatusLabel, getTriggerLabel, getAppTypeLabel } from '$lib/utils/enum-mapper';
 	import { getRelativeTime } from '$lib/utils/time';
 
 	const appContext = getAppContext();
@@ -167,6 +167,12 @@
 				</CardHeader>
 				<CardContent class="space-y-6">
 					<div class="grid gap-6 sm:grid-cols-2">
+						<div class="sm:col-span-2">
+							<Label class="text-xs text-muted-foreground">App Type</Label>
+							<p class="mt-2 text-sm font-medium">
+								{getAppTypeLabel($detailsStore.app.appType)}
+							</p>
+						</div>
 						<div>
 							<Label class="text-xs text-muted-foreground">Repository</Label>
 							<div class="mt-2 flex items-center gap-2">

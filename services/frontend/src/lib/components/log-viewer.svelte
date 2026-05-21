@@ -277,7 +277,7 @@
 		<CardContent class="p-0">
 			<div
 				bind:this={logContainer}
-				class="h-[70vh] overflow-y-auto bg-muted/30 px-4 py-6 font-mono text-[13px] leading-relaxed text-foreground/90 selection:bg-primary/20 dark:bg-black/30"
+				class="h-[70vh] overflow-y-auto bg-background px-4 py-6 font-mono text-[14px] leading-relaxed text-foreground selection:bg-primary/20"
 			>
 				{#if loading}
 					<div class="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
@@ -293,7 +293,7 @@
 					<div class="flex flex-col">
 						{#each logs as log, i (i)}
 							<div
-								class="group flex gap-4 border-l-2 border-transparent px-2 py-0.5 transition-colors hover:border-border/70 hover:bg-muted/40"
+								class="group flex gap-4 border-l-4 border-transparent px-2 py-0.5 transition-colors hover:border-border hover:bg-muted/50"
 							>
 								<span
 									class="w-10 shrink-0 text-right font-mono text-muted-foreground/50 select-none group-hover:text-muted-foreground"

@@ -121,8 +121,8 @@ export const getAppDeployments = async (
 		params: {
 			path: { appId: parseInt(appId) },
 			// OpenAPI client does not support deeply nested objects
-			// and pagination works fine with way anyway
-			query: { page, size, sort: ['createdAt,desc'] } as any
+			// and pagination works fine this way anyway
+			query: { page, size, sort: 'createdAt,desc' } as any
 		}
 	});
 	if (error) throw error;

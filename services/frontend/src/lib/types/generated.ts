@@ -232,6 +232,8 @@ export interface components {
 			id: number;
 			appName: string;
 			/** @enum {string} */
+			appType: 'SERVER' | 'STATIC';
+			/** @enum {string} */
 			status: 'PENDING' | 'BUILDING' | 'RUNNING' | 'FAILED' | 'STOPPED';
 			url?: string;
 			repoUrl: string;

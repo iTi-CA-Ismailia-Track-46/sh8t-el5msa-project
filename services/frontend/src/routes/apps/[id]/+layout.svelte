@@ -90,9 +90,13 @@
 		await goto(resolve(target.href as any));
 	};
 
+	let currentAppId = '';
 	$effect(() => {
-		page.params.id;
-		loadDetails();
+		const newAppId = page.params.id;
+		if (newAppId && newAppId !== currentAppId) {
+			currentAppId = newAppId;
+			loadDetails();
+		}
 	});
 </script>
 

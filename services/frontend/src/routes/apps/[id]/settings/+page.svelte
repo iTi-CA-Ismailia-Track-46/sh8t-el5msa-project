@@ -176,7 +176,7 @@
 			{:else}
 				<div class="overflow-hidden rounded-lg border border-border/60">
 					<div
-						class="grid grid-cols-[1.5fr_2fr_auto] gap-4 border-b border-border/60 bg-muted/40 px-4 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+						class="grid grid-cols-[1.5fr_2fr_80px] gap-4 border-b border-border/60 bg-muted/40 px-4 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
 					>
 						<span>Name</span>
 						<span>Value</span>
@@ -184,7 +184,7 @@
 					</div>
 					<div class="divide-y divide-border/60">
 						{#each envVars as envVar (envVar.name)}
-							<div class="grid grid-cols-[1.5fr_2fr_auto] gap-4 px-4 py-3">
+							<div class="grid grid-cols-[1.5fr_2fr_80px] gap-4 px-4 py-3">
 								<code class="text-sm font-medium text-foreground">{envVar.name}</code>
 								<div class="flex items-center gap-2">
 									<code class="text-sm text-muted-foreground">
