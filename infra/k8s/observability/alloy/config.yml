@@ -62,8 +62,12 @@ data:
       }
 
       stage.replace {
-        expression = "(\\r|\\n)"
+        expression = "(\\n)"
         replace    = " "
+      }
+
+      stage.drop {
+        expression = "(\\r)"
       }
 
       forward_to = [loki.write.local.receiver]
