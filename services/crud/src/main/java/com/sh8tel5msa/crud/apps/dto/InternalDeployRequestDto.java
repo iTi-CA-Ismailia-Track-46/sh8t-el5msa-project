@@ -5,5 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 public record InternalDeployRequestDto(
     @NotBlank String repoUrl,
     @NotBlank String branch,
-    @NotBlank String commitSha
+    @NotBlank String commitSha,
+    String commitMessage,
+    String authorName,
+    String authorAvatarUrl
 ) {}

@@ -125,7 +125,10 @@ public class AppLifecycleOrchestrator {
         var deployment = deploymentOrchestrator.startDeployment(
             newApp,
             TriggerType.INITIAL,
-            verifyResponse.commitSha()
+            verifyResponse.commitSha(),
+            verifyResponse.commitMessage(),
+            verifyResponse.authorName(),
+            verifyResponse.authorAvatarUrl()
         );
 
         log.atInfo()

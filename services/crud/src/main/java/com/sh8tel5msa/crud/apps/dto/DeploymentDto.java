@@ -11,5 +11,8 @@ public record DeploymentDto(
     String imageTag,
     @NotNull BuildStatus status,
     @NotNull TriggerType triggeredBy,
-    @NotNull Instant createdAt
+    @NotNull Instant createdAt,
+    String commitMessage,
+    String authorName,
+    String authorAvatarUrl
 ) {}

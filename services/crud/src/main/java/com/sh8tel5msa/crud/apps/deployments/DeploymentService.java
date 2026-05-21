@@ -30,7 +30,10 @@ public class DeploymentService {
         String imageTag,
         BuildStatus buildStatus,
         String envSnapshot,
-        TriggerType triggerType
+        TriggerType triggerType,
+        String commitMessage,
+        String authorName,
+        String authorAvatarUrl
     ) {
         log.atInfo()
             .setMessage("Persisting deployment")

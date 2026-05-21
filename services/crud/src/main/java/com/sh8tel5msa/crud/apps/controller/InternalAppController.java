@@ -85,7 +85,10 @@ public class InternalAppController {
         var deployment = deploymentOrchestrator.startDeployment(
             app,
             TriggerType.PUSH,
-            request.commitSha()
+            request.commitSha(),
+            request.commitMessage(),
+            request.authorName(),
+            request.authorAvatarUrl()
         );
 
         log.atInfo()
