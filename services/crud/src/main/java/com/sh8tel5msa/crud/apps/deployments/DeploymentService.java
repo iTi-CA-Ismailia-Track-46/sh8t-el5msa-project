@@ -55,6 +55,9 @@ public class DeploymentService {
         deployment.setStatus(buildStatus);
         deployment.setApp(appRef);
         deployment.setEnvSnapshot(envSnapshot);
+        deployment.setCommitMessage(commitMessage);
+        deployment.setAuthorName(authorName);
+        deployment.setAuthorAvatarUrl(authorAvatarUrl);
 
         appRepository.save(appRef);
         var savedDeployment = deploymentRepository.save(deployment);
