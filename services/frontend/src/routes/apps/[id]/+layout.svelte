@@ -32,7 +32,11 @@
 
 		if (!appId) return null;
 
-		loading = true;
+		// Only show full-page skeleton on first load or when changing apps
+		if (!$detailsStore || String($detailsStore.app.id) !== appId) {
+			loading = true;
+		}
+
 		try {
 			const details = await getAppDetails(token, appId);
 			detailsStore.set(details);

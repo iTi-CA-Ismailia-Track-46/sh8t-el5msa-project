@@ -3,6 +3,8 @@
 	import favicon from '$lib/assets/favicon.svg';
 	import '../app.css';
 	import { clearAccessToken, getAccessToken } from '$lib/auth/token';
+	import { authUser } from '$lib/auth/user.svelte';
+	import { verifyToken } from '$lib/api/auth';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -18,16 +20,24 @@
 	let sidebarOpen = $state(true);
 	const isAuthRoute = $derived(page.url.pathname.startsWith('/login'));
 
-	onMount(() => {
-		isLoggedIn = Boolean(getAccessToken());
+	onMount(async () => {
+		const token = getAccessToken();
+		isLoggedIn = Boolean(token);
 
-		afterNavigate(() => {
-			isLoggedIn = Boolean(getAccessToken());
-		});
+		if (isLoggedIn && token) {
+			try {
+				const response = await verifyToken(token);
+				authUser.setUser({ userName: response.data.userName });
+			} catch (err) {
+				console.error('Session verification failed:', err);
+				logout();
+			}
+		}
 	});
 
 	const logout = async () => {
 		clearAccessToken();
+		authUser.setUser(null);
 		isLoggedIn = false;
 		await goto(resolve('/login'));
 	};

@@ -6,6 +6,7 @@
 	import { ApiError } from '$lib/api/error';
 	import { redirectIfAuthenticated } from '$lib/auth/guards';
 	import { setTokenPair } from '$lib/auth/token';
+	import { authUser } from '$lib/auth/user.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import {
 		Card,
@@ -18,6 +19,7 @@
 	import { Label } from '$lib/components/ui/label';
 	import { toast } from 'svelte-sonner';
 	import { LogIn } from 'lucide-svelte';
+	import ItiLogo from '$lib/components/iti-logo.svelte';
 
 	let userName = $state('');
 	let password = $state('');
@@ -34,6 +36,7 @@
 		try {
 			const response = await login({ userName, password });
 			setTokenPair(response.data.accessToken, response.data.refreshToken);
+			authUser.setUser({ userName });
 			await goto(resolve('/apps'));
 		} catch (err) {
 			if (err instanceof ApiError) {
@@ -51,8 +54,8 @@
 	<Card class="border-0 shadow-lg">
 		<CardHeader class="space-y-2 text-center">
 			<div class="mb-4 flex justify-center">
-				<div class="flex h-12 w-12 items-center justify-center rounded-lg bg-primary">
-					<LogIn class="h-6 w-6 text-primary-foreground" />
+				<div class="flex h-18 w-auto items-center justify-center rounded-lg">
+					<ItiLogo class="h-20 w-auto text-primary-foreground" />
 				</div>
 			</div>
 			<CardTitle class="text-3xl">Welcome Back</CardTitle>

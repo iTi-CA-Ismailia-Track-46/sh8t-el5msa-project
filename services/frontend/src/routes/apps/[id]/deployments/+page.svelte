@@ -19,6 +19,7 @@
 	import { Check, Copy, Terminal, User } from 'lucide-svelte';
 	import type { components } from '$lib/types/generated';
 	import { getStatusLabel, getTriggerLabel } from '$lib/utils/enum-mapper';
+	import { getRelativeTime } from '$lib/utils/time';
 
 	const appId = $derived(page.params.id as string);
 	let appDetails = $state<components['schemas']['AppDetailsDto'] | null>(null);
@@ -49,6 +50,7 @@
 				getAppDeployments(token, appId, pageToLoad)
 			]);
 			appDetails = details;
+			console.log(deps);
 			deploymentsPage = deps;
 			currentPage = pageToLoad;
 		} catch (err) {
@@ -148,7 +150,7 @@
 											</button>
 										</div>
 									</td>
-									<td class="max-w-[200px] py-4">
+									<td class="max-w-50 py-4">
 										<p class="truncate text-sm font-medium text-foreground">
 											{dep.commitMessage || '—'}
 										</p>
@@ -170,8 +172,8 @@
 									<td class="py-4 text-sm text-muted-foreground">
 										{getTriggerLabel(dep.triggeredBy)}
 									</td>
-									<td class="py-4 text-muted-foreground">
-										{new Date(dep.createdAt).toLocaleString()}
+									<td class="py-4 text-sm text-muted-foreground">
+										{getRelativeTime(dep.createdAt)}
 									</td>
 									<td class="py-4 pr-2 text-right">
 										<Button

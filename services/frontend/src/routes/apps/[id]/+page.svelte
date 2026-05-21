@@ -31,6 +31,7 @@
 	} from 'lucide-svelte';
 	import { writable } from 'svelte/store';
 	import { getStatusLabel, getTriggerLabel } from '$lib/utils/enum-mapper';
+	import { getRelativeTime } from '$lib/utils/time';
 
 	const appContext = getAppContext();
 	const detailsStore = appContext?.details ?? writable(null);
@@ -265,7 +266,7 @@
 										{/if}
 									</button>
 									<span>•</span>
-									<span>{new Date($detailsStore.deployment.createdAt).toLocaleString()}</span>
+									<span>{getRelativeTime($detailsStore.deployment.createdAt)}</span>
 								</div>
 							</div>
 						</div>
@@ -275,13 +276,13 @@
 						<div>
 							<Label class="text-xs text-muted-foreground">Created</Label>
 							<p class="mt-2 text-sm font-medium">
-								{new Date($detailsStore.app.createdAt).toLocaleString()}
+								{getRelativeTime($detailsStore.app.createdAt)}
 							</p>
 						</div>
 						<div>
 							<Label class="text-xs text-muted-foreground">Last Updated</Label>
 							<p class="mt-2 text-sm font-medium">
-								{new Date($detailsStore.app.updatedAt).toLocaleString()}
+								{getRelativeTime($detailsStore.app.updatedAt)}
 							</p>
 						</div>
 					</div>

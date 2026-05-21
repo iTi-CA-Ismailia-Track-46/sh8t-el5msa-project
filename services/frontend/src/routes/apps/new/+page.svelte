@@ -18,19 +18,12 @@
 	import { Label } from '$lib/components/ui/label';
 	import { SelectContent, SelectItem, SelectTrigger, Root } from '$lib/components/ui/select';
 	import { toast } from 'svelte-sonner';
-	import { Trash2, Plus, ArrowLeft } from 'lucide-svelte';
+	import { Trash2, Plus, ArrowLeft, AlertCircle } from 'lucide-svelte';
 	import { getAppTypeLabel } from '$lib/utils/enum-mapper';
+	import { createAppSchema, type CreateAppValues } from '$lib/schemas/app';
+	import { ZodError } from 'zod';
 
-	let form = $state<{
-		appName: string;
-		repoUrl: string;
-		branch: string;
-		appType: 'SERVER' | 'STATIC';
-		port?: number;
-		buildCommand?: string;
-		outputDir?: string;
-		envVars: { name: string; value: string }[];
-	}>({
+	let form = $state<CreateAppValues>({
 		appName: '',
 		repoUrl: '',
 		branch: 'main',
@@ -42,6 +35,7 @@
 	});
 
 	let loading = $state(false);
+	let errors = $state<Record<string, string>>({});
 
 	onMount(async () => {
 		await redirectIfAnonymous();
@@ -58,6 +52,19 @@
 	const submit = async (event: SubmitEvent) => {
 		event.preventDefault();
 		loading = true;
+		errors = {};
+
+		const result = createAppSchema.safeParse(form);
+		if (!result.success) {
+			result.error.issues.forEach((issue) => {
+				if (issue.path.length > 0) {
+					errors[issue.path.join('.')] = issue.message;
+				}
+			});
+			loading = false;
+			toast.error('Please fix the errors in the form');
+			return;
+		}
 
 		const token = getAccessToken();
 		if (!token) {
@@ -82,6 +89,9 @@
 		} catch (err) {
 			if (err instanceof ApiError) {
 				toast.error(err.message);
+				if (err.detail && typeof err.detail === 'object' && 'fieldErrors' in err.detail) {
+					errors = err.detail.fieldErrors as Record<string, string>;
+				}
 			} else {
 				toast.error('Failed to create app');
 			}
@@ -119,11 +129,17 @@
 						<Label for="appName" class="text-sm font-medium">Application Name</Label>
 						<Input
 							id="appName"
-							placeholder="My Application"
+							placeholder="my-application"
 							bind:value={form.appName}
-							required
 							disabled={loading}
+							class={errors.appName ? 'border-destructive' : ''}
 						/>
+						{#if errors.appName}
+							<p class="flex items-center gap-1 text-xs text-destructive">
+								<AlertCircle class="h-3 w-3" />
+								{errors.appName}
+							</p>
+						{/if}
 					</div>
 
 					<div class="space-y-2">
@@ -132,9 +148,15 @@
 							id="repoUrl"
 							placeholder="https://github.com/org/repo"
 							bind:value={form.repoUrl}
-							required
 							disabled={loading}
+							class={errors.repoUrl ? 'border-destructive' : ''}
 						/>
+						{#if errors.repoUrl}
+							<p class="flex items-center gap-1 text-xs text-destructive">
+								<AlertCircle class="h-3 w-3" />
+								{errors.repoUrl}
+							</p>
+						{/if}
 					</div>
 
 					<div class="grid grid-cols-2 gap-4">
@@ -144,9 +166,15 @@
 								id="branch"
 								placeholder="main"
 								bind:value={form.branch}
-								required
 								disabled={loading}
+								class={errors.branch ? 'border-destructive' : ''}
 							/>
+							{#if errors.branch}
+								<p class="flex items-center gap-1 text-xs text-destructive">
+									<AlertCircle class="h-3 w-3" />
+									{errors.branch}
+								</p>
+							{/if}
 						</div>
 
 						<div class="space-y-2">
@@ -179,9 +207,15 @@
 								min="1"
 								placeholder="3000"
 								bind:value={form.port}
-								required
 								disabled={loading}
+								class={errors.port ? 'border-destructive' : ''}
 							/>
+							{#if errors.port}
+								<p class="flex items-center gap-1 text-xs text-destructive">
+									<AlertCircle class="h-3 w-3" />
+									{errors.port}
+								</p>
+							{/if}
 							<p class="text-xs text-muted-foreground/80">
 								Port where your application listens for incoming requests.
 							</p>
@@ -193,9 +227,15 @@
 								id="buildCommand"
 								placeholder="npm run build"
 								bind:value={form.buildCommand}
-								required
 								disabled={loading}
+								class={errors.buildCommand ? 'border-destructive' : ''}
 							/>
+							{#if errors.buildCommand}
+								<p class="flex items-center gap-1 text-xs text-destructive">
+									<AlertCircle class="h-3 w-3" />
+									{errors.buildCommand}
+								</p>
+							{/if}
 							<p class="text-xs text-muted-foreground/80">
 								The command used to build your application (e.g., npm run build).
 							</p>
@@ -207,9 +247,15 @@
 								id="outputDir"
 								placeholder="dist"
 								bind:value={form.outputDir}
-								required
 								disabled={loading}
+								class={errors.outputDir ? 'border-destructive' : ''}
 							/>
+							{#if errors.outputDir}
+								<p class="flex items-center gap-1 text-xs text-destructive">
+									<AlertCircle class="h-3 w-3" />
+									{errors.outputDir}
+								</p>
+							{/if}
 							<p class="text-xs text-muted-foreground/80">
 								The directory where your build process outputs static files.
 							</p>
@@ -252,7 +298,13 @@
 											placeholder="VARIABLE_NAME"
 											bind:value={envVar.name}
 											disabled={loading}
+											class={errors[`envVars.${index}.name`] ? 'border-destructive' : ''}
 										/>
+										{#if errors[`envVars.${index}.name`]}
+											<p class="flex items-center gap-1 text-[10px] text-destructive">
+												{errors[`envVars.${index}.name`]}
+											</p>
+										{/if}
 									</div>
 									<div class="flex-1 space-y-2">
 										<Label class="text-[10px] tracking-wider text-muted-foreground uppercase"
@@ -278,11 +330,7 @@
 
 				<!-- Submit Button -->
 				<div class="flex gap-3 border-t border-border/50 pt-6">
-					<Button
-						type="submit"
-						disabled={loading || !form.appName || !form.repoUrl}
-						class="h-10 flex-1"
-					>
+					<Button type="submit" disabled={loading} class="h-10 flex-1">
 						{loading ? 'Creating Application...' : 'Create Application'}
 					</Button>
 					<a href={resolve('/apps')}>

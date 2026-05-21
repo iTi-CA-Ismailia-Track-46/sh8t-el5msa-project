@@ -255,8 +255,8 @@
 		</div>
 	</div>
 
-	<Card class="overflow-hidden border-border/60 bg-background/70 shadow-sm backdrop-blur">
-		<CardHeader class="border-b border-border/60 bg-muted/30 py-4">
+	<Card class="overflow-hidden border-border/60 bg-background/70 py-0 shadow-sm backdrop-blur">
+		<CardHeader class="border-b border-border/60 bg-muted/30 py-6">
 			<div class="flex items-center justify-between">
 				<div class="space-y-1">
 					<CardTitle class="text-base font-semibold">{title}</CardTitle>

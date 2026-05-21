@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { mode, setMode } from 'mode-watcher';
+	import { authUser } from '$lib/auth/user.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Sidebar from '$lib/components/ui/sidebar';
@@ -47,7 +48,7 @@
 </script>
 
 <Sidebar.Root collapsible="icon" variant="inset" class="border-border">
-	<Sidebar.Header class="px-3 py-4">
+	<Sidebar.Header class="py-4">
 		<a href={resolve('/apps')} class="flex items-center gap-4">
 			<ItiLogo class="h-14 w-auto shrink-0" />
 			{#if sidebar.open}
@@ -127,7 +128,7 @@
 					<Button {...props} variant="ghost" class="h-9 w-full justify-between gap-2 px-2">
 						<span class="flex items-center gap-2">
 							<UserCircle class="h-4 w-4" />
-							{#if sidebar.open}Account{/if}
+							{#if sidebar.open}{authUser.user?.userName || 'Account'}{/if}
 						</span>
 						{#if sidebar.open}
 							<span class="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
@@ -138,6 +139,13 @@
 				{/snippet}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="end" class="w-44">
+				<DropdownMenu.Label>
+					<div class="flex flex-col">
+						<span class="text-xs text-muted-foreground">Logged in as</span>
+						<span class="truncate text-sm font-semibold">{authUser.user?.userName || 'User'}</span>
+					</div>
+				</DropdownMenu.Label>
+				<DropdownMenu.Separator />
 				<DropdownMenu.Item variant="destructive" onSelect={() => onLogout?.()}>
 					<LogOut class="mr-2 h-4 w-4" />
 					Log out

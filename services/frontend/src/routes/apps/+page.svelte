@@ -9,6 +9,7 @@
 	import { toast } from 'svelte-sonner';
 	import { Plus } from 'lucide-svelte';
 	import type { components } from '$lib/types/generated';
+	import { getRelativeTime } from '$lib/utils/time';
 
 	let apps = $state<components['schemas']['AppDto'][]>([]);
 	let loading = $state(true);
@@ -104,7 +105,7 @@
 							<span class="capitalize">{app.status.toLowerCase()}</span>
 						</div>
 						<p class="text-center text-sm text-muted-foreground">
-							{new Date(app.updatedAt).toLocaleString()}
+							{getRelativeTime(app.updatedAt)}
 						</p>
 					</a>
 				{/each}
