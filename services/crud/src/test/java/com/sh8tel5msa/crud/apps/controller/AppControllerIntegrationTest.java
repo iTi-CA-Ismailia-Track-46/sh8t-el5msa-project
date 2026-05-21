@@ -103,7 +103,7 @@ class AppControllerIntegrationTest {
         );
 
         when(gitHubService.verify(any(), any())).thenReturn(
-            new VerifyResponse(true, null, "sha123")
+            new VerifyResponse(true, null, "sha123", null, null, null)
         );
 
         when(pipelineService.deploy(any(), any())).thenReturn(

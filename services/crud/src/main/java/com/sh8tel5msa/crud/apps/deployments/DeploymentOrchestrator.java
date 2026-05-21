@@ -28,7 +28,10 @@ public class DeploymentOrchestrator {
     public Deployment startDeployment(
         App app,
         TriggerType triggerType,
-        String commitSha
+        String commitSha,
+        String commitMessage,
+        String authorName,
+        String authorAvatarUrl
     ) {
         log.atInfo()
             .setMessage("Starting deployment")
@@ -86,7 +89,10 @@ public class DeploymentOrchestrator {
             null,
             initialStatus,
             envSnapshot,
-            triggerType
+            triggerType,
+            commitMessage,
+            authorName,
+            authorAvatarUrl
         );
 
         log.atInfo()

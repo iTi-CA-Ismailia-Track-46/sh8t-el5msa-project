@@ -30,7 +30,10 @@ public class DeploymentService {
         String imageTag,
         BuildStatus buildStatus,
         String envSnapshot,
-        TriggerType triggerType
+        TriggerType triggerType,
+        String commitMessage,
+        String authorName,
+        String authorAvatarUrl
     ) {
         log.atInfo()
             .setMessage("Persisting deployment")
@@ -52,6 +55,9 @@ public class DeploymentService {
         deployment.setStatus(buildStatus);
         deployment.setApp(appRef);
         deployment.setEnvSnapshot(envSnapshot);
+        deployment.setCommitMessage(commitMessage);
+        deployment.setAuthorName(authorName);
+        deployment.setAuthorAvatarUrl(authorAvatarUrl);
 
         appRepository.save(appRef);
         var savedDeployment = deploymentRepository.save(deployment);

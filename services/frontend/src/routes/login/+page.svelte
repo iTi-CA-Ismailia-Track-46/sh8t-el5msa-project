@@ -6,6 +6,7 @@
 	import { ApiError } from '$lib/api/error';
 	import { redirectIfAuthenticated } from '$lib/auth/guards';
 	import { setTokenPair } from '$lib/auth/token';
+	import { authUser } from '$lib/auth/user.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import {
 		Card,
@@ -16,12 +17,13 @@
 	} from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import { toast } from 'svelte-sonner';
 	import { LogIn } from 'lucide-svelte';
+	import ItiLogo from '$lib/components/iti-logo.svelte';
 
 	let userName = $state('');
 	let password = $state('');
 	let loading = $state(false);
-	let error = $state('');
 
 	onMount(async () => {
 		await redirectIfAuthenticated();
@@ -29,18 +31,18 @@
 
 	const submit = async (event: SubmitEvent) => {
 		event.preventDefault();
-		error = '';
 		loading = true;
 
 		try {
 			const response = await login({ userName, password });
 			setTokenPair(response.data.accessToken, response.data.refreshToken);
+			authUser.setUser({ userName });
 			await goto(resolve('/apps'));
 		} catch (err) {
 			if (err instanceof ApiError) {
-				error = err.message;
+				toast.error(err.message);
 			} else {
-				error = 'Unexpected error while logging in';
+				toast.error('Unexpected error while logging in');
 			}
 		} finally {
 			loading = false;
@@ -52,8 +54,8 @@
 	<Card class="border-0 shadow-lg">
 		<CardHeader class="space-y-2 text-center">
 			<div class="mb-4 flex justify-center">
-				<div class="flex h-12 w-12 items-center justify-center rounded-lg bg-primary">
-					<LogIn class="h-6 w-6 text-primary-foreground" />
+				<div class="flex h-18 w-auto items-center justify-center rounded-lg">
+					<ItiLogo class="h-20 w-auto text-primary-foreground" />
 				</div>
 			</div>
 			<CardTitle class="text-3xl">Welcome Back</CardTitle>
@@ -85,12 +87,6 @@
 						autocomplete="current-password"
 					/>
 				</div>
-
-				{#if error}
-					<div class="rounded-lg border border-red-200 bg-red-50 p-3">
-						<p class="text-sm font-medium text-red-700">{error}</p>
-					</div>
-				{/if}
 
 				<Button
 					type="submit"

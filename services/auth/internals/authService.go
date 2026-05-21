@@ -73,7 +73,6 @@ func (a *AuthService) Login(dto *LoginDTO) error {
 	}
 
 	formData := url.Values{}
-	fmt.Println(dto.UserName, dto.Password)
 	formData.Add(a.config.LoginData.UserNameId, dto.UserName)
 	formData.Add(a.config.LoginData.PasswordId, dto.Password)
 	formData.Add(security.Button.Id, security.Button.Value)

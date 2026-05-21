@@ -37,6 +37,15 @@ public class Deployment extends BaseAuditableEntity {
     @Column(name = "image_tag")
     private String imageTag;
 
+    @Column(name = "commit_message")
+    private String commitMessage;
+
+    @Column(name = "author_name")
+    private String authorName;
+
+    @Column(name = "author_avatar_url")
+    private String authorAvatarUrl;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private BuildStatus status;

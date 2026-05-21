@@ -110,7 +110,6 @@ export const deleteAppEnvVar = async (token: string, appId: string, key: string)
 	});
 	if (error) throw error;
 };
-
 export const getAppDeployments = async (
 	token: string,
 	appId: string,
@@ -121,8 +120,9 @@ export const getAppDeployments = async (
 	const { data, error } = await client.GET('/apps/{appId}/deployments', {
 		params: {
 			path: { appId: parseInt(appId) },
-			// No need to nest into `pagable`
-			query: { page, size, sort: ['createdAt,desc'] } as any
+			// OpenAPI client does not support deeply nested objects
+			// and pagination works fine this way anyway
+			query: { page, size, sort: 'createdAt,desc' } as any
 		}
 	});
 	if (error) throw error;
