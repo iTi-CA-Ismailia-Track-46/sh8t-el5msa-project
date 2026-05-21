@@ -328,7 +328,7 @@ app.post("/internal/github/verify", async (req: Request, res: Response) => {
       "Repository verified successfully",
     );
 
-    return res.json({ commitSha, success: true });
+    return res.json({ ...verifyResponse, success: true });
   } catch (err: any) {
     if (err.status === 404) {
       log.warn(
