@@ -53,6 +53,8 @@
 	},
 	"dependencies": {
 		"@microsoft/fetch-event-source": "^2.0.1",
-		"openapi-fetch": "^0.17.0"
+		"mode-watcher": "^1.1.0",
+		"openapi-fetch": "^0.17.0",
+		"svelte-sonner": "^1.1.1"
 	}
 }

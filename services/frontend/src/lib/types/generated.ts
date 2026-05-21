@@ -257,6 +257,9 @@ export interface components {
 			triggeredBy: 'INITIAL' | 'MANUAL' | 'PUSH';
 			/** Format: date-time */
 			createdAt: string;
+			commitMessage?: string;
+			authorName?: string;
+			authorAvatarUrl?: string;
 		};
 		AppDetailsDto: {
 			app: components['schemas']['AppDto'];

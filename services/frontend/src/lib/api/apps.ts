@@ -121,8 +121,13 @@ export const getAppDeployments = async (
 	const { data, error } = await client.GET('/apps/{appId}/deployments', {
 		params: {
 			path: { appId: parseInt(appId) },
-			// No need to nest into `pagable`
-			query: { page, size, sort: ['createdAt,desc'] } as any
+			query: {
+				pageable: {
+					page,
+					size,
+					sort: ['createdAt,desc']
+				}
+			}
 		}
 	});
 	if (error) throw error;

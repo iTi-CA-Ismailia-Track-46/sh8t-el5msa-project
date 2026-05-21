@@ -17,7 +17,9 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { SelectContent, SelectItem, SelectTrigger, Root } from '$lib/components/ui/select';
+	import { toast } from 'svelte-sonner';
 	import { Trash2, Plus, ArrowLeft } from 'lucide-svelte';
+	import { getAppTypeLabel } from '$lib/utils/enum-mapper';
 
 	let form = $state<{
 		appName: string;
@@ -34,14 +36,12 @@
 		branch: 'main',
 		appType: 'SERVER',
 		port: 3000,
-		buildCommand: '',
+		buildCommand: 'npm run build',
 		outputDir: 'dist',
 		envVars: []
 	});
 
 	let loading = $state(false);
-	let error = $state('');
-	let success = $state('');
 
 	onMount(async () => {
 		await redirectIfAnonymous();
@@ -55,17 +55,9 @@
 		form.envVars = form.envVars.filter((_, i) => i !== index);
 	};
 
-	// const updateEnvVar = (index: number, key: 'name' | 'value', value: string) => {
-	// 	form.envVars = form.envVars.map((envVar, i) =>
-	// 		i === index ? { ...envVar, [key]: value } : envVar
-	// 	);
-	// };
-
 	const submit = async (event: SubmitEvent) => {
 		event.preventDefault();
 		loading = true;
-		error = '';
-		success = '';
 
 		const token = getAccessToken();
 		if (!token) {
@@ -85,13 +77,13 @@
 				buildCommand: form.appType === 'STATIC' ? form.buildCommand : undefined,
 				outputDir: form.appType === 'STATIC' ? form.outputDir : undefined
 			});
-			success = `App created. Initial deployment: ${response.deployment.initialStatus}`;
+			toast.success(`App created. Initial deployment: ${response.deployment.initialStatus}`);
 			await goto(resolve('/apps/[id]', { id: String(response.app.id) }));
 		} catch (err) {
 			if (err instanceof ApiError) {
-				error = err.message;
+				toast.error(err.message);
 			} else {
-				error = 'Failed to create app';
+				toast.error('Failed to create app');
 			}
 		} finally {
 			loading = false;
@@ -106,20 +98,22 @@
 		class="mb-6 inline-flex items-center gap-2 text-primary hover:underline"
 	>
 		<ArrowLeft class="h-4 w-4" />
-		<span>Back to Apps</span>
+		<span>Back to Projects</span>
 	</a>
 
 	<!-- Main Card -->
-	<Card>
+	<Card class="bg-card/70 backdrop-blur">
 		<CardHeader>
 			<CardTitle class="text-3xl">Create New Application</CardTitle>
 			<CardDescription>Set up a new application for deployment</CardDescription>
 		</CardHeader>
 		<CardContent>
-			<form onsubmit={submit} class="space-y-6">
+			<form onsubmit={submit} class="space-y-8">
 				<!-- Basic Info Section -->
 				<div class="space-y-4">
-					<h3 class="font-semibold text-slate-900">Application Details</h3>
+					<h3 class="text-sm font-semibold tracking-wide text-foreground uppercase">
+						Application Details
+					</h3>
 
 					<div class="space-y-2">
 						<Label for="appName" class="text-sm font-medium">Application Name</Label>
@@ -158,8 +152,8 @@
 						<div class="space-y-2">
 							<Label for="appType" class="text-sm font-medium">Application Type</Label>
 							<Root type="single" bind:value={form.appType}>
-								<SelectTrigger id="appType">
-									<span>{form.appType}</span>
+								<SelectTrigger id="appType" class="w-full">
+									<span>{getAppTypeLabel(form.appType)}</span>
 								</SelectTrigger>
 								<SelectContent>
 									<SelectItem value="SERVER">Server</SelectItem>
@@ -171,8 +165,10 @@
 				</div>
 
 				<!-- Deployment Config Section -->
-				<div class="space-y-4 border-t pt-6">
-					<h3 class="font-semibold text-slate-900">Deployment Configuration</h3>
+				<div class="space-y-4 border-t border-border/50 pt-6">
+					<h3 class="text-sm font-semibold tracking-wide text-foreground uppercase">
+						Deployment Configuration
+					</h3>
 
 					{#if form.appType === 'SERVER'}
 						<div class="space-y-2">
@@ -186,7 +182,9 @@
 								required
 								disabled={loading}
 							/>
-							<p class="text-xs text-slate-600">Port where your application listens</p>
+							<p class="text-xs text-muted-foreground/80">
+								Port where your application listens for incoming requests.
+							</p>
 						</div>
 					{:else if form.appType === 'STATIC'}
 						<div class="space-y-2">
@@ -198,7 +196,9 @@
 								required
 								disabled={loading}
 							/>
-							<p class="text-xs text-slate-600">Command to build your application</p>
+							<p class="text-xs text-muted-foreground/80">
+								The command used to build your application (e.g., npm run build).
+							</p>
 						</div>
 
 						<div class="space-y-2">
@@ -210,15 +210,19 @@
 								required
 								disabled={loading}
 							/>
-							<p class="text-xs text-slate-600">Directory where built files are output</p>
+							<p class="text-xs text-muted-foreground/80">
+								The directory where your build process outputs static files.
+							</p>
 						</div>
 					{/if}
 				</div>
 
 				<!-- Environment Variables Section -->
-				<div class="space-y-4 border-t pt-6">
+				<div class="space-y-4 border-t border-border/50 pt-6">
 					<div class="flex items-center justify-between">
-						<h3 class="font-semibold text-slate-900">Environment Variables</h3>
+						<h3 class="text-sm font-semibold tracking-wide text-foreground uppercase">
+							Environment Variables
+						</h3>
 						<Button
 							type="button"
 							variant="outline"
@@ -233,13 +237,17 @@
 					</div>
 
 					{#if form.envVars.length === 0}
-						<p class="py-4 text-sm text-slate-500">No environment variables added yet</p>
+						<p class="py-4 text-center text-sm text-muted-foreground italic">
+							No environment variables added yet.
+						</p>
 					{:else}
 						<div class="space-y-3">
 							{#each form.envVars as envVar, index (index)}
-								<div class="flex items-end gap-3">
+								<div class="flex items-end gap-3 rounded-lg border border-border/40 p-3">
 									<div class="flex-1 space-y-2">
-										<Label class="text-xs text-slate-600">Name</Label>
+										<Label class="text-[10px] tracking-wider text-muted-foreground uppercase"
+											>Name</Label
+										>
 										<Input
 											placeholder="VARIABLE_NAME"
 											bind:value={envVar.name}
@@ -247,16 +255,18 @@
 										/>
 									</div>
 									<div class="flex-1 space-y-2">
-										<Label class="text-xs text-slate-600">Value</Label>
+										<Label class="text-[10px] tracking-wider text-muted-foreground uppercase"
+											>Value</Label
+										>
 										<Input placeholder="value" bind:value={envVar.value} disabled={loading} />
 									</div>
 									<Button
 										type="button"
 										variant="ghost"
-										size="sm"
+										size="icon-sm"
 										onclick={() => removeEnvVar(index)}
 										disabled={loading}
-										class="text-red-600 hover:text-red-700"
+										class="text-destructive hover:text-destructive"
 									>
 										<Trash2 class="h-4 w-4" />
 									</Button>
@@ -266,20 +276,8 @@
 					{/if}
 				</div>
 
-				<!-- Error/Success Messages -->
-				{#if error}
-					<div class="rounded-lg border border-red-200 bg-red-50 p-3">
-						<p class="text-sm font-medium text-red-700">{error}</p>
-					</div>
-				{/if}
-				{#if success}
-					<div class="rounded-lg border border-green-200 bg-green-50 p-3">
-						<p class="text-sm font-medium text-green-700">{success}</p>
-					</div>
-				{/if}
-
 				<!-- Submit Button -->
-				<div class="flex gap-3 border-t pt-2">
+				<div class="flex gap-3 border-t border-border/50 pt-6">
 					<Button
 						type="submit"
 						disabled={loading || !form.appName || !form.repoUrl}
@@ -288,7 +286,7 @@
 						{loading ? 'Creating Application...' : 'Create Application'}
 					</Button>
 					<a href={resolve('/apps')}>
-						<Button type="button" variant="outline" disabled={loading}>Cancel</Button>
+						<Button type="button" variant="outline" class="h-10" disabled={loading}>Cancel</Button>
 					</a>
 				</div>
 			</form>

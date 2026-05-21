@@ -4,25 +4,28 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { getAppDeployments, getAppDetails } from '$lib/api/apps';
+	import { ApiError } from '$lib/api/error';
 	import { getAccessToken } from '$lib/auth/token';
 	import { Button } from '$lib/components/ui/button';
 	import {
 		Card,
 		CardContent,
+		CardDescription,
 		CardHeader,
-		CardTitle,
-		CardDescription
+		CardTitle
 	} from '$lib/components/ui/card';
-	import { ArrowLeft, ChevronLeft, ChevronRight, Check, Copy, Terminal } from 'lucide-svelte';
+	import { Skeleton } from '$lib/components/ui/skeleton';
+	import { toast } from 'svelte-sonner';
+	import { Check, Copy, Terminal, User } from 'lucide-svelte';
 	import type { components } from '$lib/types/generated';
+	import { getStatusLabel, getTriggerLabel } from '$lib/utils/enum-mapper';
 
-	let appId = page.params.id as string;
+	const appId = $derived(page.params.id as string);
 	let appDetails = $state<components['schemas']['AppDetailsDto'] | null>(null);
 	let deploymentsPage = $state<components['schemas']['PaginatedResponseDeploymentDto'] | null>(
 		null
 	);
 	let loading = $state(true);
-	let error = $state('');
 	let currentPage = $state(0);
 	let copiedKey = $state<string | null>(null);
 
@@ -34,7 +37,7 @@
 		}
 
 		if (!appId) {
-			error = 'App ID is required';
+			toast.error('App ID is required');
 			loading = false;
 			return;
 		}
@@ -48,8 +51,9 @@
 			appDetails = details;
 			deploymentsPage = deps;
 			currentPage = pageToLoad;
-		} catch (err: any) {
-			error = err.message || 'Failed to load deployments';
+		} catch (err) {
+			const message = err instanceof ApiError ? err.message : 'Failed to load deployments';
+			toast.error(message);
 		} finally {
 			loading = false;
 		}
@@ -61,101 +65,120 @@
 
 	const getStatusColor = (status: string) => {
 		const lower = status?.toLowerCase() || '';
-		if (lower.includes('success')) return 'text-green-600 bg-green-50 border-green-200';
+		if (lower.includes('success'))
+			return 'text-emerald-600 bg-emerald-500/10 border-emerald-500/20';
 		if (lower.includes('failed') || lower.includes('error'))
-			return 'text-red-600 bg-red-50 border-red-200';
-		return 'text-blue-600 bg-blue-50 border-blue-200';
+			return 'text-rose-600 bg-rose-500/10 border-rose-500/20';
+		return 'text-blue-600 bg-blue-500/10 border-blue-500/20';
 	};
 
-	const copyToClipboard = (text: string, key: string) => {
-		navigator.clipboard.writeText(text);
-		copiedKey = key;
-		setTimeout(() => {
-			copiedKey = null;
-		}, 2000);
+	const copyToClipboard = async (text: string, key: string) => {
+		try {
+			await navigator.clipboard.writeText(text);
+			copiedKey = key;
+			toast.success('Copied to clipboard');
+			setTimeout(() => {
+				copiedKey = null;
+			}, 2000);
+		} catch (err) {
+			const message = err instanceof Error ? err.message : 'Failed to copy';
+			toast.error(message);
+		}
 	};
 </script>
 
-<div class="mx-auto max-w-6xl space-y-6">
-	<div class="flex items-center gap-4">
-		<Button variant="ghost" onclick={() => goto(resolve(`/apps/${appId}`))}>
-			<ArrowLeft class="mr-2 h-4 w-4" />
-			Back to App
-		</Button>
-		<h1 class="text-3xl font-bold">Deployment History</h1>
+<div class="mx-auto max-w-6xl space-y-4">
+	<div>
+		<h2 class="text-xl font-semibold text-foreground">Deployment History</h2>
+		<p class="text-xs text-muted-foreground">All deployments for this application.</p>
 	</div>
 
-	{#if loading && !deploymentsPage}
-		<div class="flex justify-center py-12">
-			<p class="text-slate-500">Loading deployment history...</p>
-		</div>
-	{:else if error}
-		<Card class="border-red-200 bg-red-50 text-red-700">
-			<CardContent class="pt-6">{error}</CardContent>
-		</Card>
-	{:else if deploymentsPage}
-		<Card>
-			<CardHeader>
-				<CardTitle>{appDetails?.app.appName}</CardTitle>
-				<CardDescription>All deployments for this application</CardDescription>
-			</CardHeader>
-			<CardContent>
+	<Card class="bg-card/70">
+		<CardHeader>
+			<CardTitle>{appDetails?.app.appName || 'Deployments'}</CardTitle>
+			<CardDescription>Review build status, commit details, and logs.</CardDescription>
+		</CardHeader>
+		<CardContent>
+			{#if loading && !deploymentsPage}
+				<div class="space-y-3">
+					{#each Array.from({ length: 4 }) as _, i (i)}
+						<Skeleton class="h-10 w-full" />
+					{/each}
+				</div>
+			{:else if deploymentsPage}
 				<div class="overflow-x-auto">
 					<table class="w-full text-left text-sm">
 						<thead>
-							<tr class="border-b text-slate-500">
+							<tr class="border-b text-xs tracking-wide text-muted-foreground uppercase">
 								<th class="pb-3 pl-2 font-medium">Status</th>
 								<th class="pb-3 font-medium">Commit</th>
+								<th class="pb-3 font-medium">Message</th>
+								<th class="pb-3 font-medium">Author</th>
 								<th class="pb-3 font-medium">Trigger</th>
-								<th class="pb-3 font-medium">Image Tag</th>
+								<th class="pb-3 font-medium">Created</th>
 								<th class="pr-2 pb-3 text-right font-medium">Actions</th>
 							</tr>
 						</thead>
 						<tbody class="divide-y">
 							{#each deploymentsPage.content as dep (dep.id)}
-								<tr class="hover:bg-slate-50">
+								<tr class="transition hover:bg-muted/40">
 									<td class="py-4 pl-2">
 										<span
-											class="rounded-full border px-2.5 py-0.5 text-xs font-semibold {getStatusColor(
+											class={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStatusColor(
 												dep.status
-											)}"
+											)}`}
 										>
-											{dep.status}
+											{getStatusLabel(dep.status)}
 										</span>
 									</td>
 									<td class="py-4">
 										<div class="flex items-center gap-2">
-											<code
-												class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-700"
-											>
+											<code class="rounded bg-muted px-1.5 py-0.5 text-xs">
 												{dep.commitSha?.substring(0, 7)}
 											</code>
 											<button
 												onclick={() => copyToClipboard(dep.commitSha, `sha-${dep.id}`)}
-												class="text-slate-400 hover:text-slate-600"
+												class="text-muted-foreground hover:text-foreground"
 											>
 												{#if copiedKey === `sha-${dep.id}`}
-													<Check class="h-3.5 w-3.5 text-green-600" />
+													<Check class="h-3.5 w-3.5 text-primary" />
 												{:else}
 													<Copy class="h-3.5 w-3.5" />
 												{/if}
 											</button>
 										</div>
 									</td>
-									<td class="py-4 font-medium text-slate-700">{dep.triggeredBy}</td>
-									<td class="py-4">
-										<code class="text-xs text-slate-500"
-											>{dep.imageTag?.split('/').pop() || 'N/A'}</code
-										>
+									<td class="max-w-[200px] py-4">
+										<p class="truncate text-sm font-medium text-foreground">
+											{dep.commitMessage || '—'}
+										</p>
 									</td>
-									<td class="py-4 text-slate-500">
+									<td class="py-4">
+										<div class="flex items-center gap-2">
+											{#if dep.authorAvatarUrl}
+												<img
+													src={dep.authorAvatarUrl}
+													alt={dep.authorName}
+													class="h-5 w-5 rounded-full"
+												/>
+											{:else}
+												<User class="h-4 w-4 text-muted-foreground" />
+											{/if}
+											<span class="text-sm text-muted-foreground">{dep.authorName || '—'}</span>
+										</div>
+									</td>
+									<td class="py-4 text-sm text-muted-foreground">
+										{getTriggerLabel(dep.triggeredBy)}
+									</td>
+									<td class="py-4 text-muted-foreground">
 										{new Date(dep.createdAt).toLocaleString()}
 									</td>
 									<td class="py-4 pr-2 text-right">
 										<Button
 											variant="ghost"
 											size="sm"
-											onclick={() => goto(resolve(`/apps/${appId}/deployments/${dep.id}/logs`))}
+											onclick={() =>
+												goto(resolve(`/apps/${appId}/deployments/${dep.id}/logs` as any))}
 										>
 											<Terminal class="mr-2 h-4 w-4" />
 											Logs
@@ -167,9 +190,8 @@
 					</table>
 				</div>
 
-				<!-- Pagination Controls -->
-				<div class="mt-6 flex items-center justify-between border-t pt-4">
-					<div class="text-xs text-slate-500">
+				<div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+					<div class="text-xs text-muted-foreground">
 						Showing {deploymentsPage.pageNumber * deploymentsPage.pageSize + 1} to {Math.min(
 							(deploymentsPage.pageNumber + 1) * deploymentsPage.pageSize,
 							deploymentsPage.totalElements
@@ -182,11 +204,10 @@
 							disabled={deploymentsPage.isFirst}
 							onclick={() => loadData(currentPage - 1)}
 						>
-							<ChevronLeft class="mr-1 h-4 w-4" />
 							Previous
 						</Button>
 						<div class="flex items-center gap-1">
-							{#each Array.from({ length: deploymentsPage.totalPages }, (_, i) => i) as p}
+							{#each Array.from({ length: deploymentsPage.totalPages }, (_, i) => i) as p (p)}
 								{#if Math.abs(p - currentPage) < 3 || p === 0 || p === deploymentsPage.totalPages - 1}
 									<Button
 										variant={p === currentPage ? 'default' : 'ghost'}
@@ -197,7 +218,7 @@
 										{p + 1}
 									</Button>
 								{:else if Math.abs(p - currentPage) === 3}
-									<span class="px-1 text-slate-400">...</span>
+									<span class="px-1 text-muted-foreground">...</span>
 								{/if}
 							{/each}
 						</div>
@@ -208,11 +229,10 @@
 							onclick={() => loadData(currentPage + 1)}
 						>
 							Next
-							<ChevronRight class="ml-1 h-4 w-4" />
 						</Button>
 					</div>
 				</div>
-			</CardContent>
-		</Card>
-	{/if}
+			{/if}
+		</CardContent>
+	</Card>
 </div>

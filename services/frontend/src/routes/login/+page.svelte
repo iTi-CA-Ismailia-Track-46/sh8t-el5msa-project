@@ -16,12 +16,12 @@
 	} from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import { toast } from 'svelte-sonner';
 	import { LogIn } from 'lucide-svelte';
 
 	let userName = $state('');
 	let password = $state('');
 	let loading = $state(false);
-	let error = $state('');
 
 	onMount(async () => {
 		await redirectIfAuthenticated();
@@ -29,7 +29,6 @@
 
 	const submit = async (event: SubmitEvent) => {
 		event.preventDefault();
-		error = '';
 		loading = true;
 
 		try {
@@ -38,9 +37,9 @@
 			await goto(resolve('/apps'));
 		} catch (err) {
 			if (err instanceof ApiError) {
-				error = err.message;
+				toast.error(err.message);
 			} else {
-				error = 'Unexpected error while logging in';
+				toast.error('Unexpected error while logging in');
 			}
 		} finally {
 			loading = false;
@@ -85,12 +84,6 @@
 						autocomplete="current-password"
 					/>
 				</div>
-
-				{#if error}
-					<div class="rounded-lg border border-red-200 bg-red-50 p-3">
-						<p class="text-sm font-medium text-red-700">{error}</p>
-					</div>
-				{/if}
 
 				<Button
 					type="submit"
