@@ -76,6 +76,22 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/apps/{appId}/deployments/{deploymentId}/rollback': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch: operations['rollbackDeployment'];
+		trace?: never;
+	};
 	'/scalar': {
 		parameters: {
 			query?: never;
@@ -372,7 +388,7 @@ export interface components {
 			/** @enum {string} */
 			status: 'BUILDING' | 'SUCCESS' | 'FAILED';
 			/** @enum {string} */
-			triggeredBy: 'INITIAL' | 'MANUAL' | 'PUSH';
+			triggeredBy: 'INITIAL' | 'MANUAL' | 'PUSH' | 'ROLLBACK';
 			/** Format: date-time */
 			createdAt: string;
 			commitMessage?: string;
@@ -658,6 +674,29 @@ export interface operations {
 				};
 				content: {
 					'*/*': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+		};
+	};
+	rollbackDeployment: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+				deploymentId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['DeploymentDto'];
 				};
 			};
 		};

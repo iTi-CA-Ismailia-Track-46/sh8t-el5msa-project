@@ -2,6 +2,7 @@ package com.sh8tel5msa.crud.apps.controller;
 
 import com.sh8tel5msa.crud.apps.AppMapper;
 import com.sh8tel5msa.crud.apps.AppService;
+import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentOrchestrator;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentService;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
@@ -22,6 +23,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -208,5 +210,17 @@ public class AppDeploymentController {
         return ResponseEntity.created(location).body(
             appMapper.toDto(deployment)
         );
+    }
+
+    @PatchMapping("/{deploymentId}/rollback")
+    public ResponseEntity<DeploymentDto> rollbackDeployment(
+        @PathVariable Integer appId,
+        @PathVariable Integer deploymentId
+    ) {
+        Deployment deployment = deploymentOrchestrator.rollbackDeployment(
+            appId,
+            deploymentId
+        );
+        return ResponseEntity.ok(appMapper.toDto(deployment));
     }
 }

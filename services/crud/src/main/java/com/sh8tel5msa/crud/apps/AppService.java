@@ -100,6 +100,17 @@ public class AppService {
         appRepository.save(app);
     }
 
+    public void applyEnvVarSnapshot(App app, List<EnvVar> snapshotVars) {
+        for (EnvVar snapshotVar : snapshotVars) {
+            app.getEnvVars().removeIf(e ->
+                e.getName().equals(snapshotVar.getName())
+            );
+            app.getEnvVars().add(snapshotVar);
+        }
+
+        appRepository.save(app);
+    }
+
     public void deleteAppFromDb(Integer appId) {
         appRepository.deleteById(appId);
     }

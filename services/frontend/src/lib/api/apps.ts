@@ -185,6 +185,22 @@ export const getLatestDeployment = async (
 	return data as NonNullable<typeof data>;
 };
 
+export const rollbackDeployment = async (
+	token: string,
+	appId: string,
+	deploymentId: string
+): Promise<components['schemas']['DeploymentDto']> => {
+	const client = createApiClient(token);
+	const { data, error } = await client.PATCH('/apps/{appId}/deployments/{deploymentId}/rollback', {
+		params: {
+			path: { appId: parseInt(appId), deploymentId: parseInt(deploymentId) }
+		}
+	});
+
+	if (error) throw error;
+	return data;
+};
+
 export const getDeploymentLogsStreamUrl = (appId: string, deploymentId: string): string => {
 	return `/api/apps/${appId}/deployments/${deploymentId}/logs/stream`;
 };

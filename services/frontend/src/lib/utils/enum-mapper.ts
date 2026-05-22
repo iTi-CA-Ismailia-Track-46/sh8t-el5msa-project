@@ -27,7 +27,8 @@ export const getTriggerLabel = (trigger?: string) => {
 	const map: Record<string, string> = {
 		INITIAL: 'Initial',
 		MANUAL: 'Manual',
-		PUSH: 'Git Push'
+		PUSH: 'Git Push',
+		ROLLBACK: 'Rollback'
 	};
 	return map[trigger.toUpperCase()] || trigger;
 };
