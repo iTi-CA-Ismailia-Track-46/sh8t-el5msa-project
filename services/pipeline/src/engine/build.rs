@@ -65,12 +65,10 @@ impl<'a> BuildConfig for ServerBuildParams<'a> {
             format!("--context={}", self.repo_url),
             format!("--destination={}", ref_dest),
             format!("--destination={}", latest_dest),
-            "--insecure".to_string(),
             "--skip-tls-verify".to_string(),
-            "--insecure-pull".to_string(),
             "--cache=true".to_string(),
             "--log-format=json".to_string(),
-            "--verbosity=error".to_string(),
+            "--verbosity=info".to_string(),
             format!("--cache-repo={}/cache", self.image_registry),
             format!("--registry-mirror={}", self.image_registry),
         ])
