@@ -3,6 +3,7 @@ package com.sh8tel5msa.crud.apps.deployments;
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.apps.AppMapper;
 import com.sh8tel5msa.crud.apps.AppService;
+import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.kube.KubeService;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig;
@@ -11,9 +12,11 @@ import com.sh8tel5msa.crud.common.pipeline.AppConfig.StaticConfig;
 import com.sh8tel5msa.crud.common.pipeline.DeployRequest;
 import com.sh8tel5msa.crud.common.pipeline.DeployStatus;
 import com.sh8tel5msa.crud.common.pipeline.PipelineService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
@@ -109,28 +112,39 @@ public class DeploymentOrchestrator {
         return deployment;
     }
 
-    public Deployment rollbackDeployment (Integer appId, Integer deploymentId) {
-
-        Deployment targetDeployment = deploymentService.getDeployment(appId, deploymentId); 
-
+    public Deployment rollbackDeployment(Integer appId, Integer deploymentId) {
+        Deployment targetDeployment = deploymentService.getDeployment(
+            appId,
+            deploymentId
+        );
         App app = appService.getApp(appId);
+
+        List<EnvVar> snapshotVars = objectMapper.readValue(
+            targetDeployment.getEnvSnapshot(),
+            new TypeReference<List<EnvVar>>() {}
+        );
 
         kubeService.patchDeploymentImageInCluster(
             "apps",
             app.getAppName(),
-            targetDeployment.getImageTag()
+            targetDeployment.getImageTag(),
+            snapshotVars
         );
 
         Deployment deployment = deploymentService.createDeployment(
-                appId,
-                targetDeployment.getCommitSha(),
-                null,
-                targetDeployment.getImageTag(),
-                BuildStatus.SUCCESS,
-                null,
-                targetDeployment.getEnvSnapshot(),
-                TriggerType.ROLLBACK
-            );
+            appId,
+            targetDeployment.getCommitSha(),
+            null,
+            targetDeployment.getImageTag(),
+            BuildStatus.SUCCESS,
+            targetDeployment.getEnvSnapshot(),
+            TriggerType.ROLLBACK,
+            targetDeployment.getCommitMessage(),
+            targetDeployment.getAuthorName(),
+            targetDeployment.getAuthorAvatarUrl()
+        );
+
+        appService.applyEnvVarSnapshot(app, snapshotVars);
 
         return deployment;
     }

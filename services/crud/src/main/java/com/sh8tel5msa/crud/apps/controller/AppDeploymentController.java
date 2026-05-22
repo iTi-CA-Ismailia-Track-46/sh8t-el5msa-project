@@ -121,10 +121,14 @@ public class AppDeploymentController {
     }
 
     @PatchMapping("/{deploymentId}/rollback")
-    public ResponseEntity<DeploymentDto> rollbackDeployment(@PathVariable Integer appId, @PathVariable Integer deploymentId) {
-
-        Deployment deployment = deploymentOrchestrator.rollbackDeployment(appId, deploymentId);
+    public ResponseEntity<DeploymentDto> rollbackDeployment(
+        @PathVariable Integer appId,
+        @PathVariable Integer deploymentId
+    ) {
+        Deployment deployment = deploymentOrchestrator.rollbackDeployment(
+            appId,
+            deploymentId
+        );
         return ResponseEntity.ok(appMapper.toDto(deployment));
-        
     }
 }

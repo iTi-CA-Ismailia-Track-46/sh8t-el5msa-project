@@ -168,17 +168,4 @@ public class DeploymentService {
             pageable
         );
     }
-
-    public Deployment rollbackDeployment(Integer deploymentId , Integer appId) {
-            Deployment targetDeployment = getDeployment(appId, deploymentId); 
-            return createDeployment(
-                appId,
-                targetDeployment.getCommitSha(),
-                null,
-                targetDeployment.getImageTag(),
-                BuildStatus.SUCCESS,
-                targetDeployment.getEnvSnapshot(),
-                TriggerType.ROLLBACK
-            );
-    }
 }
