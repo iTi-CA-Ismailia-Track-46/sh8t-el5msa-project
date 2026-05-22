@@ -30,15 +30,17 @@ public class LokiClient {
     @Value("${loki.service.max-retention-days}")
     private int maxRetentionDays;
 
+    private final int MAX_LOG_LINES = 500;
+
     public List<String> getBuildLogs(String jobName) {
-        String logQL = String.format("{sh8t_el5msa_build_id=\"%s\"}", jobName);
+        String logQL = String.format("{sh8t_el5msa_build_id=\"%s\", level!=\"info\"}", jobName);
         long timeNs =
             Instant.now()
                 .minus(maxRetentionDays, ChronoUnit.DAYS)
                 .toEpochMilli() * 1_000_000L;
         LokiResponse response = lokiQueryService.executeQuery(
             logQL,
-            5000,
+            MAX_LOG_LINES,
             timeNs
         );
 
@@ -99,7 +101,7 @@ public class LokiClient {
     }
 
     public Flux<String> tailDeploymentLogs(String jobName) {
-        String logQL = String.format("{sh8t_el5msa_build_id=\"%s\"}", jobName);
+        String logQL = String.format("{sh8t_el5msa_build_id=\"%s\", level!=\"info\"}", jobName);
         return buildTailFlux(logQL, 100);
     }
 
