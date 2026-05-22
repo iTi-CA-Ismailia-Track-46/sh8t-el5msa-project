@@ -6,6 +6,8 @@ import io.fabric8.kubernetes.api.model.EnvVarBuilder;
 import io.fabric8.kubernetes.api.model.apps.Deployment;
 import io.fabric8.kubernetes.api.model.apps.DeploymentBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.dsl.base.PatchContext;
+import io.fabric8.kubernetes.client.dsl.base.PatchType;
 import io.fabric8.kubernetes.client.dsl.base.ResourceDefinitionContext;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -89,12 +91,18 @@ public class KubeService {
             .endSpec()
             .build();
 
+        PatchContext patchContext = new PatchContext.Builder()
+            .withPatchType(PatchType.SERVER_SIDE_APPLY)
+            .withFieldManager("crud-service")
+            .withForce(true)
+            .build();
+
         kubernetesClient
             .apps()
             .deployments()
             .inNamespace(namespace)
             .withName(deploymentName)
-            .patch(patch);
+            .patch(patchContext, patch);
     }
 
     public void deleteAppFromCluster(String namespace, String appName) {
