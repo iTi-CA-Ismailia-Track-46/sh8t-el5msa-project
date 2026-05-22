@@ -8,7 +8,7 @@ use axum::{
     routing::{get, post},
 };
 use std::time::Instant;
-use tracing::{error, info, warn};
+use tracing::{debug, error, info, warn};
 use utoipa::OpenApi;
 use utoipa_scalar::{Scalar, Servable};
 use uuid::Uuid;
@@ -116,6 +116,8 @@ async fn correlation_logging_middleware(mut request: Request, next: Next) -> Res
         log_request_completed!(error);
     } else if status.is_client_error() {
         log_request_completed!(warn);
+    } else if path == "/healthz" || path == "/readyz" {
+        log_request_completed!(debug);
     } else {
         log_request_completed!(info);
     }
