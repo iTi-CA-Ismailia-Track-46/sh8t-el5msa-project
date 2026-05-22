@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +19,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @Value("${github.app-creation-url}")
+    private String appCreationUrl;
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ProblemDetail> handleSoftwareEngineerNotFound(
@@ -151,7 +155,7 @@ public class GlobalExceptionHandler {
             ex.getMessage(),
             request
         );
-        problem.setProperty("installationUrl", ex.getAppCreationUrl());
+        problem.setProperty("installationUrl", this.appCreationUrl);
 
         return new ResponseEntity<>(problem, HttpStatus.BAD_REQUEST);
     }
