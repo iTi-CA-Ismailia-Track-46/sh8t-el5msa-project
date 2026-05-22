@@ -2,6 +2,8 @@ package com.sh8tel5msa.crud.apps.deployments;
 
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.apps.AppMapper;
+import com.sh8tel5msa.crud.apps.AppService;
+import com.sh8tel5msa.crud.common.kube.KubeService;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig.ServerConfig;
@@ -20,10 +22,12 @@ import tools.jackson.databind.ObjectMapper;
 public class DeploymentOrchestrator {
 
     // Must use as we communicate with external services
+    private final KubeService kubeService;
     private final AppMapper appMapper;
     private final PipelineService pipelineService;
     private final DeploymentService deploymentService;
     private ObjectMapper objectMapper = new ObjectMapper();
+    private final AppService appService;
 
     public Deployment startDeployment(
         App app,
@@ -96,6 +100,31 @@ public class DeploymentOrchestrator {
             .addKeyValue("deployment_id", deployment.getId())
             .addKeyValue("job_name", deployment.getJobName())
             .log();
+        return deployment;
+    }
+
+    public Deployment rollbackDeployment (Integer appId, Integer deploymentId) {
+
+        Deployment targetDeployment = deploymentService.getDeployment(appId, deploymentId); 
+
+        App app = appService.getApp(appId);
+
+        kubeService.patchDeploymentImageInCluster(
+            "apps",
+            app.getAppName(),
+            targetDeployment.getImageTag()
+        );
+
+        Deployment deployment = deploymentService.createDeployment(
+                appId,
+                targetDeployment.getCommitSha(),
+                null,
+                targetDeployment.getImageTag(),
+                BuildStatus.SUCCESS,
+                targetDeployment.getEnvSnapshot(),
+                TriggerType.ROLLBACK
+            );
+
         return deployment;
     }
 }

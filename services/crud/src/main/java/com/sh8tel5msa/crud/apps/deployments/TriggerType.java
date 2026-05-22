@@ -4,4 +4,5 @@ public enum TriggerType {
     INITIAL,
     MANUAL,
     PUSH,
+    ROLLBACK
 }

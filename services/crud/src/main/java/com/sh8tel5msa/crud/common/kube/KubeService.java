@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 public class KubeService {
 
     private final KubernetesClient kubernetesClient;
-
     public boolean checkIfAppExistsInCluster(String namespace, String appName) {
         try {
             boolean deploymentExists =
@@ -49,6 +48,18 @@ public class KubeService {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    public void patchDeploymentImageInCluster(String namespace, String deploymentName, String imageTag) {
+
+        if (!checkIfAppExistsInCluster(namespace, deploymentName)) {
+            throw new ResourceNotFoundException(App.class, deploymentName);
+        }
+
+        String imagePatch = "{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"" + deploymentName + "\",\"image\":\"" + imageTag + "\"}]}}}}";
+        kubernetesClient.apps().deployments().inNamespace(namespace)
+        .withName(deploymentName).patch(imagePatch);
+
     }
 
     public void deleteAppFromCluster(String namespace, String appName) {
