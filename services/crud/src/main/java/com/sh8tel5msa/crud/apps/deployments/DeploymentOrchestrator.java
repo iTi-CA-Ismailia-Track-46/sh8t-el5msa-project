@@ -127,6 +127,7 @@ public class DeploymentOrchestrator {
                 null,
                 targetDeployment.getImageTag(),
                 BuildStatus.SUCCESS,
+                null,
                 targetDeployment.getEnvSnapshot(),
                 TriggerType.ROLLBACK
             );
