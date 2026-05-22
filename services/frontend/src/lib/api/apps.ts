@@ -43,6 +43,7 @@ export const createApp = async (
 		body: createAppDto
 	});
 	if (error) throw error;
+	if (!data) throw new Error('No data received from API');
 	return data;
 };
 
@@ -55,6 +56,7 @@ export const getAppDetails = async (
 		params: { path: { appId: parseInt(appId) } }
 	});
 	if (error) throw error;
+	if (!data) throw new Error('No data received from API');
 	return data;
 };
 
@@ -67,6 +69,7 @@ export const redeployApp = async (
 		params: { path: { appId: parseInt(appId) } }
 	});
 	if (error) throw error;
+	if (!data) throw new Error('No data received from API');
 	return data;
 };
 
@@ -126,6 +129,7 @@ export const getAppDeployments = async (
 		}
 	});
 	if (error) throw error;
+	if (!data) throw new Error('No data received from API');
 	return data;
 };
 
@@ -178,6 +182,7 @@ export const getLatestDeployment = async (
 		params: { path: { appId: parseInt(appId) } }
 	});
 	if (error) throw error;
+	if (!data) throw new Error('No data received from API');
 	return data;
 };
 
