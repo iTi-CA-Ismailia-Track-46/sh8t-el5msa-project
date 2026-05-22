@@ -89,13 +89,14 @@
 			await goto(resolve('/apps/[id]', { id: String(response.app.id) }));
 		} catch (err) {
 			if (err instanceof ApiError) {
-				if (err.detail && typeof err.detail === 'object' && 'installationUrl' in err.detail) {
-					installationUrl = (err.detail as any).installationUrl;
-					toast.error('GitHub App installation required');
+				const detail = err.detail as any;
+				if (detail && detail.installationUrl) {
+					installationUrl = detail.installationUrl;
+					toast.error(detail.detail || 'GitHub App installation required');
 				} else {
 					toast.error(err.message);
-					if (err.detail && typeof err.detail === 'object' && 'fieldErrors' in err.detail) {
-						errors = err.detail.fieldErrors as Record<string, string>;
+					if (detail && detail.fieldErrors) {
+						errors = detail.fieldErrors as Record<string, string>;
 					}
 				}
 			} else {

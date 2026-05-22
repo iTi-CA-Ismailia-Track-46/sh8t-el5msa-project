@@ -1,10 +1,11 @@
 import type { components } from '$lib/types/generated';
 import { createApiClient } from './client';
+import { ApiError } from './error';
 
 export const getApps = async (token: string): Promise<components['schemas']['AppDto'][]> => {
 	const client = createApiClient(token);
-	const { data, error } = await client.GET('/apps');
-	if (error) throw error;
+	const { data, error, response } = await client.GET('/apps');
+	if (error) throw new ApiError(response.status, error as any);
 	return data || [];
 };
 
@@ -39,12 +40,11 @@ export const createApp = async (
 		envVars: payload.envVars,
 		appConfig
 	};
-	const { data, error } = await client.POST('/apps', {
+	const { data, error, response } = await client.POST('/apps', {
 		body: createAppDto
 	});
-	if (error) throw error;
-	if (!data) throw new Error('No data received from API');
-	return data;
+	if (error) throw new ApiError(response.status, error as any);
+	return data as NonNullable<typeof data>;
 };
 
 export const getAppDetails = async (
@@ -52,12 +52,11 @@ export const getAppDetails = async (
 	appId: string
 ): Promise<components['schemas']['AppDetailsDto']> => {
 	const client = createApiClient(token);
-	const { data, error } = await client.GET('/apps/{appId}', {
+	const { data, error, response } = await client.GET('/apps/{appId}', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw error;
-	if (!data) throw new Error('No data received from API');
-	return data;
+	if (error) throw new ApiError(response.status, error as any);
+	return data as NonNullable<typeof data>;
 };
 
 export const redeployApp = async (
@@ -65,20 +64,19 @@ export const redeployApp = async (
 	appId: string
 ): Promise<components['schemas']['DeploymentDto']> => {
 	const client = createApiClient(token);
-	const { data, error } = await client.POST('/apps/{appId}/deployments', {
+	const { data, error, response } = await client.POST('/apps/{appId}/deployments', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw error;
-	if (!data) throw new Error('No data received from API');
-	return data;
+	if (error) throw new ApiError(response.status, error as any);
+	return data as NonNullable<typeof data>;
 };
 
 export const deleteApp = async (token: string, appId: string): Promise<void> => {
 	const client = createApiClient(token);
-	const { error } = await client.DELETE('/apps/{appId}', {
+	const { error, response } = await client.DELETE('/apps/{appId}', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw error;
+	if (error) throw new ApiError(response.status, error as any);
 };
 
 export const getAppEnvVars = async (
@@ -86,10 +84,10 @@ export const getAppEnvVars = async (
 	appId: string
 ): Promise<components['schemas']['EnvVarDto'][]> => {
 	const client = createApiClient(token);
-	const { data, error } = await client.GET('/apps/{appId}/env', {
+	const { data, error, response } = await client.GET('/apps/{appId}/env', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw error;
+	if (error) throw new ApiError(response.status, error as any);
 	return data || [];
 };
 
@@ -99,19 +97,19 @@ export const setAppEnvVar = async (
 	payload: { name: string; value: string }
 ): Promise<void> => {
 	const client = createApiClient(token);
-	const { error } = await client.PUT('/apps/{appId}/env', {
+	const { error, response } = await client.PUT('/apps/{appId}/env', {
 		params: { path: { appId: parseInt(appId) } },
 		body: payload
 	});
-	if (error) throw error;
+	if (error) throw new ApiError(response.status, error as any);
 };
 
 export const deleteAppEnvVar = async (token: string, appId: string, key: string): Promise<void> => {
 	const client = createApiClient(token);
-	const { error } = await client.DELETE('/apps/{appId}/env/{key}', {
+	const { error, response } = await client.DELETE('/apps/{appId}/env/{key}', {
 		params: { path: { appId: parseInt(appId), key } }
 	});
-	if (error) throw error;
+	if (error) throw new ApiError(response.status, error as any);
 };
 export const getAppDeployments = async (
 	token: string,
@@ -120,7 +118,7 @@ export const getAppDeployments = async (
 	size: number = 10
 ) => {
 	const client = createApiClient(token);
-	const { data, error } = await client.GET('/apps/{appId}/deployments', {
+	const { data, error, response } = await client.GET('/apps/{appId}/deployments', {
 		params: {
 			path: { appId: parseInt(appId) },
 			// OpenAPI client does not support deeply nested objects
@@ -128,9 +126,8 @@ export const getAppDeployments = async (
 			query: { page, size, sort: 'createdAt,desc' } as any
 		}
 	});
-	if (error) throw error;
-	if (!data) throw new Error('No data received from API');
-	return data;
+	if (error) throw new ApiError(response.status, error as any);
+	return data as NonNullable<typeof data>;
 };
 
 export const getAppLogs = async (
@@ -140,14 +137,14 @@ export const getAppLogs = async (
 	sinceSeconds: number = 3600
 ): Promise<string[]> => {
 	const client = createApiClient(token);
-	const { data, error } = await client.GET('/apps/{appId}/logs', {
+	const { data, error, response } = await client.GET('/apps/{appId}/logs', {
 		params: {
 			path: { appId: parseInt(appId) },
 			query: { tail, sinceSeconds }
 		}
 	});
 
-	if (error) throw error;
+	if (error) throw new ApiError(response.status, error as any);
 	if (!data) return [];
 
 	return data;
@@ -163,13 +160,16 @@ export const getDeploymentLogs = async (
 	deploymentId: string
 ): Promise<string[]> => {
 	const client = createApiClient(token);
-	const { data, error } = await client.GET('/apps/{appId}/deployments/{deploymentId}/logs', {
-		params: {
-			path: { appId: parseInt(appId), deploymentId: parseInt(deploymentId) }
+	const { data, error, response } = await client.GET(
+		'/apps/{appId}/deployments/{deploymentId}/logs',
+		{
+			params: {
+				path: { appId: parseInt(appId), deploymentId: parseInt(deploymentId) }
+			}
 		}
-	});
+	);
 
-	if (error) throw error;
+	if (error) throw new ApiError(response.status, error as any);
 	return data || [];
 };
 
@@ -178,12 +178,11 @@ export const getLatestDeployment = async (
 	appId: string
 ): Promise<components['schemas']['DeploymentDto']> => {
 	const client = createApiClient(token);
-	const { data, error } = await client.GET('/apps/{appId}/deployments/latest', {
+	const { data, error, response } = await client.GET('/apps/{appId}/deployments/latest', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw error;
-	if (!data) throw new Error('No data received from API');
-	return data;
+	if (error) throw new ApiError(response.status, error as any);
+	return data as NonNullable<typeof data>;
 };
 
 export const getDeploymentLogsStreamUrl = (appId: string, deploymentId: string): string => {
