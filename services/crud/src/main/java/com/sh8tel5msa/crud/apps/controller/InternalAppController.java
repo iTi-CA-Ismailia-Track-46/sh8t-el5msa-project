@@ -8,10 +8,19 @@ import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.dto.DeploymentDto;
 import com.sh8tel5msa.crud.apps.dto.InternalDeployRequestDto;
 import com.sh8tel5msa.crud.apps.dto.UpdateDeploymentStatusDto;
+import com.sh8tel5msa.crud.common.errors.ErrorResponses.ProblemDetailResponse;
+import com.sh8tel5msa.crud.common.errors.ErrorResponses.ValidationErrorResponse;
 import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,8 +31,15 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @Hidden
 @RestController
-@RequestMapping("/internal/apps")
+@RequestMapping(
+    value = "/internal/apps",
+    produces = MediaType.APPLICATION_JSON_VALUE
+)
 @RequiredArgsConstructor
+@Tag(
+    name = "Internal Applications",
+    description = "Internal management of applications and deployments"
+)
 public class InternalAppController {
 
     private final AppService appService;
@@ -32,6 +48,36 @@ public class InternalAppController {
     private final AppMapper appMapper;
 
     @PutMapping("/deployments/status")
+    @Operation(
+        summary = "Update deployment status",
+        description = "Internal endpoint to update the status of a deployment job."
+    )
+    @ApiResponses(
+        value = {
+            @ApiResponse(
+                responseCode = "200",
+                description = "Deployment status successfully updated"
+            ),
+            @ApiResponse(
+                responseCode = "404",
+                description = "Deployment not found",
+                content = @Content(
+                    schema = @Schema(
+                        implementation = ProblemDetailResponse.class
+                    )
+                )
+            ),
+            @ApiResponse(
+                responseCode = "422",
+                description = "Invalid status data",
+                content = @Content(
+                    schema = @Schema(
+                        implementation = ValidationErrorResponse.class
+                    )
+                )
+            ),
+        }
+    )
     public void updateDeploymentStatus(
         @RequestBody @Valid UpdateDeploymentStatusDto request
     ) {
@@ -72,6 +118,30 @@ public class InternalAppController {
     }
 
     @PostMapping("/deploy")
+    @Operation(
+        summary = "Trigger internal deployment",
+        description = "Internal endpoint to trigger a deployment for an application."
+    )
+    @ApiResponses(
+        value = {
+            @ApiResponse(
+                responseCode = "200",
+                description = "Deployment successfully triggered",
+                content = @Content(
+                    schema = @Schema(implementation = DeploymentDto.class)
+                )
+            ),
+            @ApiResponse(
+                responseCode = "404",
+                description = "Application not found",
+                content = @Content(
+                    schema = @Schema(
+                        implementation = ProblemDetailResponse.class
+                    )
+                )
+            ),
+        }
+    )
     public DeploymentDto deploy(@RequestBody InternalDeployRequestDto request) {
         log.atInfo()
             .setMessage("Starting internal deployment")

@@ -36,6 +36,7 @@
 
 	let loading = $state(false);
 	let errors = $state<Record<string, string>>({});
+	let installationUrl = $state<string | null>(null);
 
 	onMount(async () => {
 		await redirectIfAnonymous();
@@ -88,9 +89,15 @@
 			await goto(resolve('/apps/[id]', { id: String(response.app.id) }));
 		} catch (err) {
 			if (err instanceof ApiError) {
-				toast.error(err.message);
-				if (err.detail && typeof err.detail === 'object' && 'fieldErrors' in err.detail) {
-					errors = err.detail.fieldErrors as Record<string, string>;
+				const detail = err.detail as any;
+				if (detail && detail.installationUrl) {
+					installationUrl = detail.installationUrl;
+					toast.error(detail.detail || 'GitHub App installation required');
+				} else {
+					toast.error(err.message);
+					if (detail && detail.fieldErrors) {
+						errors = detail.fieldErrors as Record<string, string>;
+					}
 				}
 			} else {
 				toast.error('Failed to create app');
@@ -110,6 +117,40 @@
 		<ArrowLeft class="h-4 w-4" />
 		<span>Back to Projects</span>
 	</a>
+
+	{#if installationUrl}
+		<div class="mb-6 rounded-lg border border-primary/50 bg-primary/10 p-4 backdrop-blur-sm">
+			<div class="flex items-start gap-3">
+				<AlertCircle class="mt-0.5 h-5 w-5 text-primary" />
+				<div class="flex-1">
+					<h4 class="font-semibold text-primary">GitHub App Installation Required</h4>
+					<p class="mt-1 text-sm text-muted-foreground">
+						To deploy from this repository, you need to install or authorize our GitHub App for your
+						account or organization.
+					</p>
+					<div class="mt-4 flex gap-3">
+						<Button
+							href={installationUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="h-9 gap-2"
+						>
+							Install GitHub App
+							<Plus class="h-4 w-4" />
+						</Button>
+						<Button
+							variant="outline"
+							size="sm"
+							onclick={() => window.location.reload()}
+							class="h-9"
+						>
+							I've installed it
+						</Button>
+					</div>
+				</div>
+			</div>
+		</div>
+	{/if}
 
 	<!-- Main Card -->
 	<Card class="bg-card/70 backdrop-blur">

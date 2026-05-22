@@ -11,7 +11,15 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
+		/**
+		 * Get application environment variables
+		 * @description Retrieves a list of all environment variables configured for a specific application.
+		 */
 		get: operations['getEnvVars'];
+		/**
+		 * Set environment variable
+		 * @description Creates or updates an environment variable for a specific application.
+		 */
 		put: operations['setEnvVar'];
 		post?: never;
 		delete?: never;
@@ -27,8 +35,16 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
+		/**
+		 * List all applications
+		 * @description Retrieves a list of all applications belonging to the authenticated user.
+		 */
 		get: operations['getApps'];
 		put?: never;
+		/**
+		 * Create a new application
+		 * @description Provisions a new application, sets up environment variables, and starts the initial deployment process.
+		 */
 		post: operations['createApp'];
 		delete?: never;
 		options?: never;
@@ -43,8 +59,16 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
+		/**
+		 * List application deployments
+		 * @description Retrieves a paginated list of deployments for a specific application.
+		 */
 		get: operations['getAppDeployments'];
 		put?: never;
+		/**
+		 * Redeploy application
+		 * @description Triggers a new deployment for the application using its current source code state.
+		 */
 		post: operations['redeployApp'];
 		delete?: never;
 		options?: never;
@@ -91,9 +115,17 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
+		/**
+		 * Get application details
+		 * @description Retrieves detailed information about a specific application, including its latest deployment status.
+		 */
 		get: operations['getAppDetails'];
 		put?: never;
 		post?: never;
+		/**
+		 * Delete an application
+		 * @description Permanently deletes an application and its associated resources.
+		 */
 		delete: operations['deleteApp'];
 		options?: never;
 		head?: never;
@@ -107,6 +139,10 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
+		/**
+		 * Get historical application logs
+		 * @description Retrieves a list of historical logs for a specific application based on time range and limit.
+		 */
 		get: operations['getAppLogs'];
 		put?: never;
 		post?: never;
@@ -123,6 +159,10 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
+		/**
+		 * Stream application logs
+		 * @description Provides a real-time stream of logs for a running application using Server-Sent Events (SSE).
+		 */
 		get: operations['streamLogs'];
 		put?: never;
 		post?: never;
@@ -139,6 +179,10 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
+		/**
+		 * Get deployment build logs
+		 * @description Retrieves the build logs for a specific deployment.
+		 */
 		get: operations['getDeploymentLogs'];
 		put?: never;
 		post?: never;
@@ -155,6 +199,10 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
+		/**
+		 * Stream deployment logs
+		 * @description Provides a real-time stream of build logs for an active deployment using Server-Sent Events (SSE).
+		 */
 		get: operations['getDeploymentLogStream'];
 		put?: never;
 		post?: never;
@@ -171,6 +219,10 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
+		/**
+		 * Get latest deployment
+		 * @description Retrieves the most recent deployment for a specific application.
+		 */
 		get: operations['getLatestDeployment'];
 		put?: never;
 		post?: never;
@@ -190,6 +242,10 @@ export interface paths {
 		get?: never;
 		put?: never;
 		post?: never;
+		/**
+		 * Delete environment variable
+		 * @description Removes an environment variable from a specific application.
+		 */
 		delete: operations['deleteEnvVar'];
 		options?: never;
 		head?: never;
@@ -203,6 +259,46 @@ export interface components {
 		EnvVarDto: {
 			name: string;
 			value: string;
+		};
+		/** @description Standard Problem Detail response */
+		ProblemDetailResponse: {
+			/** @example about:blank */
+			type?: string;
+			/** @example Not Found */
+			title?: string;
+			/**
+			 * Format: int32
+			 * @example 404
+			 */
+			status?: number;
+			/** @example Resource not found */
+			detail?: string;
+			/** @example /api/resource/1 */
+			path?: string;
+			/** @example 550e8400-e29b-41d4-a716-446655440000 */
+			correlationId?: string;
+		};
+		/** @description Error response for validation failures */
+		ValidationErrorResponse: {
+			/** @example about:blank */
+			type?: string;
+			/** @example Unprocessable Content */
+			title?: string;
+			/**
+			 * Format: int32
+			 * @example 422
+			 */
+			status?: number;
+			/** @example Validation failed */
+			detail?: string;
+			/** @example /apps */
+			path?: string;
+			/** @example 550e8400-e29b-41d4-a716-446655440000 */
+			correlationId?: string;
+			/** @description Map of field names to error messages */
+			fieldErrors?: {
+				[key: string]: string;
+			};
 		};
 		AppConfig: unknown;
 		CreateAppDto: {
@@ -247,6 +343,26 @@ export interface components {
 			jobName: string;
 			/** @enum {string} */
 			initialStatus: 'BUILDING' | 'SUCCESS' | 'FAILED';
+		};
+		/** @description Error response when GitHub validation fails */
+		GitHubValidationErrorResponse: {
+			/** @example about:blank */
+			type?: string;
+			/** @example Bad Request */
+			title?: string;
+			/**
+			 * Format: int32
+			 * @example 400
+			 */
+			status?: number;
+			/** @example GitHub validation failed */
+			detail?: string;
+			/** @example /apps */
+			path?: string;
+			/** @example 550e8400-e29b-41d4-a716-446655440000 */
+			correlationId?: string;
+			/** @example https://github.com/apps/my-app/installations/new */
+			installationUrl?: string;
 		};
 		DeploymentDto: {
 			/** Format: int32 */
@@ -307,13 +423,29 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
+			/** @description Successfully retrieved environment variables */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
-					'*/*': components['schemas']['EnvVarDto'][];
+					'application/json': components['schemas']['EnvVarDto'][];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
 				};
 			};
 		};
@@ -333,12 +465,37 @@ export interface operations {
 			};
 		};
 		responses: {
-			/** @description OK */
+			/** @description Environment variable successfully set */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+			/** @description Invalid environment variable data */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ValidationErrorResponse'];
+				};
 			};
 		};
 	};
@@ -351,14 +508,21 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
+			/** @description Successfully retrieved applications */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
-					'*/*': components['schemas']['AppDto'][];
+					'application/json': components['schemas']['AppDto'][];
 				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};
@@ -375,13 +539,47 @@ export interface operations {
 			};
 		};
 		responses: {
-			/** @description Created */
+			/** @description Application successfully created */
 			201: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
-					'*/*': components['schemas']['AppCreatedDto'];
+					'application/json': components['schemas']['AppCreatedDto'];
+				};
+			};
+			/** @description GitHub validation failed - application needs to be installed */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitHubValidationErrorResponse'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application with this name already exists */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+			/** @description Validation failed for request fields */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ValidationErrorResponse'];
 				};
 			};
 		};
@@ -399,13 +597,29 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
+			/** @description Successfully retrieved deployments */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
 					'*/*': components['schemas']['PaginatedResponseDeploymentDto'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['ProblemDetailResponse'];
 				};
 			};
 		};
@@ -421,13 +635,29 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description Created */
+			/** @description Deployment successfully triggered */
 			201: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
 					'*/*': components['schemas']['DeploymentDto'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['ProblemDetailResponse'];
 				};
 			};
 		};
@@ -483,13 +713,29 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
+			/** @description Successfully retrieved application details */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
-					'*/*': components['schemas']['AppDetailsDto'];
+					'application/json': components['schemas']['AppDetailsDto'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
 				};
 			};
 		};
@@ -505,12 +751,28 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description No Content */
+			/** @description Application successfully deleted */
 			204: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
 			};
 		};
 	};
@@ -528,13 +790,29 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
+			/** @description Successfully retrieved logs */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
-					'*/*': string[];
+					'application/json': string[];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
 				};
 			};
 		};
@@ -552,13 +830,29 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
+			/** @description Log stream established */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
 					'text/event-stream': string[];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/event-stream': components['schemas']['ProblemDetailResponse'];
 				};
 			};
 		};
@@ -575,13 +869,29 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
+			/** @description Successfully retrieved build logs */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
-					'*/*': string[];
+					'application/json': string[];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application or deployment not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
 				};
 			};
 		};
@@ -598,13 +908,29 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
+			/** @description Deployment log stream established */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
 					'text/event-stream': string[];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application or deployment not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/event-stream': components['schemas']['ProblemDetailResponse'];
 				};
 			};
 		};
@@ -620,13 +946,29 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
+			/** @description Successfully retrieved latest deployment */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
 					'*/*': components['schemas']['DeploymentDto'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found or no deployments exist */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['ProblemDetailResponse'];
 				};
 			};
 		};
@@ -643,12 +985,28 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description No Content */
+			/** @description Environment variable successfully deleted */
 			204: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application or environment variable not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
 			};
 		};
 	};

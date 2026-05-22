@@ -102,9 +102,9 @@ class AppControllerIntegrationTest {
             new AppConfig.ServerConfig(8080)
         );
 
-        when(gitHubService.verify(any(), any())).thenReturn(
-            new VerifyResponse(true, null, "sha123", null, null, null)
-        );
+        // when(gitHubService.verify(any(), any())).thenReturn(
+        //     new VerifyResponse(true, null, "sha123", null, null, null)
+        // );
 
         when(pipelineService.deploy(any(), any())).thenReturn(
             new DeployResponse("job-123", new DeployStatus.Building())

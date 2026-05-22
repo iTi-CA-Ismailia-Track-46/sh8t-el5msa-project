@@ -7,6 +7,7 @@ import com.sh8tel5msa.crud.common.errors.GitHubValidationException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 import com.sh8tel5msa.crud.common.github.GitHubService;
 import com.sh8tel5msa.crud.common.github.VerifyRequest;
+import com.sh8tel5msa.crud.common.github.VerifyResponse;
 import com.sh8tel5msa.crud.common.kube.KubeService;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import com.sh8tel5msa.crud.common.storage.StorageService;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -93,50 +95,60 @@ public class AppLifecycleOrchestrator {
             .addKeyValue("branch", branch)
             .log();
 
-        var verifyResponse = gitHubService.verify(
-            CorrelationIdContext.getOrCreate(),
-            new VerifyRequest(app.getRepoUrl(), app.getBranch())
-        );
+        try {
+            // WebClient throws on error, need to catch and handle manually
+            var verifyResponse = gitHubService.verify(
+                CorrelationIdContext.getOrCreate(),
+                new VerifyRequest(app.getRepoUrl(), app.getBranch())
+            );
 
-        if (!verifyResponse.success()) {
-            log.atWarn()
-                .setMessage("GitHub verification failed")
-                .addKeyValue("action", "provision_app_github_verify_failed")
+            var successBody = verifyResponse.getBody();
+
+            log.atInfo()
+                .setMessage("GitHub verification succeeded")
+                .addKeyValue("action", "provision_app_github_verify_success")
                 .addKeyValue("app_name", app.getAppName())
-                .addKeyValue("error", verifyResponse.error())
+                .addKeyValue("commit_sha", successBody.commitSha())
                 .log();
-            throw new GitHubValidationException(verifyResponse.error());
+
+            var newApp = appService.createApp(app, envVars);
+            log.atInfo()
+                .setMessage("Created application record")
+                .addKeyValue("action", "provision_app_db_record_created")
+                .addKeyValue("app_id", newApp.getId())
+                .addKeyValue("app_name", newApp.getAppName())
+                .log();
+
+            var deployment = deploymentOrchestrator.startDeployment(
+                newApp,
+                TriggerType.INITIAL,
+                successBody.commitSha(),
+                successBody.commitMessage(),
+                successBody.authorName(),
+                successBody.authorAvatarUrl()
+            );
+
+            log.atInfo()
+                .setMessage("Provisioned application")
+                .addKeyValue("action", "provision_app_success")
+                .addKeyValue("app_id", newApp.getId())
+                .addKeyValue("deployment_id", deployment.getId())
+                .log();
+            return new AppProvisionResult(app, deployment);
+        } catch (WebClientResponseException e) {
+            if (e.getStatusCode().is4xxClientError()) {
+                var errorBody = e.getResponseBodyAs(VerifyResponse.class);
+
+                log.atWarn()
+                    .setMessage("GitHub verification failed")
+                    .addKeyValue("action", "provision_app_github_verify_failed")
+                    .addKeyValue("app_name", app.getAppName())
+                    .addKeyValue("error", errorBody.error())
+                    .log();
+                throw new GitHubValidationException(errorBody.error());
+            }
+
+            throw e;
         }
-        log.atInfo()
-            .setMessage("GitHub verification succeeded")
-            .addKeyValue("action", "provision_app_github_verify_success")
-            .addKeyValue("app_name", app.getAppName())
-            .addKeyValue("commit_sha", verifyResponse.commitSha())
-            .log();
-
-        var newApp = appService.createApp(app, envVars);
-        log.atInfo()
-            .setMessage("Created application record")
-            .addKeyValue("action", "provision_app_db_record_created")
-            .addKeyValue("app_id", newApp.getId())
-            .addKeyValue("app_name", newApp.getAppName())
-            .log();
-
-        var deployment = deploymentOrchestrator.startDeployment(
-            newApp,
-            TriggerType.INITIAL,
-            verifyResponse.commitSha(),
-            verifyResponse.commitMessage(),
-            verifyResponse.authorName(),
-            verifyResponse.authorAvatarUrl()
-        );
-
-        log.atInfo()
-            .setMessage("Provisioned application")
-            .addKeyValue("action", "provision_app_success")
-            .addKeyValue("app_id", newApp.getId())
-            .addKeyValue("deployment_id", deployment.getId())
-            .log();
-        return new AppProvisionResult(app, deployment);
     }
 }
