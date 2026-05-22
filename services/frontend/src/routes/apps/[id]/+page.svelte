@@ -332,6 +332,20 @@
 							variant="outline"
 							size="sm"
 							class="flex-1"
+							onclick={() =>
+								goto(
+									resolve(
+										`/apps/${page.params.id}/deployments/${$detailsStore.deployment.id}/logs` as any
+									)
+								)}
+						>
+							<Terminal class="mr-2 h-4 w-4" />
+							Build Logs
+						</Button>
+						<Button
+							variant="outline"
+							size="sm"
+							class="flex-1"
 							onclick={() => goto(resolve(`/apps/${page.params.id}/logs` as any))}
 						>
 							<Terminal class="mr-2 h-4 w-4" />

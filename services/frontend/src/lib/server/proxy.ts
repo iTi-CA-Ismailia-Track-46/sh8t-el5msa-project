@@ -3,7 +3,7 @@ import { getOrCreateCorrelationId, logHttp, setCorrelationHeaders } from '$lib/s
 export const proxyJson = async (
 	request: Request,
 	url: string,
-	method: 'GET' | 'POST' | 'PUT' | 'DELETE'
+	method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'
 ): Promise<Response> => {
 	const correlationId = getOrCreateCorrelationId(request);
 	const startedAt = Date.now();
@@ -20,7 +20,7 @@ export const proxyJson = async (
 	setCorrelationHeaders(headers, correlationId);
 
 	let body: string | undefined;
-	if (method === 'POST' || method === 'PUT') {
+	if (method === 'POST' || method === 'PUT' || method === 'PATCH') {
 		body = await request.text();
 		if (body) {
 			headers.set('content-type', 'application/json');

@@ -3,10 +3,11 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { getAppDeployments, getAppDetails } from '$lib/api/apps';
+	import { getAppDeployments, getAppDetails, rollbackDeployment } from '$lib/api/apps';
 	import { ApiError } from '$lib/api/error';
 	import { getAccessToken } from '$lib/auth/token';
 	import { Button } from '$lib/components/ui/button';
+	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import {
 		Card,
 		CardContent,
@@ -16,7 +17,7 @@
 	} from '$lib/components/ui/card';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { toast } from 'svelte-sonner';
-	import { Check, Copy, Terminal, User } from 'lucide-svelte';
+	import { Check, Copy, Terminal, Undo2, User } from 'lucide-svelte';
 	import type { components } from '$lib/types/generated';
 	import { getStatusLabel, getTriggerLabel } from '$lib/utils/enum-mapper';
 	import { getRelativeTime } from '$lib/utils/time';
@@ -29,6 +30,8 @@
 	let loading = $state(true);
 	let currentPage = $state(0);
 	let copiedKey = $state<string | null>(null);
+	let rollingBackId = $state<number | null>(null);
+	let deploymentIdToRollback = $state<number | null>(null);
 
 	const loadData = async (pageToLoad: number) => {
 		const token = getAccessToken();
@@ -58,6 +61,23 @@
 			toast.error(message);
 		} finally {
 			loading = false;
+		}
+	};
+
+	const onRollback = async (deploymentId: number) => {
+		const token = getAccessToken();
+		if (!token) return;
+
+		rollingBackId = deploymentId;
+		try {
+			await rollbackDeployment(token, appId, deploymentId.toString());
+			toast.success('Rollback triggered successfully');
+			await loadData(currentPage);
+		} catch (err) {
+			const message = err instanceof ApiError ? err.message : 'Rollback failed';
+			toast.error(message);
+		} finally {
+			rollingBackId = null;
 		}
 	};
 
@@ -176,15 +196,28 @@
 										{getRelativeTime(dep.createdAt)}
 									</td>
 									<td class="py-4 pr-2 text-right">
-										<Button
-											variant="ghost"
-											size="sm"
-											onclick={() =>
-												goto(resolve(`/apps/${appId}/deployments/${dep.id}/logs` as any))}
-										>
-											<Terminal class="mr-2 h-4 w-4" />
-											Logs
-										</Button>
+										<div class="flex justify-end gap-2">
+											{#if dep.status === 'SUCCESS'}
+												<Button
+													variant="outline"
+													size="sm"
+													onclick={() => (deploymentIdToRollback = dep.id)}
+													disabled={rollingBackId !== null}
+												>
+													<Undo2 class="mr-2 h-4 w-4" />
+													{rollingBackId === dep.id ? 'Rolling back...' : 'Rollback'}
+												</Button>
+											{/if}
+											<Button
+												variant="ghost"
+												size="sm"
+												onclick={() =>
+													goto(resolve(`/apps/${appId}/deployments/${dep.id}/logs` as any))}
+											>
+												<Terminal class="mr-2 h-4 w-4" />
+												Logs
+											</Button>
+										</div>
 									</td>
 								</tr>
 							{/each}
@@ -237,4 +270,38 @@
 			{/if}
 		</CardContent>
 	</Card>
+
+	<AlertDialog.Root
+		open={deploymentIdToRollback !== null}
+		onOpenChange={(open) => {
+			if (!open) deploymentIdToRollback = null;
+		}}
+	>
+		<AlertDialog.Content>
+			<AlertDialog.Header>
+				<AlertDialog.Title>Confirm Rollback</AlertDialog.Title>
+				<AlertDialog.Description>
+					Are you sure you want to rollback to deployment #{deploymentIdToRollback}?
+					<br /><br />
+					<span class="font-bold text-destructive">Warning:</span>
+					All environment variables that exist in the current state AND the snapshot will be replaced
+					by the values from the snapshot. You might want to backup your current environment variables
+					if needed.
+				</AlertDialog.Description>
+			</AlertDialog.Header>
+			<AlertDialog.Footer>
+				<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+				<AlertDialog.Action
+					onclick={() => {
+						if (deploymentIdToRollback !== null) {
+							onRollback(deploymentIdToRollback);
+							deploymentIdToRollback = null;
+						}
+					}}
+				>
+					Confirm Rollback
+				</AlertDialog.Action>
+			</AlertDialog.Footer>
+		</AlertDialog.Content>
+	</AlertDialog.Root>
 </div>
