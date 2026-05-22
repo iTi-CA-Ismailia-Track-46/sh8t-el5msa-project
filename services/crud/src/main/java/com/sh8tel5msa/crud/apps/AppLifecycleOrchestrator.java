@@ -98,20 +98,28 @@ public class AppLifecycleOrchestrator {
             new VerifyRequest(app.getRepoUrl(), app.getBranch())
         );
 
-        if (!verifyResponse.success()) {
+        if (
+            !verifyResponse.getStatusCode().is2xxSuccessful() &&
+            !verifyResponse.getBody().success()
+        ) {
+            var errorBody = verifyResponse.getBody();
+
             log.atWarn()
                 .setMessage("GitHub verification failed")
                 .addKeyValue("action", "provision_app_github_verify_failed")
                 .addKeyValue("app_name", app.getAppName())
-                .addKeyValue("error", verifyResponse.error())
+                .addKeyValue("error", errorBody.error())
                 .log();
-            throw new GitHubValidationException(verifyResponse.error());
+            throw new GitHubValidationException(errorBody.error());
         }
+
+        var successBody = verifyResponse.getBody();
+
         log.atInfo()
             .setMessage("GitHub verification succeeded")
             .addKeyValue("action", "provision_app_github_verify_success")
             .addKeyValue("app_name", app.getAppName())
-            .addKeyValue("commit_sha", verifyResponse.commitSha())
+            .addKeyValue("commit_sha", successBody.commitSha())
             .log();
 
         var newApp = appService.createApp(app, envVars);
@@ -125,10 +133,10 @@ public class AppLifecycleOrchestrator {
         var deployment = deploymentOrchestrator.startDeployment(
             newApp,
             TriggerType.INITIAL,
-            verifyResponse.commitSha(),
-            verifyResponse.commitMessage(),
-            verifyResponse.authorName(),
-            verifyResponse.authorAvatarUrl()
+            successBody.commitSha(),
+            successBody.commitMessage(),
+            successBody.authorName(),
+            successBody.authorAvatarUrl()
         );
 
         log.atInfo()
