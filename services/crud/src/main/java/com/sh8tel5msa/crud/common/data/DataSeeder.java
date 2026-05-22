@@ -94,6 +94,9 @@ public class DataSeeder implements CommandLineRunner {
             deployment.setImageTag(
                 "zot.registry.svc.cluster.local:5000/my-mock-app:v" + i
             );
+            deployment.setCommitMessage("feat: new feature");
+            deployment.setAuthorName("kofta999");
+            deployment.setAuthorAvatarUrl("https://github.com/kofta999.png");
             deploymentRepository.save(deployment);
         }
 

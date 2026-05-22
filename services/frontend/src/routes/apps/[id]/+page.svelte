@@ -1,19 +1,13 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import {
-		deleteApp,
-		deleteAppEnvVar,
-		getAppDetails,
-		getAppEnvVars,
-		redeployApp,
-		setAppEnvVar
-	} from '$lib/api/apps';
+	import { redeployApp } from '$lib/api/apps';
 	import { ApiError } from '$lib/api/error';
 	import { redirectIfAnonymous } from '$lib/auth/guards';
 	import { getAccessToken } from '$lib/auth/token';
+	import { getAppContext } from '$lib/contexts/app-context';
 	import { Button } from '$lib/components/ui/button';
 	import {
 		Card,
@@ -22,93 +16,52 @@
 		CardHeader,
 		CardTitle
 	} from '$lib/components/ui/card';
-	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import { ExternalLink, Trash2, Copy, Check, GitBranch, History, Terminal } from 'lucide-svelte';
-	import type { components } from '$lib/types/generated';
+	import { Skeleton } from '$lib/components/ui/skeleton';
+	import { toast } from 'svelte-sonner';
+	import {
+		Check,
+		Copy,
+		ExternalLink,
+		GitBranch,
+		History,
+		RotateCcw,
+		Terminal,
+		User
+	} from 'lucide-svelte';
+	import { writable } from 'svelte/store';
+	import { getStatusLabel, getTriggerLabel, getAppTypeLabel } from '$lib/utils/enum-mapper';
+	import { getRelativeTime } from '$lib/utils/time';
 
-	const POLLING_INTERVAL = 10000;
+	const appContext = getAppContext();
+	const detailsStore = appContext?.details ?? writable(null);
+	const refreshDetails = appContext?.refresh ?? (async () => null);
 
-	let details = $state<components['schemas']['AppDetailsDto'] | null>(null);
-	let envVars = $state<components['schemas']['EnvVarDto'][]>([]);
 	let loading = $state(true);
 	let redeploying = $state(false);
-	let deleting = $state(false);
-	let savingEnvVar = $state(false);
-	let deletingEnvVarName = $state<string | null>(null);
-	let newEnvVarName = $state('');
-	let newEnvVarValue = $state('');
-	let error = $state('');
-	let redeployError = $state('');
-	let actionSuccess = $state('');
 	let copiedKey = $state<string | null>(null);
 	let pollingIntervalId: ReturnType<typeof setInterval> | null = null;
 
-	const loadDetails = async () => {
-		const token = getAccessToken();
-		const appId = page.params.id;
-		if (!appId) {
-			error = 'Missing app id';
-			return;
-		}
-		if (!token) {
-			await goto(resolve('/login'));
-			return;
-		}
-
-		const [appDetails, appEnvVars] = await Promise.all([
-			getAppDetails(token, appId),
-			getAppEnvVars(token, appId)
-		]);
-		details = appDetails;
-		envVars = appEnvVars;
-	};
-
 	const pollAppStatus = async () => {
-		const token = getAccessToken();
-		const appId = page.params.id;
-		if (!token || !appId) {
-			if (pollingIntervalId) clearInterval(pollingIntervalId);
-			return;
-		}
-
-		try {
-			const appDetails = await getAppDetails(token, appId);
-			details = appDetails;
-
-			const status = appDetails.deployment.status?.toUpperCase();
-			if (
-				status === 'SUCCESS' ||
-				status === 'FAILED' ||
-				status === 'COMPLETED' ||
-				status === 'ERROR'
-			) {
-				if (pollingIntervalId) clearInterval(pollingIntervalId);
-				pollingIntervalId = null;
-				redeploying = false; // Also stop the loading spinner
-			}
-		} catch (err) {
+		const details = await refreshDetails();
+		if (!details) {
 			if (pollingIntervalId) clearInterval(pollingIntervalId);
 			pollingIntervalId = null;
 			redeploying = false;
-			redeployError = 'Failed to poll deployment status.';
+			return;
+		}
+		const status = details?.deployment.status?.toUpperCase();
+		if (status && ['SUCCESS', 'FAILED', 'COMPLETED', 'ERROR'].includes(status)) {
+			if (pollingIntervalId) clearInterval(pollingIntervalId);
+			pollingIntervalId = null;
+			redeploying = false;
 		}
 	};
 
 	onMount(async () => {
 		const allowed = await redirectIfAnonymous();
 		if (!allowed) return;
-		try {
-			await loadDetails();
-		} catch (err) {
-			if (err instanceof ApiError) {
-				error = err.message;
-			} else {
-				error = 'Failed to load app details';
-			}
-		} finally {
-			loading = false;
-		}
+		loading = false;
 	});
 
 	onDestroy(() => {
@@ -121,7 +74,7 @@
 		const token = getAccessToken();
 		const appId = page.params.id;
 		if (!appId) {
-			error = 'Missing app id';
+			toast.error('Missing app id');
 			return;
 		}
 		if (!token) {
@@ -130,367 +83,267 @@
 		}
 
 		redeploying = true;
-		error = '';
-		redeployError = '';
-		actionSuccess = '';
 		try {
 			const deployment = await redeployApp(token, appId);
-			actionSuccess = `Redeploy triggered (${deployment.status})`;
-			await loadDetails();
+			toast.success(`Redeploy triggered (${getStatusLabel(deployment.status)})`);
+			await refreshDetails();
 
 			if (pollingIntervalId) clearInterval(pollingIntervalId);
-			pollingIntervalId = setInterval(pollAppStatus, POLLING_INTERVAL);
+			pollingIntervalId = setInterval(pollAppStatus, 10000);
 		} catch (err) {
-			redeployError = err instanceof ApiError ? err.message : 'Redeploy failed';
+			const message = err instanceof ApiError ? err.message : 'Redeploy failed';
+			toast.error(message);
 			redeploying = false;
 		}
 	};
 
-	const onDelete = async () => {
-		if (!confirm('Delete this app permanently?')) {
-			return;
-		}
-
-		const token = getAccessToken();
-		const appId = page.params.id;
-		if (!appId) {
-			error = 'Missing app id';
-			return;
-		}
-		if (!token) {
-			await goto(resolve('/login'));
-			return;
-		}
-
-		deleting = true;
-		error = '';
+	const copyToClipboard = async (text: string, key: string) => {
 		try {
-			await deleteApp(token, appId);
-			await goto(resolve('/apps'));
+			await navigator.clipboard.writeText(text);
+			copiedKey = key;
+			toast.success('Copied to clipboard');
+			setTimeout(() => {
+				copiedKey = null;
+			}, 2000);
 		} catch (err) {
-			error = err instanceof ApiError ? err.message : 'Delete failed';
-		} finally {
-			deleting = false;
+			const message = err instanceof Error ? err.message : 'Failed to copy';
+			toast.error(message);
 		}
 	};
 
-	const onAddEnvVar = async () => {
-		const token = getAccessToken();
-		const appId = page.params.id;
-		const name = newEnvVarName.trim();
-		if (!appId) {
-			error = 'Missing app id';
-			return;
-		}
-		if (!token) {
-			await goto(resolve('/login'));
-			return;
-		}
-		if (!name) {
-			error = 'Environment variable name is required';
-			return;
-		}
-
-		savingEnvVar = true;
-		error = '';
-		actionSuccess = '';
-		try {
-			await setAppEnvVar(token, appId, {
-				name,
-				value: newEnvVarValue
-			});
-			newEnvVarName = '';
-			newEnvVarValue = '';
-			await loadDetails();
-			actionSuccess = 'Environment variable saved';
-		} catch (err) {
-			error = err instanceof ApiError ? err.message : 'Failed to save environment variable';
-		} finally {
-			savingEnvVar = false;
+	const openExternal = (url: string) => {
+		if (!url) return;
+		if (typeof window !== 'undefined') {
+			window.open(url, '_blank', 'noopener,noreferrer');
 		}
 	};
 
-	const onDeleteEnvVar = async (name: string) => {
-		const token = getAccessToken();
-		const appId = page.params.id;
-		if (!appId) {
-			error = 'Missing app id';
-			return;
-		}
-		if (!token) {
-			await goto(resolve('/login'));
-			return;
-		}
-
-		deletingEnvVarName = name;
-		error = '';
-		actionSuccess = '';
-		try {
-			await deleteAppEnvVar(token, appId, name);
-			await loadDetails();
-			actionSuccess = 'Environment variable removed';
-		} catch (err) {
-			error = err instanceof ApiError ? err.message : 'Failed to remove environment variable';
-		} finally {
-			deletingEnvVarName = null;
-		}
-	};
-
-	const copyToClipboard = (text: string, key: string) => {
-		navigator.clipboard.writeText(text);
-		copiedKey = key;
-		setTimeout(() => {
-			copiedKey = null;
-		}, 2000);
-	};
-
-	const getStatusColor = (status: string) => {
+	const getStatusStyles = (status: string) => {
 		const lower = status?.toLowerCase() || '';
-		if (lower.includes('success') || lower.includes('completed'))
-			return 'bg-green-100 text-green-800';
-		if (lower.includes('failed') || lower.includes('error')) return 'bg-red-100 text-red-800';
-		if (lower.includes('pending') || lower.includes('in_progress') || lower.includes('building'))
-			return 'bg-blue-100 text-blue-800';
-		return 'bg-gray-100 text-gray-800';
+		if (lower.includes('success') || lower.includes('running')) {
+			return 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20';
+		}
+		if (lower.includes('failed') || lower.includes('error')) {
+			return 'bg-rose-500/10 text-rose-600 border-rose-500/20';
+		}
+		if (lower.includes('pending') || lower.includes('building')) {
+			return 'bg-blue-500/10 text-blue-600 border-blue-500/20';
+		}
+		return 'bg-muted text-muted-foreground border-border';
 	};
 </script>
 
-<div class="mx-auto max-w-6xl">
-	{#if loading}
-		<div class="flex items-center justify-center py-12">
-			<p class="text-lg text-slate-600">Loading app details...</p>
+<div class="space-y-6">
+	{#if loading || !$detailsStore}
+		<div class="grid gap-6 lg:grid-cols-[2fr_1fr]">
+			<Card>
+				<CardHeader>
+					<Skeleton class="h-5 w-28" />
+					<Skeleton class="h-4 w-44" />
+				</CardHeader>
+				<CardContent class="space-y-4">
+					<Skeleton class="h-4 w-56" />
+					<Skeleton class="h-4 w-40" />
+					<Skeleton class="h-4 w-48" />
+				</CardContent>
+			</Card>
+			<Card>
+				<CardHeader>
+					<Skeleton class="h-5 w-32" />
+					<Skeleton class="h-4 w-40" />
+				</CardHeader>
+				<CardContent class="space-y-4">
+					<Skeleton class="h-4 w-32" />
+					<Skeleton class="h-9 w-36" />
+				</CardContent>
+			</Card>
 		</div>
-	{:else if error}
-		<Card class="border-red-200 bg-red-50">
-			<CardContent class="pt-6">
-				<p class="font-medium text-red-700">{error}</p>
-			</CardContent>
-		</Card>
-	{:else if details}
-		<!-- App Info Card -->
-		<Card class="mb-6">
-			<CardHeader>
-				<div class="flex items-start justify-between">
-					<div>
-						<CardTitle class="text-3xl">{details.app.appName}</CardTitle>
-						<CardDescription>App ID: {details.app.id}</CardDescription>
-					</div>
-					<span
-						class="rounded-full px-3 py-1 text-sm font-semibold {getStatusColor(
-							details.app.status
-						)}"
-					>
-						{details.app.status}
-					</span>
-				</div>
-			</CardHeader>
-			<CardContent class="space-y-4">
-				{#if details.app.url}
-					<div>
-						<Label class="text-sm text-slate-600">Application URL</Label>
-						<div class="mt-2 flex items-center gap-2">
-							<a
-								href={details.app.url || ''}
-								target="_blank"
-								rel="noopener noreferrer"
-								class="flex items-center gap-2 font-medium text-primary hover:underline"
-							>
-								{details.app.url}
-								<ExternalLink class="h-4 w-4" />
-							</a>
+	{:else}
+		<div class="grid gap-6 lg:grid-cols-[2fr_1fr]">
+			<Card class="bg-card/70">
+				<CardHeader>
+					<CardTitle>Overview</CardTitle>
+					<CardDescription>Repository, deployment, and production details.</CardDescription>
+				</CardHeader>
+				<CardContent class="space-y-6">
+					<div class="grid gap-6 sm:grid-cols-2">
+						<div class="sm:col-span-2">
+							<Label class="text-xs text-muted-foreground">App Type</Label>
+							<p class="mt-2 text-sm font-medium">
+								{getAppTypeLabel($detailsStore.app.appType)}
+							</p>
 						</div>
-					</div>
-				{/if}
-
-				<div>
-					<Label class="text-sm text-slate-600">Source Repository</Label>
-					<div class="mt-2 flex items-center gap-2">
-						<a
-							href={details.app.repoUrl}
-							target="_blank"
-							rel="noopener noreferrer"
-							class="flex items-center gap-2 font-medium text-primary hover:underline"
-						>
-							<ExternalLink class="h-4 w-4" />
-							{details.app.repoUrl.replace('https://github.com/', '')}
-						</a>
-						<div class="flex items-center gap-1 text-sm text-slate-400">
-							<GitBranch class="h-4 w-4" />
-							{details.app.branch}
-						</div>
-					</div>
-				</div>
-
-				<div class="grid grid-cols-2 gap-4 pt-4">
-					<div>
-						<Label class="text-sm text-slate-600">Created</Label>
-						<p class="mt-1 font-mono text-sm">
-							{new Date(details.app.createdAt).toLocaleString()}
-						</p>
-					</div>
-					<div>
-						<Label class="text-sm text-slate-600">Last Updated</Label>
-						<p class="mt-1 font-mono text-sm">
-							{new Date(details.app.updatedAt).toLocaleString()}
-						</p>
-					</div>
-				</div>
-			</CardContent>
-		</Card>
-
-		<Card class="mb-6">
-			<CardHeader>
-				<div class="flex items-center justify-between">
-					<div class="flex items-center gap-4">
-						<CardTitle>Latest Deployment</CardTitle>
-						<Button
-							variant="outline"
-							size="sm"
-							onclick={() => goto(resolve(`/apps/${page.params.id}/deployments`))}
-						>
-							<History class="mr-2 h-4 w-4" />
-							View History
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onclick={() => goto(resolve(`/apps/${page.params.id}/logs`))}
-						>
-							<ExternalLink class="mr-2 h-4 w-4" />
-							Runtime Logs
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onclick={() =>
-								goto(resolve(`/apps/${page.params.id}/deployments/${details?.deployment.id}/logs`))}
-						>
-							<Terminal class="mr-2 h-4 w-4" />
-							Deployment Logs
-						</Button>
-					</div>
-					<span
-						class="rounded-full px-3 py-1 text-sm font-semibold {getStatusColor(
-							details.deployment.status
-						)}"
-					>
-						{details.deployment.status}
-					</span>
-				</div>
-			</CardHeader>
-			<CardContent class="space-y-4">
-				<div class="grid grid-cols-2 gap-4">
-					<div>
-						<Label class="text-sm text-slate-600">Commit SHA</Label>
-						<div class="mt-1 flex items-center gap-2">
-							<code class="rounded bg-slate-100 px-2 py-1 font-mono text-xs">
-								{details.deployment.commitSha?.substring(0, 8) || 'N/A'}
-							</code>
-							{#if details.deployment.commitSha}
-								<button
-									onclick={() => copyToClipboard(details?.deployment.commitSha || '', 'commit')}
-									class="rounded p-1 hover:bg-slate-200"
-									title="Copy full SHA"
+						<div>
+							<Label class="text-xs text-muted-foreground">Repository</Label>
+							<div class="mt-2 flex items-center gap-2">
+								<Button
+									variant="link"
+									class="h-auto gap-2 p-0 text-sm font-medium"
+									onclick={() => openExternal($detailsStore.app.repoUrl)}
 								>
-									{#if copiedKey === 'commit'}
-										<Check class="h-4 w-4 text-green-600" />
+									<ExternalLink class="h-4 w-4" />
+									{$detailsStore.app.repoUrl.replace('https://github.com/', '')}
+								</Button>
+								<Button
+									variant="ghost"
+									size="icon-xs"
+									onclick={() => copyToClipboard($detailsStore.app.repoUrl, 'repo')}
+									aria-label="Copy repository URL"
+								>
+									{#if copiedKey === 'repo'}
+										<Check class="h-3.5 w-3.5 text-primary" />
 									{:else}
-										<Copy class="h-4 w-4 text-slate-500" />
+										<Copy class="h-3.5 w-3.5 text-muted-foreground" />
 									{/if}
-								</button>
+								</Button>
+							</div>
+							<div class="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+								<GitBranch class="h-3.5 w-3.5" />
+								{$detailsStore.app.branch}
+							</div>
+						</div>
+						<div>
+							<Label class="text-xs text-muted-foreground">Production URL</Label>
+							{#if $detailsStore.app.url}
+								<div class="mt-2 flex items-center gap-2">
+									<Button
+										variant="link"
+										class="h-auto p-0 text-sm font-medium text-primary"
+										onclick={() => openExternal($detailsStore.app.url || '')}
+									>
+										{$detailsStore.app.url}
+									</Button>
+									<Button
+										variant="ghost"
+										size="icon-xs"
+										onclick={() => copyToClipboard($detailsStore.app.url || '', 'prod')}
+										aria-label="Copy production URL"
+									>
+										{#if copiedKey === 'prod'}
+											<Check class="h-3.5 w-3.5 text-primary" />
+										{:else}
+											<Copy class="h-3.5 w-3.5 text-muted-foreground" />
+										{/if}
+									</Button>
+								</div>
+							{:else}
+								<p class="mt-2 text-sm text-muted-foreground">Not available</p>
 							{/if}
 						</div>
 					</div>
-					<div>
-						<Label class="text-sm text-slate-600">Triggered By</Label>
-						<p class="mt-1 font-medium">{details.deployment.triggeredBy || 'N/A'}</p>
-					</div>
-				</div>
-			</CardContent>
-		</Card>
 
-		<!-- Environment Variables Card -->
-		<Card class="mb-6">
-			<CardHeader>
-				<CardTitle>Environment Variables</CardTitle>
-			</CardHeader>
-			<CardContent class="space-y-4">
-				{#if envVars.length === 0}
-					<p class="text-sm text-slate-500">No environment variables configured.</p>
-				{:else}
-					<div class="space-y-2">
-						{#each envVars as envVar, index (`${envVar.name}-${index}`)}
-							<div class="flex items-center justify-between rounded-lg bg-slate-50 p-3">
-								<div class="min-w-0 flex-1">
-									<code class="font-mono text-sm text-slate-700">{envVar.name}</code>
-									<span class="mx-2 text-slate-400">=</span>
-									<code class="font-mono text-sm text-slate-600">{envVar.value}</code>
-								</div>
-								<Button
-									variant="ghost"
-									size="sm"
-									onclick={() => onDeleteEnvVar(envVar.name)}
-									disabled={deletingEnvVarName === envVar.name ||
-										deleting ||
-										redeploying ||
-										savingEnvVar}
-									class="ml-2"
+					<div class="border-t border-border/50 pt-6">
+						<Label class="text-xs text-muted-foreground">Latest Commit</Label>
+						<div class="mt-3 flex items-start gap-4">
+							{#if $detailsStore.deployment.authorAvatarUrl}
+								<img
+									src={$detailsStore.deployment.authorAvatarUrl}
+									alt={$detailsStore.deployment.authorName}
+									class="h-10 w-10 rounded-full border border-border"
+								/>
+							{:else}
+								<div
+									class="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-muted"
 								>
-									<Trash2 class="h-4 w-4" />
-								</Button>
+									<User class="h-5 w-5 text-muted-foreground" />
+								</div>
+							{/if}
+							<div class="min-w-0 flex-1">
+								<p class="truncate text-sm font-medium text-foreground">
+									{$detailsStore.deployment.commitMessage || 'No commit message available'}
+								</p>
+								<div class="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+									<span class="font-semibold text-foreground">
+										{$detailsStore.deployment.authorName || 'Unknown Author'}
+									</span>
+									<span>•</span>
+									<code class="text-[11px]">
+										{$detailsStore.deployment.commitSha?.substring(0, 7)}
+									</code>
+									<button
+										class="ml-1 text-muted-foreground hover:text-foreground"
+										onclick={() =>
+											copyToClipboard($detailsStore.deployment.commitSha || '', 'commit')}
+									>
+										{#if copiedKey === 'commit'}
+											<Check class="h-3 w-3 text-primary" />
+										{:else}
+											<Copy class="h-3 w-3" />
+										{/if}
+									</button>
+									<span>•</span>
+									<span>{getRelativeTime($detailsStore.deployment.createdAt)}</span>
+								</div>
 							</div>
-						{/each}
+						</div>
 					</div>
-				{/if}
 
-				<div class="mt-4 space-y-3 border-t pt-4">
-					<Label for="env-name" class="text-sm text-slate-600">Add New Variable</Label>
-					<div class="grid grid-cols-3 gap-2">
-						<Input
-							id="env-name"
-							placeholder="Variable name"
-							bind:value={newEnvVarName}
-							disabled={savingEnvVar || deleting || redeploying}
-						/>
-						<Input
-							placeholder="Value"
-							bind:value={newEnvVarValue}
-							disabled={savingEnvVar || deleting || redeploying}
-						/>
-						<Button onclick={onAddEnvVar} disabled={savingEnvVar || deleting || redeploying}>
-							{savingEnvVar ? 'Saving...' : 'Add'}
+					<div class="grid gap-6 border-t border-border/50 pt-6 sm:grid-cols-2">
+						<div>
+							<Label class="text-xs text-muted-foreground">Created</Label>
+							<p class="mt-2 text-sm font-medium">
+								{getRelativeTime($detailsStore.app.createdAt)}
+							</p>
+						</div>
+						<div>
+							<Label class="text-xs text-muted-foreground">Last Updated</Label>
+							<p class="mt-2 text-sm font-medium">
+								{getRelativeTime($detailsStore.app.updatedAt)}
+							</p>
+						</div>
+					</div>
+				</CardContent>
+			</Card>
+
+			<Card class="bg-card/70">
+				<CardHeader class="space-y-2">
+					<div class="flex items-center justify-between">
+						<CardTitle>Current Status</CardTitle>
+						<span
+							class={`rounded-full border px-2.5 py-1 text-xs font-semibold ${getStatusStyles(
+								$detailsStore.deployment.status
+							)}`}
+						>
+							{getStatusLabel($detailsStore.deployment.status)}
+						</span>
+					</div>
+					<CardDescription>Real-time deployment tracking.</CardDescription>
+				</CardHeader>
+				<CardContent class="space-y-4">
+					<div class="space-y-2">
+						<Label class="text-xs text-muted-foreground">Triggered By</Label>
+						<div class="flex items-center gap-2">
+							<p class="text-sm font-medium">
+								{getTriggerLabel($detailsStore.deployment.triggeredBy)}
+							</p>
+						</div>
+					</div>
+					<div class="flex flex-wrap gap-2">
+						<Button
+							variant="outline"
+							size="sm"
+							class="flex-1"
+							onclick={() => goto(resolve(`/apps/${page.params.id}/deployments` as any))}
+						>
+							<History class="mr-2 h-4 w-4" />
+							History
+						</Button>
+						<Button
+							variant="outline"
+							size="sm"
+							class="flex-1"
+							onclick={() => goto(resolve(`/apps/${page.params.id}/logs` as any))}
+						>
+							<Terminal class="mr-2 h-4 w-4" />
+							Logs
 						</Button>
 					</div>
-				</div>
-			</CardContent>
-		</Card>
-
-		<!-- Actions Card -->
-		<Card>
-			<CardHeader>
-				<CardTitle>Actions</CardTitle>
-			</CardHeader>
-			<CardContent class="flex gap-3">
-				<Button
-					onclick={onRedeploy}
-					disabled={redeploying || deleting}
-					class="bg-blue-600 hover:bg-blue-700"
-				>
-					{redeploying ? 'Redeploying...' : 'Redeploy'}
-				</Button>
-				<Button onclick={onDelete} disabled={deleting || redeploying} variant="destructive">
-					{deleting ? 'Deleting...' : 'Delete App'}
-				</Button>
-			</CardContent>
-			{#if redeployError}
-				<div class="p-4 pt-0 text-sm font-medium text-red-600">{redeployError}</div>
-			{/if}
-		</Card>
-
-		{#if actionSuccess}
-			<div class="mt-6 rounded-lg border border-green-200 bg-green-50 p-4">
-				<p class="font-medium text-green-700">{actionSuccess}</p>
-			</div>
-		{/if}
+					<Button onclick={onRedeploy} disabled={redeploying} class="w-full">
+						<RotateCcw class="mr-2 h-4 w-4" />
+						{redeploying ? 'Redeploying...' : 'Redeploy'}
+					</Button>
+				</CardContent>
+			</Card>
+		</div>
 	{/if}
 </div>

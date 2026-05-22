@@ -92,10 +92,15 @@ public class AppDeploymentController {
             .addKeyValue("app_id", appId)
             .log();
         var app = appService.getApp(appId);
+        // TODO: Refactor to reduce DB calls
+        var latestDeployment = deploymentService.getLatestDeployment(appId);
         var deployment = deploymentOrchestrator.startDeployment(
             app,
             TriggerType.MANUAL,
-            app.getCurrentSha()
+            app.getCurrentSha(),
+            latestDeployment.getCommitMessage(),
+            latestDeployment.getAuthorName(),
+            latestDeployment.getAuthorAvatarUrl()
         );
         log.atInfo()
             .setMessage("Successfully started application redeployment")

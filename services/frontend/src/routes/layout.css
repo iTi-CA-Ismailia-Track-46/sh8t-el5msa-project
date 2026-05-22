@@ -51,8 +51,46 @@
 
 :root {
 	font-family: var(--font-sans);
-	color: hsl(0 0% 6.7%);
-	background: hsl(0 0% 100%);
+	color: var(--color-foreground);
+	background: var(--color-background);
+}
+
+.dark {
+	/* UI Colors */
+	--color-background: hsl(0 0% 6%);
+	--color-foreground: hsl(0 0% 98%);
+	--color-card: hsl(0 0% 9%);
+	--color-card-foreground: hsl(0 0% 98%);
+	--color-popover: hsl(0 0% 9%);
+	--color-popover-foreground: hsl(0 0% 98%);
+	--color-secondary: hsl(0 0% 12%);
+	--color-secondary-foreground: hsl(0 0% 96%);
+	--color-accent: hsl(0 0% 14%);
+	--color-accent-foreground: hsl(0 0% 98%);
+	--color-muted: hsl(0 0% 14%);
+	--color-muted-foreground: hsl(0 0% 63%);
+	--color-border: hsl(0 0% 18%);
+	--color-input: hsl(0 0% 18%);
+	--color-ring: hsl(349 77.5% 55%);
+	--color-primary: hsl(357.4, 75%, 55%);
+	--color-primary-foreground: hsl(0 0% 100%);
+
+	/* Chart Colors */
+	--color-chart-1: hsl(349 77.5% 55%);
+	--color-chart-2: hsl(217 91% 60%);
+	--color-chart-3: hsl(142.3 70.6% 45.3%);
+	--color-chart-4: hsl(45 93.3% 47.3%);
+	--color-chart-5: hsl(0 84.2% 60.2%);
+
+	/* Sidebar */
+	--color-sidebar: hsl(0 0% 8%);
+	--color-sidebar-foreground: hsl(0 0% 98%);
+	--color-sidebar-primary: hsl(349 77.5% 55%);
+	--color-sidebar-primary-foreground: hsl(0 0% 100%);
+	--color-sidebar-accent: hsl(0 0% 14%);
+	--color-sidebar-accent-foreground: hsl(0 0% 96%);
+	--color-sidebar-border: hsl(0 0% 16%);
+	--color-sidebar-ring: hsl(349 77.5% 55%);
 }
 
 @layer base {

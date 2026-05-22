@@ -1,5 +1,4 @@
 <script lang="ts" module>
-	// eslint-disable-next-line svelte/no-navigation-without-resolve
 	import { cn, type WithElementRef } from '$lib/utils.js';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import { type VariantProps, tv } from 'tailwind-variants';
@@ -50,6 +49,8 @@
 </script>
 
 <script lang="ts">
+	import { resolve } from '$app/paths';
+
 	let {
 		class: className,
 		variant = 'default',
@@ -68,7 +69,11 @@
 		bind:this={ref}
 		data-slot="button"
 		class={cn(buttonVariants({ variant, size }), className)}
-		href={disabled ? undefined : href}
+		href={disabled
+			? undefined
+			: typeof href === 'string' && href.startsWith('/') && !href.includes('[')
+				? resolve(href as any)
+				: href}
 		aria-disabled={disabled}
 		role={disabled ? 'link' : undefined}
 		tabindex={disabled ? -1 : undefined}

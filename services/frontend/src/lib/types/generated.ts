@@ -232,6 +232,8 @@ export interface components {
 			id: number;
 			appName: string;
 			/** @enum {string} */
+			appType: 'SERVER' | 'STATIC';
+			/** @enum {string} */
 			status: 'PENDING' | 'BUILDING' | 'RUNNING' | 'FAILED' | 'STOPPED';
 			url?: string;
 			repoUrl: string;
@@ -257,6 +259,9 @@ export interface components {
 			triggeredBy: 'INITIAL' | 'MANUAL' | 'PUSH';
 			/** Format: date-time */
 			createdAt: string;
+			commitMessage?: string;
+			authorName?: string;
+			authorAvatarUrl?: string;
 		};
 		AppDetailsDto: {
 			app: components['schemas']['AppDto'];
