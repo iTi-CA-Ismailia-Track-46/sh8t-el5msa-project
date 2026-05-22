@@ -7,6 +7,13 @@ import com.sh8tel5msa.crud.apps.deployments.DeploymentService;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.dto.DeploymentDto;
 import com.sh8tel5msa.crud.common.dto.PaginatedResponse;
+import com.sh8tel5msa.crud.common.errors.ErrorResponses.ProblemDetailResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +33,10 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RequestMapping("/apps/{appId}/deployments")
 @RequiredArgsConstructor
 @Slf4j
+@Tag(
+    name = "Deployments",
+    description = "Management of application deployments and history"
+)
 public class AppDeploymentController {
 
     private final AppService appService;
@@ -34,6 +45,32 @@ public class AppDeploymentController {
     private final AppMapper appMapper;
 
     @GetMapping
+    @Operation(
+        summary = "List application deployments",
+        description = "Retrieves a paginated list of deployments for a specific application."
+    )
+    @ApiResponses(
+        value = {
+            @ApiResponse(
+                responseCode = "200",
+                description = "Successfully retrieved deployments"
+            ),
+            @ApiResponse(
+                responseCode = "404",
+                description = "Application not found",
+                content = @Content(
+                    schema = @Schema(
+                        implementation = ProblemDetailResponse.class
+                    )
+                )
+            ),
+            @ApiResponse(
+                responseCode = "401",
+                description = "Unauthorized",
+                content = @Content
+            ),
+        }
+    )
     public PaginatedResponse<DeploymentDto> getAppDeployments(
         @PathVariable Integer appId,
         @PageableDefault Pageable pageable
@@ -61,6 +98,32 @@ public class AppDeploymentController {
     }
 
     @GetMapping("/latest")
+    @Operation(
+        summary = "Get latest deployment",
+        description = "Retrieves the most recent deployment for a specific application."
+    )
+    @ApiResponses(
+        value = {
+            @ApiResponse(
+                responseCode = "200",
+                description = "Successfully retrieved latest deployment"
+            ),
+            @ApiResponse(
+                responseCode = "404",
+                description = "Application not found or no deployments exist",
+                content = @Content(
+                    schema = @Schema(
+                        implementation = ProblemDetailResponse.class
+                    )
+                )
+            ),
+            @ApiResponse(
+                responseCode = "401",
+                description = "Unauthorized",
+                content = @Content
+            ),
+        }
+    )
     public DeploymentDto getLatestDeployment(@PathVariable Integer appId) {
         log.atDebug()
             .setMessage("Fetching latest deployment")
@@ -81,6 +144,35 @@ public class AppDeploymentController {
 
     @PostMapping
     @ResponseStatus(code = HttpStatus.CREATED)
+    @Operation(
+        summary = "Redeploy application",
+        description = "Triggers a new deployment for the application using its current source code state."
+    )
+    @ApiResponses(
+        value = {
+            @ApiResponse(
+                responseCode = "201",
+                description = "Deployment successfully triggered",
+                content = @Content(
+                    schema = @Schema(implementation = DeploymentDto.class)
+                )
+            ),
+            @ApiResponse(
+                responseCode = "404",
+                description = "Application not found",
+                content = @Content(
+                    schema = @Schema(
+                        implementation = ProblemDetailResponse.class
+                    )
+                )
+            ),
+            @ApiResponse(
+                responseCode = "401",
+                description = "Unauthorized",
+                content = @Content
+            ),
+        }
+    )
     public ResponseEntity<DeploymentDto> redeployApp(
         @PathVariable Integer appId
     ) {

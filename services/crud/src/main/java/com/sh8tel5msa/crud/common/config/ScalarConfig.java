@@ -9,7 +9,12 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @EnableConfigurationProperties(SpringBootScalarProperties.class)
-@ConditionalOnProperty(prefix = "scalar", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(
+    prefix = "scalar",
+    name = "enabled",
+    havingValue = "true",
+    matchIfMissing = true
+)
 public class ScalarConfig {
 
     @Bean

@@ -12,12 +12,22 @@ import com.sh8tel5msa.crud.apps.dto.AppDetailsDto;
 import com.sh8tel5msa.crud.apps.dto.AppDto;
 import com.sh8tel5msa.crud.apps.dto.CreateAppDto;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
+import com.sh8tel5msa.crud.common.errors.ErrorResponses.GitHubValidationErrorResponse;
+import com.sh8tel5msa.crud.common.errors.ErrorResponses.ProblemDetailResponse;
+import com.sh8tel5msa.crud.common.errors.ErrorResponses.ValidationErrorResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,8 +41,12 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @Slf4j
 @RestController
-@RequestMapping("/apps")
+@RequestMapping(value = "/apps", produces = MediaType.APPLICATION_JSON_VALUE)
 @RequiredArgsConstructor
+@Tag(
+    name = "Applications",
+    description = "Management of user applications and their lifecycles"
+)
 public class AppController {
 
     private final AppService appService;
@@ -42,6 +56,53 @@ public class AppController {
 
     @PostMapping
     @ResponseStatus(code = HttpStatus.CREATED)
+    @Operation(
+        summary = "Create a new application",
+        description = "Provisions a new application, sets up environment variables, and starts the initial deployment process."
+    )
+    @ApiResponses(
+        value = {
+            @ApiResponse(
+                responseCode = "201",
+                description = "Application successfully created",
+                content = @Content(
+                    schema = @Schema(implementation = AppCreatedDto.class)
+                )
+            ),
+            @ApiResponse(
+                responseCode = "400",
+                description = "GitHub validation failed - application needs to be installed",
+                content = @Content(
+                    schema = @Schema(
+                        implementation = GitHubValidationErrorResponse.class
+                    )
+                )
+            ),
+            @ApiResponse(
+                responseCode = "409",
+                description = "Application with this name already exists",
+                content = @Content(
+                    schema = @Schema(
+                        implementation = ProblemDetailResponse.class
+                    )
+                )
+            ),
+            @ApiResponse(
+                responseCode = "422",
+                description = "Validation failed for request fields",
+                content = @Content(
+                    schema = @Schema(
+                        implementation = ValidationErrorResponse.class
+                    )
+                )
+            ),
+            @ApiResponse(
+                responseCode = "401",
+                description = "Unauthorized",
+                content = @Content
+            ),
+        }
+    )
     public ResponseEntity<AppCreatedDto> createApp(
         @RequestBody @Valid CreateAppDto req
     ) {
@@ -93,6 +154,23 @@ public class AppController {
     }
 
     @GetMapping
+    @Operation(
+        summary = "List all applications",
+        description = "Retrieves a list of all applications belonging to the authenticated user."
+    )
+    @ApiResponses(
+        value = {
+            @ApiResponse(
+                responseCode = "200",
+                description = "Successfully retrieved applications"
+            ),
+            @ApiResponse(
+                responseCode = "401",
+                description = "Unauthorized",
+                content = @Content
+            ),
+        }
+    )
     public List<AppDto> getApps() {
         log.atDebug()
             .setMessage("Listing applications for user")
@@ -115,6 +193,32 @@ public class AppController {
     }
 
     @GetMapping("/{appId}")
+    @Operation(
+        summary = "Get application details",
+        description = "Retrieves detailed information about a specific application, including its latest deployment status."
+    )
+    @ApiResponses(
+        value = {
+            @ApiResponse(
+                responseCode = "200",
+                description = "Successfully retrieved application details"
+            ),
+            @ApiResponse(
+                responseCode = "404",
+                description = "Application not found",
+                content = @Content(
+                    schema = @Schema(
+                        implementation = ProblemDetailResponse.class
+                    )
+                )
+            ),
+            @ApiResponse(
+                responseCode = "401",
+                description = "Unauthorized",
+                content = @Content
+            ),
+        }
+    )
     public AppDetailsDto getAppDetails(@PathVariable Integer appId) {
         log.atDebug()
             .setMessage("Fetching application details")
@@ -140,6 +244,32 @@ public class AppController {
 
     @DeleteMapping("/{appId}")
     @ResponseStatus(code = HttpStatus.NO_CONTENT)
+    @Operation(
+        summary = "Delete an application",
+        description = "Permanently deletes an application and its associated resources."
+    )
+    @ApiResponses(
+        value = {
+            @ApiResponse(
+                responseCode = "204",
+                description = "Application successfully deleted"
+            ),
+            @ApiResponse(
+                responseCode = "404",
+                description = "Application not found",
+                content = @Content(
+                    schema = @Schema(
+                        implementation = ProblemDetailResponse.class
+                    )
+                )
+            ),
+            @ApiResponse(
+                responseCode = "401",
+                description = "Unauthorized",
+                content = @Content
+            ),
+        }
+    )
     public void deleteApp(@PathVariable Integer appId) {
         log.atInfo()
             .setMessage("Starting application deletion")
