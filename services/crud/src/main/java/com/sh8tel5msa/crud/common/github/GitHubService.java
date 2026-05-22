@@ -9,7 +9,6 @@ import org.springframework.web.service.annotation.PostExchange;
 @HttpExchange(url = "${github.service.server-url}")
 public interface GitHubService {
     @PostExchange("/internal/github/verify")
-    // ResponseEntity does not throw on 4xx errors
     ResponseEntity<VerifyResponse> verify(
         @RequestHeader("x-correlation-id") String correlationId,
         @RequestBody VerifyRequest request
