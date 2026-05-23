@@ -18,6 +18,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
@@ -142,7 +143,9 @@ public class InternalAppController {
             ),
         }
     )
-    public DeploymentDto deploy(@RequestBody InternalDeployRequestDto request) {
+    public List<DeploymentDto> deploy(
+        @RequestBody InternalDeployRequestDto request
+    ) {
         log.atInfo()
             .setMessage("Starting internal deployment")
             .addKeyValue("action", "internal_deploy")
@@ -150,24 +153,34 @@ public class InternalAppController {
             .addKeyValue("branch", request.branch())
             .addKeyValue("commit_sha", request.commitSha())
             .log();
-        var app = appService.getApp(request.repoUrl(), request.branch());
 
-        var deployment = deploymentOrchestrator.startDeployment(
-            app,
-            TriggerType.PUSH,
-            request.commitSha(),
-            request.commitMessage(),
-            request.authorName(),
-            request.authorAvatarUrl()
-        );
+        // NOTE: A repoUrl + branch combo might contain multiple apps, on PUSH event we'd need to deploy all of them
+        var apps = appService.getApps(request.repoUrl(), request.branch());
 
-        log.atInfo()
-            .setMessage("Started internal deployment")
-            .addKeyValue("action", "internal_deploy_success")
-            .addKeyValue("app_id", app.getId())
-            .addKeyValue("deployment_id", deployment.getId())
-            .addKeyValue("job_name", deployment.getJobName())
-            .log();
-        return appMapper.toDto(deployment);
+        var deployments = apps
+            .stream()
+            .map(app -> {
+                var deployment = deploymentOrchestrator.startDeployment(
+                    app,
+                    TriggerType.PUSH,
+                    request.commitSha(),
+                    request.commitMessage(),
+                    request.authorName(),
+                    request.authorAvatarUrl()
+                );
+
+                log.atInfo()
+                    .setMessage("Started internal deployment")
+                    .addKeyValue("action", "internal_deploy_success")
+                    .addKeyValue("app_id", app.getId())
+                    .addKeyValue("deployment_id", deployment.getId())
+                    .addKeyValue("job_name", deployment.getJobName())
+                    .log();
+
+                return appMapper.toDto(deployment);
+            })
+            .toList();
+
+        return deployments;
     }
 }

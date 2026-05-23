@@ -67,12 +67,8 @@ public class AppService {
             .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
     }
 
-    public App getApp(String repoUrl, String branch) {
-        return appRepository
-            .findByRepoUrlAndBranch(repoUrl, branch)
-            .orElseThrow(() ->
-                new ResourceNotFoundException(App.class, repoUrl)
-            );
+    public List<App> getApps(String repoUrl, String branch) {
+        return appRepository.findAllByRepoUrlAndBranch(repoUrl, branch);
     }
 
     public Set<EnvVar> getEnvVarsForApp(Integer appId) {
