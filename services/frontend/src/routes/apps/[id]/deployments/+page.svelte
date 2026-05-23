@@ -178,11 +178,18 @@
 									<td class="py-4">
 										<div class="flex items-center gap-2">
 											{#if dep.authorAvatarUrl}
-												<img
-													src={dep.authorAvatarUrl}
-													alt={dep.authorName}
-													class="h-5 w-5 rounded-full"
-												/>
+												<div class="relative h-5 w-5 shrink-0">
+													<div
+														class="absolute inset-0 flex items-center justify-center rounded-full bg-muted"
+													>
+														<User class="h-3 w-3 text-muted-foreground" />
+													</div>
+													<img
+														src={dep.authorAvatarUrl}
+														alt=""
+														class="relative h-5 w-5 rounded-full"
+													/>
+												</div>
 											{:else}
 												<User class="h-4 w-4 text-muted-foreground" />
 											{/if}
@@ -211,8 +218,7 @@
 											<Button
 												variant="ghost"
 												size="sm"
-												onclick={() =>
-													goto(resolve(`/apps/${appId}/deployments/${dep.id}/logs` as any))}
+												href={resolve(`/apps/${appId}/deployments/${dep.id}/logs` as any)}
 											>
 												<Terminal class="mr-2 h-4 w-4" />
 												Logs

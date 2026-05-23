@@ -21,7 +21,7 @@
 	import { SelectContent, SelectItem, SelectTrigger, Root } from '$lib/components/ui/select';
 	import { toast } from 'svelte-sonner';
 	import { Trash2, Plus, ArrowLeft, AlertCircle, Loader2 } from 'lucide-svelte';
-	import { getAppTypeLabel } from '$lib/utils/enum-mapper';
+	import { getAppTypeLabel, getStatusLabel } from '$lib/utils/enum-mapper';
 	import { createAppSchema, type CreateAppValues } from '$lib/schemas/app';
 
 	let form = $state<CreateAppValues>({
@@ -134,7 +134,9 @@
 				buildCommand: form.appType === 'STATIC' ? form.buildCommand : undefined,
 				outputDir: form.appType === 'STATIC' ? form.outputDir : undefined
 			});
-			toast.success(`App created. Initial deployment: ${response.deployment.initialStatus}`);
+			toast.success(
+				`App created. Initial deployment: ${getStatusLabel(response.deployment.initialStatus)}`
+			);
 			await goto(resolve('/apps/[id]', { id: String(response.app.id) }));
 		} catch (err) {
 			if (err instanceof ApiError) {
