@@ -55,11 +55,22 @@
 
 	async function fetchRepos(token: string) {
 		loadingRepos = true;
+		installationUrl = null;
 		try {
 			repos = await getRepositories(token, OWNER);
 		} catch (err) {
 			console.error('Failed to fetch repositories:', err);
-			toast.error('Failed to fetch GitHub repositories');
+			if (err instanceof ApiError) {
+				const detail = err.detail as ApiProblemDetail;
+				if (detail && detail.installationUrl) {
+					installationUrl = detail.installationUrl;
+					toast.error(detail.detail || 'GitHub App installation required to list repositories.');
+				} else {
+					toast.error(err.message || 'Failed to fetch GitHub repositories');
+				}
+			} else {
+				toast.error('An unexpected error occurred while fetching repositories.');
+			}
 		} finally {
 			loadingRepos = false;
 		}
