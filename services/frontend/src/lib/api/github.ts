@@ -1,5 +1,8 @@
+import type { components } from '$lib/types/generated';
 import { createApiClient } from './client';
 import { ApiError } from './error';
+
+export type Repository = components['schemas']['GetRepositoriesItemDto'];
 
 export const addInstallationToUser = async (
 	token: string,
@@ -11,7 +14,18 @@ export const addInstallationToUser = async (
 			installationId
 		}
 	});
-	const status = response.status;
 
-	if (error) throw new ApiError(status, error);
+	if (error) throw new ApiError(response.status, error);
+};
+
+export const getRepositories = async (token: string, owner: string): Promise<Repository[]> => {
+	const client = createApiClient(token);
+	const { data, error, response } = await client.GET('/github/repositories', {
+		params: {
+			query: { owner }
+		}
+	});
+
+	if (error) throw new ApiError(response.status, error);
+	return data || [];
 };

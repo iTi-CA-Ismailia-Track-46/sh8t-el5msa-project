@@ -4,1132 +4,1132 @@
  */
 
 export interface paths {
-    "/apps/{appId}/env": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get application environment variables
-         * @description Retrieves a list of all environment variables configured for a specific application.
-         */
-        get: operations["getEnvVars"];
-        /**
-         * Set environment variable
-         * @description Creates or updates an environment variable for a specific application.
-         */
-        put: operations["setEnvVar"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/github/installations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["addInstallationToUser"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/apps": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List all applications
-         * @description Retrieves a list of all applications belonging to the authenticated user.
-         */
-        get: operations["getApps"];
-        put?: never;
-        /**
-         * Create a new application
-         * @description Provisions a new application, sets up environment variables, and starts the initial deployment process.
-         */
-        post: operations["createApp"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/apps/{appId}/deployments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List application deployments
-         * @description Retrieves a paginated list of deployments for a specific application.
-         */
-        get: operations["getAppDeployments"];
-        put?: never;
-        /**
-         * Redeploy application
-         * @description Triggers a new deployment for the application using its current source code state.
-         */
-        post: operations["redeployApp"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/apps/{appId}/deployments/{deploymentId}/rollback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["rollbackDeployment"];
-        trace?: never;
-    };
-    "/scalar": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getDocs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/scalar/scalar.js": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getScalarJs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/github/repositories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getRepos"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/apps/{appId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get application details
-         * @description Retrieves detailed information about a specific application, including its latest deployment status.
-         */
-        get: operations["getAppDetails"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete an application
-         * @description Permanently deletes an application and its associated resources.
-         */
-        delete: operations["deleteApp"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/apps/{appId}/logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get historical application logs
-         * @description Retrieves a list of historical logs for a specific application based on time range and limit.
-         */
-        get: operations["getAppLogs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/apps/{appId}/logs/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Stream application logs
-         * @description Provides a real-time stream of logs for a running application using Server-Sent Events (SSE).
-         */
-        get: operations["streamLogs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/apps/{appId}/deployments/{deploymentId}/logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get deployment build logs
-         * @description Retrieves the build logs for a specific deployment.
-         */
-        get: operations["getDeploymentLogs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/apps/{appId}/deployments/{deploymentId}/logs/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Stream deployment logs
-         * @description Provides a real-time stream of build logs for an active deployment using Server-Sent Events (SSE).
-         */
-        get: operations["getDeploymentLogStream"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/apps/{appId}/deployments/latest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get latest deployment
-         * @description Retrieves the most recent deployment for a specific application.
-         */
-        get: operations["getLatestDeployment"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/apps/{appId}/env/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete environment variable
-         * @description Removes an environment variable from a specific application.
-         */
-        delete: operations["deleteEnvVar"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
+	'/apps/{appId}/env': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get application environment variables
+		 * @description Retrieves a list of all environment variables configured for a specific application.
+		 */
+		get: operations['getEnvVars'];
+		/**
+		 * Set environment variable
+		 * @description Creates or updates an environment variable for a specific application.
+		 */
+		put: operations['setEnvVar'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/github/installations': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['addInstallationToUser'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List all applications
+		 * @description Retrieves a list of all applications belonging to the authenticated user.
+		 */
+		get: operations['getApps'];
+		put?: never;
+		/**
+		 * Create a new application
+		 * @description Provisions a new application, sets up environment variables, and starts the initial deployment process.
+		 */
+		post: operations['createApp'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/deployments': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List application deployments
+		 * @description Retrieves a paginated list of deployments for a specific application.
+		 */
+		get: operations['getAppDeployments'];
+		put?: never;
+		/**
+		 * Redeploy application
+		 * @description Triggers a new deployment for the application using its current source code state.
+		 */
+		post: operations['redeployApp'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/deployments/{deploymentId}/rollback': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch: operations['rollbackDeployment'];
+		trace?: never;
+	};
+	'/scalar': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['getDocs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scalar/scalar.js': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['getScalarJs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/github/repositories': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['getRepos'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get application details
+		 * @description Retrieves detailed information about a specific application, including its latest deployment status.
+		 */
+		get: operations['getAppDetails'];
+		put?: never;
+		post?: never;
+		/**
+		 * Delete an application
+		 * @description Permanently deletes an application and its associated resources.
+		 */
+		delete: operations['deleteApp'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/logs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get historical application logs
+		 * @description Retrieves a list of historical logs for a specific application based on time range and limit.
+		 */
+		get: operations['getAppLogs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/logs/stream': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Stream application logs
+		 * @description Provides a real-time stream of logs for a running application using Server-Sent Events (SSE).
+		 */
+		get: operations['streamLogs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/deployments/{deploymentId}/logs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get deployment build logs
+		 * @description Retrieves the build logs for a specific deployment.
+		 */
+		get: operations['getDeploymentLogs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/deployments/{deploymentId}/logs/stream': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Stream deployment logs
+		 * @description Provides a real-time stream of build logs for an active deployment using Server-Sent Events (SSE).
+		 */
+		get: operations['getDeploymentLogStream'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/deployments/latest': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get latest deployment
+		 * @description Retrieves the most recent deployment for a specific application.
+		 */
+		get: operations['getLatestDeployment'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/env/{key}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/**
+		 * Delete environment variable
+		 * @description Removes an environment variable from a specific application.
+		 */
+		delete: operations['deleteEnvVar'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: {
-        EnvVarDto: {
-            name: string;
-            value: string;
-        };
-        /** @description Standard Problem Detail response */
-        ProblemDetailResponse: {
-            /** @example about:blank */
-            type?: string;
-            /** @example Not Found */
-            title?: string;
-            /**
-             * Format: int32
-             * @example 404
-             */
-            status?: number;
-            /** @example Resource not found */
-            detail?: string;
-            /** @example /api/resource/1 */
-            path?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            correlationId?: string;
-        };
-        /** @description Error response for validation failures */
-        ValidationErrorResponse: {
-            /** @example about:blank */
-            type?: string;
-            /** @example Unprocessable Content */
-            title?: string;
-            /**
-             * Format: int32
-             * @example 422
-             */
-            status?: number;
-            /** @example Validation failed */
-            detail?: string;
-            /** @example /apps */
-            path?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            correlationId?: string;
-            /** @description Map of field names to error messages */
-            fieldErrors?: {
-                [key: string]: string;
-            };
-        };
-        AddInstallationDto: {
-            installationId?: string;
-        };
-        AppConfig: unknown;
-        CreateAppDto: {
-            appName: string;
-            repoUrl: string;
-            branch: string;
-            /** @enum {string} */
-            appType: "SERVER" | "STATIC";
-            envVars: components["schemas"]["EnvVarDto"][];
-            /** @description Application configuration. Shape depends on outer appType (SERVER => { port }, STATIC => { buildCommand, outputDir }). */
-            appConfig: components["schemas"]["ServerConfig"] | components["schemas"]["StaticConfig"];
-        };
-        ServerConfig: components["schemas"]["AppConfig"] & {
-            /** Format: int32 */
-            port: number;
-        };
-        StaticConfig: components["schemas"]["AppConfig"] & {
-            buildCommand: string;
-            outputDir: string;
-        };
-        AppCreatedDto: {
-            app: components["schemas"]["AppDto"];
-            deployment: components["schemas"]["DeploymentInfo"];
-        };
-        AppDto: {
-            /** Format: int32 */
-            id: number;
-            appName: string;
-            /** @enum {string} */
-            appType: "SERVER" | "STATIC";
-            /** @enum {string} */
-            status: "PENDING" | "BUILDING" | "RUNNING" | "FAILED" | "STOPPED";
-            url?: string;
-            repoUrl: string;
-            branch: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-        };
-        DeploymentInfo: {
-            jobName: string;
-            /** @enum {string} */
-            initialStatus: "BUILDING" | "SUCCESS" | "FAILED";
-        };
-        /** @description Error response when GitHub validation fails */
-        GitHubValidationErrorResponse: {
-            /** @example about:blank */
-            type?: string;
-            /** @example Bad Request */
-            title?: string;
-            /**
-             * Format: int32
-             * @example 400
-             */
-            status?: number;
-            /** @example GitHub validation failed */
-            detail?: string;
-            /** @example /apps */
-            path?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            correlationId?: string;
-            /** @example https://github.com/apps/my-app/installations/new */
-            installationUrl?: string;
-        };
-        DeploymentDto: {
-            /** Format: int32 */
-            id: number;
-            commitSha: string;
-            imageTag?: string;
-            /** @enum {string} */
-            status: "BUILDING" | "SUCCESS" | "FAILED";
-            /** @enum {string} */
-            triggeredBy: "INITIAL" | "MANUAL" | "PUSH" | "ROLLBACK";
-            /** Format: date-time */
-            createdAt: string;
-            commitMessage?: string;
-            authorName?: string;
-            authorAvatarUrl?: string;
-        };
-        GetRepositoriesItemDto: {
-            repoUrl?: string;
-            branch?: string;
-        };
-        AppDetailsDto: {
-            app: components["schemas"]["AppDto"];
-            deployment: components["schemas"]["DeploymentDto"];
-        };
-        Pageable: {
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-            sort?: string[];
-        };
-        PaginatedResponseDeploymentDto: {
-            content: components["schemas"]["DeploymentDto"][];
-            /** Format: int64 */
-            totalElements: number;
-            /** Format: int32 */
-            totalPages: number;
-            /** Format: int32 */
-            pageNumber: number;
-            /** Format: int32 */
-            pageSize: number;
-            isLast: boolean;
-            isFirst: boolean;
-        };
-    };
-    responses: never;
-    parameters: never;
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+	schemas: {
+		EnvVarDto: {
+			name: string;
+			value: string;
+		};
+		/** @description Standard Problem Detail response */
+		ProblemDetailResponse: {
+			/** @example about:blank */
+			type?: string;
+			/** @example Not Found */
+			title?: string;
+			/**
+			 * Format: int32
+			 * @example 404
+			 */
+			status?: number;
+			/** @example Resource not found */
+			detail?: string;
+			/** @example /api/resource/1 */
+			path?: string;
+			/** @example 550e8400-e29b-41d4-a716-446655440000 */
+			correlationId?: string;
+		};
+		/** @description Error response for validation failures */
+		ValidationErrorResponse: {
+			/** @example about:blank */
+			type?: string;
+			/** @example Unprocessable Content */
+			title?: string;
+			/**
+			 * Format: int32
+			 * @example 422
+			 */
+			status?: number;
+			/** @example Validation failed */
+			detail?: string;
+			/** @example /apps */
+			path?: string;
+			/** @example 550e8400-e29b-41d4-a716-446655440000 */
+			correlationId?: string;
+			/** @description Map of field names to error messages */
+			fieldErrors?: {
+				[key: string]: string;
+			};
+		};
+		AddInstallationDto: {
+			installationId?: string;
+		};
+		AppConfig: unknown;
+		CreateAppDto: {
+			appName: string;
+			repoUrl: string;
+			branch: string;
+			/** @enum {string} */
+			appType: 'SERVER' | 'STATIC';
+			envVars: components['schemas']['EnvVarDto'][];
+			/** @description Application configuration. Shape depends on outer appType (SERVER => { port }, STATIC => { buildCommand, outputDir }). */
+			appConfig: components['schemas']['ServerConfig'] | components['schemas']['StaticConfig'];
+		};
+		ServerConfig: components['schemas']['AppConfig'] & {
+			/** Format: int32 */
+			port: number;
+		};
+		StaticConfig: components['schemas']['AppConfig'] & {
+			buildCommand: string;
+			outputDir: string;
+		};
+		AppCreatedDto: {
+			app: components['schemas']['AppDto'];
+			deployment: components['schemas']['DeploymentInfo'];
+		};
+		AppDto: {
+			/** Format: int32 */
+			id: number;
+			appName: string;
+			/** @enum {string} */
+			appType: 'SERVER' | 'STATIC';
+			/** @enum {string} */
+			status: 'PENDING' | 'BUILDING' | 'RUNNING' | 'FAILED' | 'STOPPED';
+			url?: string;
+			repoUrl: string;
+			branch: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			updatedAt: string;
+		};
+		DeploymentInfo: {
+			jobName: string;
+			/** @enum {string} */
+			initialStatus: 'BUILDING' | 'SUCCESS' | 'FAILED';
+		};
+		/** @description Error response when GitHub validation fails */
+		GitHubValidationErrorResponse: {
+			/** @example about:blank */
+			type?: string;
+			/** @example Bad Request */
+			title?: string;
+			/**
+			 * Format: int32
+			 * @example 400
+			 */
+			status?: number;
+			/** @example GitHub validation failed */
+			detail?: string;
+			/** @example /apps */
+			path?: string;
+			/** @example 550e8400-e29b-41d4-a716-446655440000 */
+			correlationId?: string;
+			/** @example https://github.com/apps/my-app/installations/new */
+			installationUrl?: string;
+		};
+		DeploymentDto: {
+			/** Format: int32 */
+			id: number;
+			commitSha: string;
+			imageTag?: string;
+			/** @enum {string} */
+			status: 'BUILDING' | 'SUCCESS' | 'FAILED';
+			/** @enum {string} */
+			triggeredBy: 'INITIAL' | 'MANUAL' | 'PUSH' | 'ROLLBACK';
+			/** Format: date-time */
+			createdAt: string;
+			commitMessage?: string;
+			authorName?: string;
+			authorAvatarUrl?: string;
+		};
+		GetRepositoriesItemDto: {
+			repoUrl?: string;
+			branch?: string;
+		};
+		AppDetailsDto: {
+			app: components['schemas']['AppDto'];
+			deployment: components['schemas']['DeploymentDto'];
+		};
+		Pageable: {
+			/** Format: int32 */
+			page?: number;
+			/** Format: int32 */
+			size?: number;
+			sort?: string[];
+		};
+		PaginatedResponseDeploymentDto: {
+			content: components['schemas']['DeploymentDto'][];
+			/** Format: int64 */
+			totalElements: number;
+			/** Format: int32 */
+			totalPages: number;
+			/** Format: int32 */
+			pageNumber: number;
+			/** Format: int32 */
+			pageSize: number;
+			isLast: boolean;
+			isFirst: boolean;
+		};
+	};
+	responses: never;
+	parameters: never;
+	requestBodies: never;
+	headers: never;
+	pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    getEnvVars: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                appId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successfully retrieved environment variables */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EnvVarDto"][];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Application not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailResponse"];
-                };
-            };
-        };
-    };
-    setEnvVar: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                appId: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EnvVarDto"];
-            };
-        };
-        responses: {
-            /** @description Environment variable successfully set */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Application not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailResponse"];
-                };
-            };
-            /** @description Invalid environment variable data */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorResponse"];
-                };
-            };
-        };
-    };
-    addInstallationToUser: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AddInstallationDto"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    getApps: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successfully retrieved applications */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AppDto"][];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    createApp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateAppDto"];
-            };
-        };
-        responses: {
-            /** @description Application successfully created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AppCreatedDto"];
-                };
-            };
-            /** @description GitHub validation failed - application needs to be installed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GitHubValidationErrorResponse"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Application with this name already exists */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailResponse"];
-                };
-            };
-            /** @description Validation failed for request fields */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorResponse"];
-                };
-            };
-        };
-    };
-    getAppDeployments: {
-        parameters: {
-            query: {
-                pageable: components["schemas"]["Pageable"];
-            };
-            header?: never;
-            path: {
-                appId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successfully retrieved deployments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PaginatedResponseDeploymentDto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Application not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ProblemDetailResponse"];
-                };
-            };
-        };
-    };
-    redeployApp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                appId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Deployment successfully triggered */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DeploymentDto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Application not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ProblemDetailResponse"];
-                };
-            };
-        };
-    };
-    rollbackDeployment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                appId: number;
-                deploymentId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DeploymentDto"];
-                };
-            };
-        };
-    };
-    getDocs: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
-                };
-            };
-        };
-    };
-    getScalarJs: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
-                };
-            };
-        };
-    };
-    getRepos: {
-        parameters: {
-            query: {
-                owner: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GetRepositoriesItemDto"][];
-                };
-            };
-        };
-    };
-    getAppDetails: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                appId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successfully retrieved application details */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AppDetailsDto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Application not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailResponse"];
-                };
-            };
-        };
-    };
-    deleteApp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                appId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Application successfully deleted */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Application not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailResponse"];
-                };
-            };
-        };
-    };
-    getAppLogs: {
-        parameters: {
-            query: {
-                tail?: number;
-                sinceSeconds: number;
-            };
-            header?: never;
-            path: {
-                appId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successfully retrieved logs */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string[];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Application not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailResponse"];
-                };
-            };
-        };
-    };
-    streamLogs: {
-        parameters: {
-            query?: {
-                tail?: number;
-            };
-            header?: never;
-            path: {
-                appId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Log stream established */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": string[];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Application not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": components["schemas"]["ProblemDetailResponse"];
-                };
-            };
-        };
-    };
-    getDeploymentLogs: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                appId: number;
-                deploymentId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successfully retrieved build logs */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string[];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Application or deployment not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailResponse"];
-                };
-            };
-        };
-    };
-    getDeploymentLogStream: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                appId: number;
-                deploymentId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Deployment log stream established */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": string[];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Application or deployment not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": components["schemas"]["ProblemDetailResponse"];
-                };
-            };
-        };
-    };
-    getLatestDeployment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                appId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successfully retrieved latest deployment */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DeploymentDto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Application not found or no deployments exist */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ProblemDetailResponse"];
-                };
-            };
-        };
-    };
-    deleteEnvVar: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                appId: number;
-                key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Environment variable successfully deleted */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Application or environment variable not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetailResponse"];
-                };
-            };
-        };
-    };
+	getEnvVars: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Successfully retrieved environment variables */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['EnvVarDto'][];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+		};
+	};
+	setEnvVar: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['EnvVarDto'];
+			};
+		};
+		responses: {
+			/** @description Environment variable successfully set */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+			/** @description Invalid environment variable data */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ValidationErrorResponse'];
+				};
+			};
+		};
+	};
+	addInstallationToUser: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AddInstallationDto'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	getApps: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Successfully retrieved applications */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AppDto'][];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	createApp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateAppDto'];
+			};
+		};
+		responses: {
+			/** @description Application successfully created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AppCreatedDto'];
+				};
+			};
+			/** @description GitHub validation failed - application needs to be installed */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitHubValidationErrorResponse'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application with this name already exists */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+			/** @description Validation failed for request fields */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ValidationErrorResponse'];
+				};
+			};
+		};
+	};
+	getAppDeployments: {
+		parameters: {
+			query: {
+				pageable: components['schemas']['Pageable'];
+			};
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Successfully retrieved deployments */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['PaginatedResponseDeploymentDto'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+		};
+	};
+	redeployApp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deployment successfully triggered */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['DeploymentDto'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+		};
+	};
+	rollbackDeployment: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+				deploymentId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['DeploymentDto'];
+				};
+			};
+		};
+	};
+	getDocs: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': string;
+				};
+			};
+		};
+	};
+	getScalarJs: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': string;
+				};
+			};
+		};
+	};
+	getRepos: {
+		parameters: {
+			query: {
+				owner: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GetRepositoriesItemDto'][];
+				};
+			};
+		};
+	};
+	getAppDetails: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Successfully retrieved application details */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AppDetailsDto'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+		};
+	};
+	deleteApp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Application successfully deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+		};
+	};
+	getAppLogs: {
+		parameters: {
+			query: {
+				tail?: number;
+				sinceSeconds: number;
+			};
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Successfully retrieved logs */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': string[];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+		};
+	};
+	streamLogs: {
+		parameters: {
+			query?: {
+				tail?: number;
+			};
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Log stream established */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/event-stream': string[];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/event-stream': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+		};
+	};
+	getDeploymentLogs: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+				deploymentId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Successfully retrieved build logs */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': string[];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application or deployment not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+		};
+	};
+	getDeploymentLogStream: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+				deploymentId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deployment log stream established */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/event-stream': string[];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application or deployment not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/event-stream': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+		};
+	};
+	getLatestDeployment: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Successfully retrieved latest deployment */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['DeploymentDto'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found or no deployments exist */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+		};
+	};
+	deleteEnvVar: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+				key: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Environment variable successfully deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application or environment variable not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+		};
+	};
 }

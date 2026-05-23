@@ -9,6 +9,8 @@ import { Webhooks } from "@octokit/webhooks";
 import fs from "fs";
 import pino from "pino";
 import { randomUUID } from "crypto";
+import { Octokit } from "@octokit/core";
+import { paginateRest } from "@octokit/plugin-paginate-rest";
 
 const CORRELATION_ID_HEADER = "x-correlation-id";
 const REQUEST_ID_HEADER = "x-request-id";
@@ -62,9 +64,11 @@ try {
   process.exit(1);
 }
 
+const MyOctokit = Octokit.plugin(paginateRest);
 const githubApp = new App({
   appId: GITHUB_APP_ID,
   privateKey: GITHUB_PRIVATE_KEY,
+  Octokit: MyOctokit,
 });
 
 const normalizeRepoUrl = (cloneUrl: string): string =>
@@ -328,22 +332,27 @@ app.get(
         installation.id,
       );
 
-      const { data: repos } = await installationOctokit.request(
+      const repos = await installationOctokit.paginate(
         "GET /installation/repositories",
+        (repsonse) =>
+          repsonse.data.map((repo) => ({
+            repoUrl: normalizeRepoUrl(repo.clone_url),
+            branch: repo.default_branch,
+            pushedAt: repo.pushed_at,
+          })),
       );
 
-      const returnedRepos = repos.repositories.map((repo) => {
-        return {
-          repoUrl: normalizeRepoUrl(repo.clone_url),
-          branch: repo.default_branch,
-        };
-      });
+      repos.sort(
+        (a, b) =>
+          new Date(b.pushedAt || "").getTime() -
+          new Date(a.pushedAt || "").getTime(),
+      );
 
       log.info(
-        { owner, repoCount: repos.repositories.length },
+        { owner, repoCount: repos.length },
         "Repositories fetched successfully",
       );
-      return res.json({ success: true, repositories: returnedRepos });
+      return res.json({ success: true, repositories: repos });
     } catch (err: any) {
       if (err.status === 404) {
         log.warn({ owner }, "No installation found for owner");

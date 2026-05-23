@@ -4,8 +4,10 @@
 	import { resolve } from '$app/paths';
 	import { createApp } from '$lib/api/apps';
 	import { ApiError } from '$lib/api/error';
+	import type { ApiProblemDetail } from '$lib/types/api';
 	import { redirectIfAnonymous } from '$lib/auth/guards';
 	import { getAccessToken } from '$lib/auth/token';
+	import { getRepositories, type Repository } from '$lib/api/github';
 	import { Button } from '$lib/components/ui/button';
 	import {
 		Card,
@@ -18,10 +20,9 @@
 	import { Label } from '$lib/components/ui/label';
 	import { SelectContent, SelectItem, SelectTrigger, Root } from '$lib/components/ui/select';
 	import { toast } from 'svelte-sonner';
-	import { Trash2, Plus, ArrowLeft, AlertCircle } from 'lucide-svelte';
+	import { Trash2, Plus, ArrowLeft, AlertCircle, Loader2 } from 'lucide-svelte';
 	import { getAppTypeLabel } from '$lib/utils/enum-mapper';
 	import { createAppSchema, type CreateAppValues } from '$lib/schemas/app';
-	import { ZodError } from 'zod';
 
 	let form = $state<CreateAppValues>({
 		appName: '',
@@ -35,11 +36,48 @@
 	});
 
 	let loading = $state(false);
+	let loadingRepos = $state(false);
+	let repos = $state<Repository[]>([]);
+	let selectedRepoUrl = $state<string>('');
+	let manualRepoEntry = $state(false);
 	let errors = $state<Record<string, string>>({});
 	let installationUrl = $state<string | null>(null);
 
+	const OWNER = 'kofta999';
+
 	onMount(async () => {
 		await redirectIfAnonymous();
+		const token = getAccessToken();
+		if (token) {
+			await fetchRepos(token);
+		}
+	});
+
+	async function fetchRepos(token: string) {
+		loadingRepos = true;
+		try {
+			repos = await getRepositories(token, OWNER);
+		} catch (err) {
+			console.error('Failed to fetch repositories:', err);
+			toast.error('Failed to fetch GitHub repositories');
+		} finally {
+			loadingRepos = false;
+		}
+	}
+
+	$effect(() => {
+		if (selectedRepoUrl) {
+			const repo = repos.find((r) => r.repoUrl === selectedRepoUrl);
+			if (repo) {
+				form.repoUrl = repo.repoUrl || '';
+				form.branch = repo.branch || 'main';
+				// Pre-fill app name from repo name if empty
+				if (!form.appName && repo.repoUrl) {
+					const parts = repo.repoUrl.split('/');
+					form.appName = parts[parts.length - 1];
+				}
+			}
+		}
 	});
 
 	const addEnvVar = () => {
@@ -89,14 +127,14 @@
 			await goto(resolve('/apps/[id]', { id: String(response.app.id) }));
 		} catch (err) {
 			if (err instanceof ApiError) {
-				const detail = err.detail as any;
+				const detail = err.detail as ApiProblemDetail;
 				if (detail && detail.installationUrl) {
 					installationUrl = detail.installationUrl;
 					toast.error(detail.detail || 'GitHub App installation required');
 				} else {
 					toast.error(err.message);
 					if (detail && detail.fieldErrors) {
-						errors = detail.fieldErrors as Record<string, string>;
+						errors = detail.fieldErrors;
 					}
 				}
 			} else {
@@ -106,6 +144,11 @@
 			loading = false;
 		}
 	};
+
+	function getRepoDisplayName(url: string | undefined): string {
+		if (!url) return 'Select a repository';
+		return url.replace('https://github.com/', '');
+	}
 </script>
 
 <div class="mx-auto max-w-2xl">
@@ -137,14 +180,6 @@
 						>
 							Install GitHub App
 							<Plus class="h-4 w-4" />
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onclick={() => window.location.reload()}
-							class="h-9"
-						>
-							I've installed it
 						</Button>
 					</div>
 				</div>
@@ -183,37 +218,82 @@
 						{/if}
 					</div>
 
-					<div class="space-y-2">
-						<Label for="repoUrl" class="text-sm font-medium">Repository URL</Label>
-						<Input
-							id="repoUrl"
-							placeholder="https://github.com/org/repo"
-							bind:value={form.repoUrl}
-							disabled={loading}
-							class={errors.repoUrl ? 'border-destructive' : ''}
-						/>
-						{#if errors.repoUrl}
-							<p class="flex items-center gap-1 text-xs text-destructive">
-								<AlertCircle class="h-3 w-3" />
-								{errors.repoUrl}
-							</p>
-						{/if}
-					</div>
-
-					<div class="grid grid-cols-2 gap-4">
+					<div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
 						<div class="space-y-2">
-							<Label for="branch" class="text-sm font-medium">Branch</Label>
-							<Input
-								id="branch"
-								placeholder="main"
-								bind:value={form.branch}
-								disabled={loading}
-								class={errors.branch ? 'border-destructive' : ''}
-							/>
-							{#if errors.branch}
+							<div class="flex items-center justify-between">
+								<Label for="repoUrl" class="text-sm font-medium">GitHub Repository</Label>
+								<button
+									type="button"
+									onclick={() => (manualRepoEntry = !manualRepoEntry)}
+									class="text-xs text-primary hover:underline"
+								>
+									{manualRepoEntry ? 'Use selection' : 'Enter manually'}
+								</button>
+							</div>
+
+							{#if !manualRepoEntry}
+								<Root type="single" bind:value={selectedRepoUrl}>
+									<SelectTrigger id="repoUrl" class="w-full">
+										<span class="truncate">
+											{loadingRepos
+												? 'Loading repositories...'
+												: getRepoDisplayName(selectedRepoUrl)}
+										</span>
+										{#if loadingRepos}
+											<Loader2 class="ml-8 h-4 w-4 animate-spin" />
+										{/if}
+									</SelectTrigger>
+									<SelectContent class="max-h-80 w-(--bits-select-anchor-width) overflow-y-auto">
+										{#if repos.length === 0 && !loadingRepos}
+											<div class="px-2 py-4 text-center text-sm text-muted-foreground">
+												No repositories found. Ensure GitHub App is installed.
+											</div>
+										{:else}
+											{#each repos as repo, i (repo.repoUrl || '')}
+												{#if i > 0}
+													<div class="mx-2 border-t border-border/40"></div>
+												{/if}
+												<SelectItem
+													value={repo.repoUrl || ''}
+													class="cursor-pointer px-6 py-3 text-base focus:bg-accent focus:text-accent-foreground"
+												>
+													{getRepoDisplayName(repo.repoUrl)}
+												</SelectItem>
+											{/each}
+										{/if}
+									</SelectContent>
+								</Root>
+							{:else}
+								<div class="space-y-4">
+									<Input
+										id="repoUrl"
+										placeholder="https://github.com/org/repo"
+										bind:value={form.repoUrl}
+										disabled={loading}
+										class={errors.repoUrl ? 'border-destructive' : ''}
+									/>
+									<div class="space-y-2">
+										<Label for="branch" class="text-sm font-medium">Branch</Label>
+										<Input
+											id="branch"
+											placeholder="main"
+											bind:value={form.branch}
+											disabled={loading}
+											class={errors.branch ? 'border-destructive' : ''}
+										/>
+										{#if errors.branch}
+											<p class="flex items-center gap-1 text-xs text-destructive">
+												<AlertCircle class="h-3 w-3" />
+												{errors.branch}
+											</p>
+										{/if}
+									</div>
+								</div>
+							{/if}
+							{#if errors.repoUrl}
 								<p class="flex items-center gap-1 text-xs text-destructive">
 									<AlertCircle class="h-3 w-3" />
-									{errors.branch}
+									{errors.repoUrl}
 								</p>
 							{/if}
 						</div>
