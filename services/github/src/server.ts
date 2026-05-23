@@ -149,64 +149,6 @@ webhooks.on("push", async (event) => {
   }
 });
 
-// webhooks.on("push", async (event) => {
-//     const { repository, ref, after, installation } = event.payload;
-//     const branch = ref.replace("refs/heads/", "");
-//     const commitSha = after;
-//     const cloneUrl = repository.clone_url;
-//     const installationId = installation?.id;
-//     // Will use no `.git` suffix convention (CRUD already uses this)
-//     const repoUrl = cloneUrl.replace(/\.git$/, "").replace(/\/$/, "");
-
-//     const log = logger.child({
-//         event: "push",
-//         repo: repository.full_name,
-//         branch,
-//         commitSha,
-//         installationId,
-//     });
-
-//     log.info("Processing push webhook");
-
-//     const deployRequest = { repoUrl, branch, commitSha };
-
-//     try {
-//         log.debug(
-//             { deployTarget: DEPLOY_TARGET_URL, payload: deployRequest },
-//             "Posting to deploy endpoint",
-//         );
-
-//         const response = await fetch(DEPLOY_TARGET_URL, {
-//             method: "POST",
-//             headers: { "Content-Type": "application/json" },
-//             body: JSON.stringify(deployRequest),
-//         });
-
-//         const responseText = await response.text();
-
-//         if (!response.ok) {
-//             log.error(
-//                 {
-//                     statusCode: response.status,
-//                     body: responseText,
-//                     deployTarget: DEPLOY_TARGET_URL,
-//                 },
-//                 "Deploy endpoint returned non-2xx response",
-//             );
-//         } else {
-//             log.info(
-//                 { statusCode: response.status, body: responseText },
-//                 "Deploy request accepted",
-//             );
-//         }
-//     } catch (err) {
-//         log.error(
-//             { err, deployTarget: DEPLOY_TARGET_URL },
-//             "Failed to reach deploy endpoint",
-//         );
-//     }
-// });
-
 webhooks.onError((error) => {
   logger.error({ err: error }, "Unhandled webhook error");
 });
@@ -356,61 +298,69 @@ app.post("/internal/github/verify", async (req: Request, res: Response) => {
   }
 });
 
-app.get("/internal/github/repositories", async (req: Request, res: Response) => {
-  const log: pino.Logger = (req as any).log;
-  const { owner } = req.query;
+app.get(
+  "/internal/github/repositories",
+  async (req: Request, res: Response) => {
+    const log: pino.Logger = (req as any).log;
+    const { owner } = req.query;
 
-  if (!owner) {
-    log.warn("Missing owner in getrepos request");
-    return res.status(400).json({ error: "owner query parameter is required" });
-  }
+    if (!owner) {
+      log.warn("Missing owner in getrepos request");
+      return res
+        .status(400)
+        .json({ error: "owner query parameter is required" });
+    }
 
-  log.info({ owner }, "Fetching repositories for owner");
+    log.info({ owner }, "Fetching repositories for owner");
 
-  try {
-    const { data: installation } = await githubApp.octokit.request(
-      "GET /users/{owner}/installation",
-      { owner },
-    );
+    try {
+      const { data: installation } = await githubApp.octokit.request(
+        "GET /users/{owner}/installation",
+        { owner },
+      );
 
-    log.info({ installationId: installation.id, owner }, "Found installation");
+      log.info(
+        { installationId: installation.id, owner },
+        "Found installation",
+      );
 
-    const installationOctokit = await githubApp.getInstallationOctokit(
-      installation.id,
-    );
+      const installationOctokit = await githubApp.getInstallationOctokit(
+        installation.id,
+      );
 
-    const { data: repos } = await installationOctokit.request(
-      "GET /installation/repositories",
-    );
+      const { data: repos } = await installationOctokit.request(
+        "GET /installation/repositories",
+      );
 
-    const returnedRepos = (
-      repos.repositories.map(repo => {
-          return {
-            repoUrl: normalizeRepoUrl(repo.clone_url),
-            branch: repo.default_branch,
-          };
-      }));
+      const returnedRepos = repos.repositories.map((repo) => {
+        return {
+          repoUrl: normalizeRepoUrl(repo.clone_url),
+          branch: repo.default_branch,
+        };
+      });
 
+      log.info(
+        { owner, repoCount: repos.repositories.length },
+        "Repositories fetched successfully",
+      );
+      return res.json({ success: true, repositories: returnedRepos });
+    } catch (err: any) {
+      if (err.status === 404) {
+        log.warn({ owner }, "No installation found for owner");
+        return res.status(403).json({
+          error: "GitHub App is not installed for this user or organization",
+          success: false,
+        });
+      }
 
-    log.info({ owner, repoCount: repos.repositories.length }, "Repositories fetched successfully");
-    return res.json({ success: true, repositories: returnedRepos });
-
-  } catch (err: any) {
-    if (err.status === 404) {
-      log.warn({ owner }, "No installation found for owner");
-      return res.status(403).json({
-        error: "GitHub App is not installed for this user or organization",
+      log.error({ err, owner }, "Unexpected error fetching repositories");
+      return res.status(500).json({
+        error: "Failed to fetch repositories",
         success: false,
       });
     }
-
-    log.error({ err, owner }, "Unexpected error fetching repositories");
-    return res.status(500).json({
-      error: "Failed to fetch repositories",
-      success: false,
-    });
-  }
-});
+  },
+);
 
 app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
   const log: pino.Logger = (req as any).log ?? logger;
