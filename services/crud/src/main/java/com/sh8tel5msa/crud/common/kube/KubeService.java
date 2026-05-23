@@ -93,8 +93,9 @@ public class KubeService {
 
         PatchContext patchContext = new PatchContext.Builder()
             .withPatchType(PatchType.SERVER_SIDE_APPLY)
-            .withFieldManager("crud-service")
-            .withForce(true)
+            // NOTE: Having 2 field managers results in a 409 from API server
+            // so will use pipeline service's field manager name for now
+            .withFieldManager("pipeline-service")
             .build();
 
         kubernetesClient
