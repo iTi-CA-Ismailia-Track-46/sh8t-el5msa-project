@@ -26,23 +26,40 @@ public class GitHubController {
 
     @GetMapping("/repositories")
     public List<GetRepositoriesItemDto> getRepos() {
-        try {
-            var user = userService.getCurrentUser();
+        var user = userService.getCurrentUser();
+        log.info("Fetching repositories for user {}", user.getId());
 
-            System.out.println(user.getGithubAvatarUrl());
-            System.out.println(user.getGithubUsername());
+        try {
+            log.debug("User github avatar url: {}", user.getGithubAvatarUrl());
+            log.debug("User github username: {}", user.getGithubUsername());
 
             // TODO: This should use installationId, and GithubService should do so to save 1 extra query to GitHub API
-            return gitHubService
+            var repos = gitHubService
                 .getUserRepositories(
                     CorrelationIdContext.getOrCreate(),
                     user.getGithubUsername()
                 )
                 .getBody()
                 .repositories();
+
+            log.info(
+                "Successfully fetched {} repositories for user {}",
+                repos.size(),
+                user.getId()
+            );
+            return repos;
         } catch (WebClientResponseException e) {
+            log.warn(
+                "Failed to fetch repositories from GitHub service for user {}",
+                user.getId(),
+                e
+            );
             if (e.getStatusCode().is4xxClientError()) {
                 // TODO: use actual error message
+                log.warn(
+                    "GitHub App not installed or accessible for user {}",
+                    user.getId()
+                );
                 throw new GitHubValidationException("GitHub App not installed");
             }
 
@@ -52,6 +69,13 @@ public class GitHubController {
 
     @PostMapping("/installations")
     public void addInstallationToUser(@RequestBody AddInstallationDto request) {
+        var user = userService.getCurrentUser();
+        log.info(
+            "Processing GitHub installation with ID {} for user {}",
+            request.installationId(),
+            user.getId()
+        );
+
         try {
             ResponseEntity<GetUserResponseDto> response = gitHubService.getUser(
                 CorrelationIdContext.getOrCreate(),
@@ -65,9 +89,24 @@ public class GitHubController {
                 responseBody.user().name(),
                 responseBody.user().avatarUrl()
             );
+
+            log.info(
+                "Successfully processed GitHub installation {} for user {}",
+                request.installationId(),
+                user.getId()
+            );
         } catch (WebClientResponseException e) {
+            log.warn(
+                "Failed to get user from GitHub service for installation {}",
+                request.installationId(),
+                e
+            );
             if (e.getStatusCode().is4xxClientError()) {
                 // TODO: use actual error message
+                log.warn(
+                    "GitHub App not installed or accessible for installation {}",
+                    request.installationId()
+                );
                 throw new GitHubValidationException("GitHub App not installed");
             }
 

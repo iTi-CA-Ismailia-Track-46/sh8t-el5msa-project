@@ -113,6 +113,13 @@ public class DeploymentOrchestrator {
     }
 
     public Deployment rollbackDeployment(Integer appId, Integer deploymentId) {
+        log.atInfo()
+            .setMessage("Starting rollback operation in orchestrator")
+            .addKeyValue("action", "orchestrator_rollback")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("deployment_id", deploymentId)
+            .log();
+
         Deployment targetDeployment = deploymentService.getDeployment(
             appId,
             deploymentId
@@ -124,28 +131,66 @@ public class DeploymentOrchestrator {
             new TypeReference<List<EnvVar>>() {}
         );
 
+        log.atInfo()
+            .setMessage("Patching deployment image in Kubernetes cluster")
+            .addKeyValue("action", "kube_patch_image")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("app_name", app.getAppName())
+            .addKeyValue("image_tag", targetDeployment.getImageTag())
+            .log();
         kubeService.patchDeploymentImageInCluster(
             "apps",
             app.getAppName(),
             targetDeployment.getImageTag(),
             snapshotVars
         );
+        log.atInfo()
+            .setMessage("Deployment image patched in Kubernetes cluster")
+            .addKeyValue("action", "kube_patch_image_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("app_name", app.getAppName())
+            .log();
 
         Deployment deployment = deploymentService.createDeployment(
             appId,
             targetDeployment.getCommitSha(),
             null,
             targetDeployment.getImageTag(),
-            BuildStatus.SUCCESS,
+            BuildStatus
+                .SUCCESS, // Rollback deployments are considered successful in terms of triggering
             targetDeployment.getEnvSnapshot(),
             TriggerType.ROLLBACK,
             targetDeployment.getCommitMessage(),
             targetDeployment.getAuthorName(),
             targetDeployment.getAuthorAvatarUrl()
         );
+        log.atInfo()
+            .setMessage("New deployment record created for rollback")
+            .addKeyValue("action", "create_rollback_deployment_record")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("deployment_id", deployment.getId())
+            .log();
 
+        log.atInfo()
+            .setMessage("Applying environment variable snapshot for rollback")
+            .addKeyValue("action", "apply_env_snapshot")
+            .addKeyValue("app_id", appId)
+            .log();
         appService.applyEnvVarSnapshot(app, snapshotVars);
+        log.atInfo()
+            .setMessage("Environment variable snapshot applied for rollback")
+            .addKeyValue("action", "apply_env_snapshot_success")
+            .addKeyValue("app_id", appId)
+            .log();
 
+        log.atInfo()
+            .setMessage(
+                "Rollback operation completed successfully in orchestrator"
+            )
+            .addKeyValue("action", "orchestrator_rollback_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("deployment_id", deployment.getId())
+            .log();
         return deployment;
     }
 }
