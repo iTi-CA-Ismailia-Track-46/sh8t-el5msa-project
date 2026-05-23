@@ -9,6 +9,8 @@ import { Webhooks } from "@octokit/webhooks";
 import fs from "fs";
 import pino from "pino";
 import { randomUUID } from "crypto";
+import { Octokit } from "@octokit/core";
+import { paginateRest } from "@octokit/plugin-paginate-rest";
 
 const CORRELATION_ID_HEADER = "x-correlation-id";
 const REQUEST_ID_HEADER = "x-request-id";
@@ -62,10 +64,15 @@ try {
   process.exit(1);
 }
 
+const MyOctokit = Octokit.plugin(paginateRest);
 const githubApp = new App({
   appId: GITHUB_APP_ID,
   privateKey: GITHUB_PRIVATE_KEY,
+  Octokit: MyOctokit,
 });
+
+const normalizeRepoUrl = (cloneUrl: string): string =>
+  cloneUrl.replace(/\.git$/, "").replace(/\/$/, "");
 
 const webhooks = new Webhooks({ secret: GITHUB_WEBHOOK_SECRET });
 
@@ -81,7 +88,7 @@ webhooks.on("push", async (event) => {
   const commitSha = after;
   const cloneUrl = repository.clone_url;
   const installationId = installation?.id;
-  const repoUrl = cloneUrl.replace(/\.git$/, "").replace(/\/$/, "");
+  const repoUrl = normalizeRepoUrl(cloneUrl);
 
   const log = logger.child({
     event: "push",
@@ -145,64 +152,6 @@ webhooks.on("push", async (event) => {
     );
   }
 });
-
-// webhooks.on("push", async (event) => {
-//     const { repository, ref, after, installation } = event.payload;
-//     const branch = ref.replace("refs/heads/", "");
-//     const commitSha = after;
-//     const cloneUrl = repository.clone_url;
-//     const installationId = installation?.id;
-//     // Will use no `.git` suffix convention (CRUD already uses this)
-//     const repoUrl = cloneUrl.replace(/\.git$/, "").replace(/\/$/, "");
-
-//     const log = logger.child({
-//         event: "push",
-//         repo: repository.full_name,
-//         branch,
-//         commitSha,
-//         installationId,
-//     });
-
-//     log.info("Processing push webhook");
-
-//     const deployRequest = { repoUrl, branch, commitSha };
-
-//     try {
-//         log.debug(
-//             { deployTarget: DEPLOY_TARGET_URL, payload: deployRequest },
-//             "Posting to deploy endpoint",
-//         );
-
-//         const response = await fetch(DEPLOY_TARGET_URL, {
-//             method: "POST",
-//             headers: { "Content-Type": "application/json" },
-//             body: JSON.stringify(deployRequest),
-//         });
-
-//         const responseText = await response.text();
-
-//         if (!response.ok) {
-//             log.error(
-//                 {
-//                     statusCode: response.status,
-//                     body: responseText,
-//                     deployTarget: DEPLOY_TARGET_URL,
-//                 },
-//                 "Deploy endpoint returned non-2xx response",
-//             );
-//         } else {
-//             log.info(
-//                 { statusCode: response.status, body: responseText },
-//                 "Deploy request accepted",
-//             );
-//         }
-//     } catch (err) {
-//         log.error(
-//             { err, deployTarget: DEPLOY_TARGET_URL },
-//             "Failed to reach deploy endpoint",
-//         );
-//     }
-// });
 
 webhooks.onError((error) => {
   logger.error({ err: error }, "Unhandled webhook error");
@@ -350,6 +299,136 @@ app.post("/internal/github/verify", async (req: Request, res: Response) => {
       error: "Failed to verify repository access",
       success: false,
     });
+  }
+});
+
+app.get(
+  "/internal/github/repositories",
+  async (req: Request, res: Response) => {
+    const log: pino.Logger = (req as any).log;
+    const { installationId } = req.query;
+
+    if (!installationId) {
+      log.warn("Missing installationId in get repositories request");
+      return res
+        .status(400)
+        .json({ error: "installationId query parameter is required" });
+    }
+
+    log.info({ installationId }, "Fetching repositories for installationId");
+
+    log.info({ installationId, parsed: Number(installationId) }, "Parsed installationId");
+
+    try {
+
+      const installationOctokit = await githubApp.getInstallationOctokit(
+        Number(installationId),
+      );
+
+      const repos = await installationOctokit.paginate(
+        "GET /installation/repositories",
+        { per_page: 100 },
+        (repsonse) =>
+          repsonse.data
+            .filter(repo => !repo.private)
+            .map(repo => ({
+              repoUrl: normalizeRepoUrl(repo.clone_url),
+              branch: repo.default_branch,
+              pushedAt: repo.pushed_at,
+            })),
+      );
+
+      repos.sort(
+        (a, b) =>
+          new Date(b.pushedAt || "").getTime() -
+          new Date(a.pushedAt || "").getTime(),
+      );
+
+      log.info(
+        { installationId, repoCount: repos.length },
+        "Repositories fetched successfully",
+      );
+      return res.json({ success: true, repositories: repos });
+    } catch (err: any) {
+      log.error({ err, status: err.status, message: err.message }, "Error fetching repositories");
+      // 401 happens if a user uninstalled their GitHub app (and old installationId is still in db)
+      // so it should be handled as 403 to show GitHub installation prompt to UI / CRUD service
+      if (err.status == 401 || err.status === 404) {
+        log.warn({ installationId }, "No installation found for installationId");
+        return res.status(403).json({
+          error: "GitHub App is not installed for this user or organization",
+          success: false,
+        });
+      }
+
+      log.error({ err, installationId }, "Unexpected error fetching repositories");
+      return res.status(500).json({
+        error: "Failed to fetch repositories",
+        success: false,
+      });
+    }
+  },
+);
+
+app.get("/internal/github/user", async (req: Request, res: Response) => {
+  const log: pino.Logger = (req as any).log;
+  const { installationId } = req.query;
+
+  if (!installationId) {
+    log.warn("Missing installationId in user request");
+    return res
+      .status(400)
+      .json({ error: "installationId query parameter is required" });
+  }
+
+  log.info({ installationId }, "Fetching user data for installation");
+
+  try {
+    const { data: installation } = await githubApp.octokit.request(
+      "GET /app/installations/{installation_id}",
+      { installation_id: Number(installationId) },
+    );
+
+    if (!installation.account) {
+      log.warn({ installationId }, "Installation has no associated account");
+      return res
+        .status(404)
+        .json({ error: "Installation account not found", success: false });
+    }
+
+    const { account } = installation;
+
+    const user =
+      "login" in account
+        ? {
+            name: account.login,
+            avatarUrl: account.avatar_url,
+            type: account.type,
+          }
+        : {
+            // "user" is an org
+            name: account.slug,
+            avatarUrl: account.avatar_url,
+            type: "Organization",
+          };
+
+    log.info(
+      { installationId, login: user.name },
+      "User data fetched successfully",
+    );
+    return res.json({ success: true, user });
+  } catch (err: any) {
+    if (err.status === 404) {
+      log.warn({ installationId }, "Installation not found");
+      return res
+        .status(404)
+        .json({ error: "Installation not found", success: false });
+    }
+
+    log.error({ err, installationId }, "Unexpected error fetching user data");
+    return res
+      .status(500)
+      .json({ error: "Failed to fetch user data", success: false });
   }
 });
 

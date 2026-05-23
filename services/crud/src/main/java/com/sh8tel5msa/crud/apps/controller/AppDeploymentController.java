@@ -217,10 +217,25 @@ public class AppDeploymentController {
         @PathVariable Integer appId,
         @PathVariable Integer deploymentId
     ) {
+        log.atInfo()
+            .setMessage("Initiating rollback for deployment")
+            .addKeyValue("action", "rollback_deployment")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("deployment_id", deploymentId)
+            .log();
+
         Deployment deployment = deploymentOrchestrator.rollbackDeployment(
             appId,
             deploymentId
         );
+
+        log.atInfo()
+            .setMessage("Successfully rolled back deployment")
+            .addKeyValue("action", "rollback_deployment_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("deployment_id", deployment.getId())
+            .log();
+
         return ResponseEntity.ok(appMapper.toDto(deployment));
     }
 }

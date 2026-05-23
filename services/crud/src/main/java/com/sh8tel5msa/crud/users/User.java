@@ -25,6 +25,9 @@ public class User extends BaseAuditableEntity {
 
     /** Maps to iTi username in auth service */
     private String username;
+    private String githubInstallationId;
+    private String githubUsername;
+    private String githubAvatarUrl;
 
     @OneToMany(mappedBy = "user")
     private Set<App> apps = new HashSet<>();
