@@ -1,8 +1,9 @@
 package com.sh8tel5msa.crud.common.config;
 
-import com.sh8tel5msa.crud.common.github.GitHubService;
 import com.sh8tel5msa.crud.common.loki.LokiQueryService;
 import com.sh8tel5msa.crud.common.pipeline.PipelineService;
+import com.sh8tel5msa.crud.github.GitHubService;
+
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.service.registry.HttpServiceGroup.ClientType;
 import org.springframework.web.service.registry.ImportHttpServices;

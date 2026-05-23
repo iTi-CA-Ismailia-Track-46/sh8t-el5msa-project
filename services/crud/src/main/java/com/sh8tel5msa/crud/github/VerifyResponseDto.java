@@ -1,6 +1,6 @@
-package com.sh8tel5msa.crud.common.github;
+package com.sh8tel5msa.crud.github;
 
-public record VerifyResponse(
+public record VerifyResponseDto(
     boolean success,
     // On success: true
     String commitSha,

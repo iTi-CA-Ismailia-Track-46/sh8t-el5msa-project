@@ -5,12 +5,13 @@ import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.errors.GitHubValidationException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
-import com.sh8tel5msa.crud.common.github.GitHubService;
-import com.sh8tel5msa.crud.common.github.VerifyRequest;
-import com.sh8tel5msa.crud.common.github.VerifyResponse;
 import com.sh8tel5msa.crud.common.kube.KubeService;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import com.sh8tel5msa.crud.common.storage.StorageService;
+import com.sh8tel5msa.crud.github.GitHubService;
+import com.sh8tel5msa.crud.github.VerifyRequestDto;
+import com.sh8tel5msa.crud.github.VerifyResponseDto;
+
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -99,7 +100,7 @@ public class AppLifecycleOrchestrator {
             // WebClient throws on error, need to catch and handle manually
             var verifyResponse = gitHubService.verify(
                 CorrelationIdContext.getOrCreate(),
-                new VerifyRequest(app.getRepoUrl(), app.getBranch())
+                new VerifyRequestDto(app.getRepoUrl(), app.getBranch())
             );
 
             var successBody = verifyResponse.getBody();
@@ -137,7 +138,7 @@ public class AppLifecycleOrchestrator {
             return new AppProvisionResult(app, deployment);
         } catch (WebClientResponseException e) {
             if (e.getStatusCode().is4xxClientError()) {
-                var errorBody = e.getResponseBodyAs(VerifyResponse.class);
+                var errorBody = e.getResponseBodyAs(VerifyResponseDto.class);
 
                 log.atWarn()
                     .setMessage("GitHub verification failed")
