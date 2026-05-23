@@ -306,40 +306,35 @@ app.get(
   "/internal/github/repositories",
   async (req: Request, res: Response) => {
     const log: pino.Logger = (req as any).log;
-    const { owner } = req.query;
+    const { installationId } = req.query;
 
-    if (!owner) {
-      log.warn("Missing owner in getrepos request");
+    if (!installationId) {
+      log.warn("Missing installationId in getrepos request");
       return res
         .status(400)
-        .json({ error: "owner query parameter is required" });
+        .json({ error: "installationId query parameter is required" });
     }
 
-    log.info({ owner }, "Fetching repositories for owner");
+    log.info({ installationId }, "Fetching repositories for installationId");
+
+    log.info({ installationId, parsed: Number(installationId) }, "Parsed installationId");
 
     try {
-      const { data: installation } = await githubApp.octokit.request(
-        "GET /users/{owner}/installation",
-        { owner },
-      );
-
-      log.info(
-        { installationId: installation.id, owner },
-        "Found installation",
-      );
 
       const installationOctokit = await githubApp.getInstallationOctokit(
-        installation.id,
+        Number(installationId),
       );
 
       const repos = await installationOctokit.paginate(
         "GET /installation/repositories",
-        (response) =>
-          response.data.map((repo) => ({
-            repoUrl: normalizeRepoUrl(repo.clone_url),
-            branch: repo.default_branch,
-            pushedAt: repo.pushed_at,
-          })),
+        (repsonse) =>
+          repsonse.data
+            .filter(repo => !repo.private)
+            .map(repo => ({
+              repoUrl: normalizeRepoUrl(repo.clone_url),
+              branch: repo.default_branch,
+              pushedAt: repo.pushed_at,
+            })),
       );
 
       repos.sort(
@@ -349,20 +344,21 @@ app.get(
       );
 
       log.info(
-        { owner, repoCount: repos.length },
+        { installationId, repoCount: repos.length },
         "Repositories fetched successfully",
       );
       return res.json({ success: true, repositories: repos });
     } catch (err: any) {
+      log.error({ err, status: err.status, message: err.message }, "Error fetching repositories");
       if (err.status === 404) {
-        log.warn({ owner }, "No installation found for owner");
+        log.warn({ installationId }, "No installation found for installationId");
         return res.status(403).json({
           error: "GitHub App is not installed for this user or organization",
           success: false,
         });
       }
 
-      log.error({ err, owner }, "Unexpected error fetching repositories");
+      log.error({ err, installationId }, "Unexpected error fetching repositories");
       return res.status(500).json({
         error: "Failed to fetch repositories",
         success: false,
