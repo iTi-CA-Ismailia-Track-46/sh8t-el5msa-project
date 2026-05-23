@@ -179,16 +179,11 @@
 				<div class="flex-1">
 					<h4 class="font-semibold text-primary">GitHub App Installation Required</h4>
 					<p class="mt-1 text-sm text-muted-foreground">
-						To deploy from this repository, you need to install or authorize our GitHub App for your
-						account or organization.
+						To deploy from GitHub repositories, you need to install or authorize our GitHub App for
+						your account or organization.
 					</p>
 					<div class="mt-4 flex gap-3">
-						<Button
-							href={installationUrl}
-							target="_blank"
-							rel="noopener noreferrer"
-							class="h-9 gap-2"
-						>
+						<Button href={installationUrl} class="h-9 gap-2">
 							Install GitHub App
 							<Plus class="h-4 w-4" />
 						</Button>
