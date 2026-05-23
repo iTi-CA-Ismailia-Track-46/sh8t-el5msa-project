@@ -15,17 +15,15 @@ export const addInstallationToUser = async (
 		}
 	});
 
-	if (error) throw new ApiError(response.status, error);
+	const status = response.status;
+	if (error) throw new ApiError(status, error);
 };
 
 export const getRepositories = async (token: string, owner: string): Promise<Repository[]> => {
 	const client = createApiClient(token);
-	const { data, error, response } = await client.GET('/github/repositories', {
-		params: {
-			query: { owner }
-		}
-	});
+	const { data, error, response } = await client.GET('/github/repositories');
+	const status = response.status;
 
-	if (error) throw new ApiError(response.status, error);
+	if (error) throw new ApiError(status, error);
 	return data || [];
 };

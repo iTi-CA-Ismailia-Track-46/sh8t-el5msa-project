@@ -804,9 +804,7 @@ export interface operations {
 	};
 	getRepos: {
 		parameters: {
-			query: {
-				owner: string;
-			};
+			query?: never;
 			header?: never;
 			path?: never;
 			cookie?: never;

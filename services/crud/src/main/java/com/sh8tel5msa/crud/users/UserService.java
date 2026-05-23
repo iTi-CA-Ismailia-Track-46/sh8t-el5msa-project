@@ -20,7 +20,22 @@ public class UserService {
         });
     }
 
-    public void addGithubInstallation(String installationId) {
+    public User getCurrentUser() {
+        return userRepository
+            .findByUsername(userContext.getUsername())
+            .orElseThrow(() ->
+                new ResourceNotFoundException(
+                    User.class,
+                    userContext.getUsername()
+                )
+            );
+    }
+
+    public void updateUserInfo(
+        String installationId,
+        String githubUser,
+        String githubAvatarUrl
+    ) {
         var user = userRepository
             .findByUsername(userContext.getUsername())
             .orElseThrow(() ->
@@ -31,6 +46,8 @@ public class UserService {
             );
 
         user.setGithubInstallationId(installationId);
+        user.setGithubUsername(githubUser);
+        user.setGithubAvatarUrl(githubAvatarUrl);
 
         userRepository.save(user);
     }
