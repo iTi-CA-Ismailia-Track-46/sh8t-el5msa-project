@@ -8,3 +8,5 @@ data:
   DEPLOY_TARGET_URL: "http://crud.sh8t-el5msa.svc.cluster.local/internal/apps/deploy"
   PORT: "3001"
   GITHUB_PRIVATE_KEY_PATH: "/run/secrets/github-app-key.pem"
+  NODE_ENV: "production"
+  LOG_FORMAT: "json"
