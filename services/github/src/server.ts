@@ -327,6 +327,7 @@ app.get(
 
       const repos = await installationOctokit.paginate(
         "GET /installation/repositories",
+        { per_page: 100 },
         (repsonse) =>
           repsonse.data
             .filter(repo => !repo.private)
@@ -350,7 +351,9 @@ app.get(
       return res.json({ success: true, repositories: repos });
     } catch (err: any) {
       log.error({ err, status: err.status, message: err.message }, "Error fetching repositories");
-      if (err.status === 404) {
+      // 401 happens if a user uninstalled their GitHub app (and old installationId is still in db)
+      // so it should be handled as 403 to show GitHub installation prompt to UI / CRUD service
+      if (err.status == 401 || err.status === 404) {
         log.warn({ installationId }, "No installation found for installationId");
         return res.status(403).json({
           error: "GitHub App is not installed for this user or organization",
