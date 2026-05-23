@@ -353,6 +353,62 @@ app.post("/internal/github/verify", async (req: Request, res: Response) => {
   }
 });
 
+app.get("/internal/github/getrepos", async (req: Request, res: Response) => {
+  const log: pino.Logger = (req as any).log;
+  const { owner } = req.query;
+
+  if (!owner) {
+    log.warn("Missing owner in getrepos request");
+    return res.status(400).json({ error: "owner query parameter is required" });
+  }
+
+  log.info({ owner }, "Fetching repositories for owner");
+
+  try {
+    const { data: installation } = await githubApp.octokit.request(
+      "GET /users/{owner}/installation",
+      { owner },
+    );
+
+    log.info({ installationId: installation.id, owner }, "Found installation");
+
+    const installationOctokit = await githubApp.getInstallationOctokit(
+      installation.id,
+    );
+
+    const { data: repos } = await installationOctokit.request(
+      "GET /installation/repositories",
+    );
+
+    const returnedRepos = (
+      repos.repositories.map((repo) => {
+          return {
+            repoUrl: repo.clone_url.replace(/\.git$/, "").replace(/\/$/, ""),
+            branch: repo.default_branch,
+          };
+      }));
+
+
+    log.info({ owner, repoCount: repos.repositories.length }, "Repositories fetched successfully");
+    return res.json({ success: true, repositories: returnedRepos });
+
+  } catch (err: any) {
+    if (err.status === 404) {
+      log.warn({ owner }, "No installation found for owner");
+      return res.status(403).json({
+        error: "GitHub App is not installed for this user or organization",
+        success: false,
+      });
+    }
+
+    log.error({ err, owner }, "Unexpected error fetching repositories");
+    return res.status(500).json({
+      error: "Failed to fetch repositories",
+      success: false,
+    });
+  }
+});
+
 app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
   const log: pino.Logger = (req as any).log ?? logger;
   log.error({ err }, "Unhandled application error");
