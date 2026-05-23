@@ -371,6 +371,56 @@ app.get(
   },
 );
 
+app.get("/internal/github/user", async (req: Request, res: Response) => {
+  const log: pino.Logger = (req as any).log;
+  const { installationId } = req.query;
+
+  if (!installationId) {
+    log.warn("Missing installationId in user request");
+    return res.status(400).json({ error: "installationId query parameter is required" });
+  }
+
+  log.info({ installationId }, "Fetching user data for installation");
+
+  try {
+    const { data: installation } = await githubApp.octokit.request(
+      "GET /app/installations/{installation_id}",
+      { installation_id: Number(installationId) },
+    );
+
+    if (!installation.account) {
+      log.warn({ installationId }, "Installation has no associated account");
+      return res.status(404).json({ error: "Installation account not found", success: false });
+    }
+
+    const { account } = installation;
+
+    const user = "login" in account
+      ? {
+          name: account.login,
+          avatarUrl: account.avatar_url,
+          type: account.type,
+        }
+      : { // "user" is an org
+          name: account.slug,
+          avatarUrl: account.avatar_url,
+          type: "Organization",
+        };
+
+    log.info({ installationId, login: user.name }, "User data fetched successfully");
+    return res.json({ success: true, user });
+
+  } catch (err: any) {
+    if (err.status === 404) {
+      log.warn({ installationId }, "Installation not found");
+      return res.status(404).json({ error: "Installation not found", success: false });
+    }
+
+    log.error({ err, installationId }, "Unexpected error fetching user data");
+    return res.status(500).json({ error: "Failed to fetch user data", success: false });
+  }
+});
+
 app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
   const log: pino.Logger = (req as any).log ?? logger;
   log.error({ err }, "Unhandled application error");
