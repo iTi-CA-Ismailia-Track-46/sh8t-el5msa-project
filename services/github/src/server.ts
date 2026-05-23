@@ -67,6 +67,9 @@ const githubApp = new App({
   privateKey: GITHUB_PRIVATE_KEY,
 });
 
+const normalizeRepoUrl = (cloneUrl: string): string =>
+  cloneUrl.replace(/\.git$/, "").replace(/\/$/, "");
+
 const webhooks = new Webhooks({ secret: GITHUB_WEBHOOK_SECRET });
 
 webhooks.on("push", async (event) => {
@@ -81,7 +84,7 @@ webhooks.on("push", async (event) => {
   const commitSha = after;
   const cloneUrl = repository.clone_url;
   const installationId = installation?.id;
-  const repoUrl = cloneUrl.replace(/\.git$/, "").replace(/\/$/, "");
+  const repoUrl = normalizeRepoUrl(cloneUrl);
 
   const log = logger.child({
     event: "push",
@@ -353,7 +356,7 @@ app.post("/internal/github/verify", async (req: Request, res: Response) => {
   }
 });
 
-app.get("/internal/github/getrepos", async (req: Request, res: Response) => {
+app.get("/internal/github/repositories", async (req: Request, res: Response) => {
   const log: pino.Logger = (req as any).log;
   const { owner } = req.query;
 
@@ -381,9 +384,9 @@ app.get("/internal/github/getrepos", async (req: Request, res: Response) => {
     );
 
     const returnedRepos = (
-      repos.repositories.map((repo) => {
+      repos.repositories.map(repo => {
           return {
-            repoUrl: repo.clone_url.replace(/\.git$/, "").replace(/\/$/, ""),
+            repoUrl: normalizeRepoUrl(repo.clone_url),
             branch: repo.default_branch,
           };
       }));
