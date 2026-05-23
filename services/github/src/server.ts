@@ -334,8 +334,8 @@ app.get(
 
       const repos = await installationOctokit.paginate(
         "GET /installation/repositories",
-        (repsonse) =>
-          repsonse.data.map((repo) => ({
+        (response) =>
+          response.data.map((repo) => ({
             repoUrl: normalizeRepoUrl(repo.clone_url),
             branch: repo.default_branch,
             pushedAt: repo.pushed_at,
@@ -377,7 +377,9 @@ app.get("/internal/github/user", async (req: Request, res: Response) => {
 
   if (!installationId) {
     log.warn("Missing installationId in user request");
-    return res.status(400).json({ error: "installationId query parameter is required" });
+    return res
+      .status(400)
+      .json({ error: "installationId query parameter is required" });
   }
 
   log.info({ installationId }, "Fetching user data for installation");
@@ -390,34 +392,44 @@ app.get("/internal/github/user", async (req: Request, res: Response) => {
 
     if (!installation.account) {
       log.warn({ installationId }, "Installation has no associated account");
-      return res.status(404).json({ error: "Installation account not found", success: false });
+      return res
+        .status(404)
+        .json({ error: "Installation account not found", success: false });
     }
 
     const { account } = installation;
 
-    const user = "login" in account
-      ? {
-          name: account.login,
-          avatarUrl: account.avatar_url,
-          type: account.type,
-        }
-      : { // "user" is an org
-          name: account.slug,
-          avatarUrl: account.avatar_url,
-          type: "Organization",
-        };
+    const user =
+      "login" in account
+        ? {
+            name: account.login,
+            avatarUrl: account.avatar_url,
+            type: account.type,
+          }
+        : {
+            // "user" is an org
+            name: account.slug,
+            avatarUrl: account.avatar_url,
+            type: "Organization",
+          };
 
-    log.info({ installationId, login: user.name }, "User data fetched successfully");
+    log.info(
+      { installationId, login: user.name },
+      "User data fetched successfully",
+    );
     return res.json({ success: true, user });
-
   } catch (err: any) {
     if (err.status === 404) {
       log.warn({ installationId }, "Installation not found");
-      return res.status(404).json({ error: "Installation not found", success: false });
+      return res
+        .status(404)
+        .json({ error: "Installation not found", success: false });
     }
 
     log.error({ err, installationId }, "Unexpected error fetching user data");
-    return res.status(500).json({ error: "Failed to fetch user data", success: false });
+    return res
+      .status(500)
+      .json({ error: "Failed to fetch user data", success: false });
   }
 });
 
