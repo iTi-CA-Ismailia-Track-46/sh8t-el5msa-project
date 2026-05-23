@@ -57,7 +57,9 @@ public class AppService {
 
     public List<App> getAppsForUser() {
         // Assume authenticated + authorized
-        return appRepository.findAllByUser_Username(userContext.getUsername());
+        return appRepository.findAllByUser_UsernameOrderByUpdatedAtDesc(
+            userContext.getUsername()
+        );
     }
 
     /** Gets the associated application with this user and appId */

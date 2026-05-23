@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AppRepository extends JpaRepository<App, Integer> {
     boolean existsByAppName(String appName);
-    List<App> findAllByUser_Username(String username);
+    List<App> findAllByUser_UsernameOrderByUpdatedAtDesc(String username);
 
     @EntityGraph(attributePaths = { "envVars" })
     Optional<App> findByIdAndUser_Username(Integer appId, String username);
