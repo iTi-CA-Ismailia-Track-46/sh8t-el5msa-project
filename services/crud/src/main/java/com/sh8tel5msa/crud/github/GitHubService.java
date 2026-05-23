@@ -19,7 +19,7 @@ public interface GitHubService {
     @GetExchange("/internal/github/repositories")
     ResponseEntity<GetRepositoriesDto> getUserRepositories(
         @RequestHeader("x-correlation-id") String correlationId,
-        @RequestParam(name = "owner") String owner
+        @RequestParam(name = "installationId") String installationId
     );
 
     @GetExchange("/internal/github/user")

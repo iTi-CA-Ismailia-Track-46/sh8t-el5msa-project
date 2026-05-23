@@ -309,7 +309,7 @@ app.get(
     const { installationId } = req.query;
 
     if (!installationId) {
-      log.warn("Missing installationId in getrepos request");
+      log.warn("Missing installationId in get repositories request");
       return res
         .status(400)
         .json({ error: "installationId query parameter is required" });

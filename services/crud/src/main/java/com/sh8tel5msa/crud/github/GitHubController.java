@@ -33,11 +33,10 @@ public class GitHubController {
             log.debug("User github avatar url: {}", user.getGithubAvatarUrl());
             log.debug("User github username: {}", user.getGithubUsername());
 
-            // TODO: This should use installationId, and GithubService should do so to save 1 extra query to GitHub API
             var repos = gitHubService
                 .getUserRepositories(
                     CorrelationIdContext.getOrCreate(),
-                    user.getGithubUsername()
+                    user.getGithubInstallationId()
                 )
                 .getBody()
                 .repositories();
