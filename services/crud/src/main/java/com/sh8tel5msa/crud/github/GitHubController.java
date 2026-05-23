@@ -33,6 +33,14 @@ public class GitHubController {
             log.debug("User github avatar url: {}", user.getGithubAvatarUrl());
             log.debug("User github username: {}", user.getGithubUsername());
 
+            if (user.getGithubInstallationId() == null) {
+                log.warn(
+                    "GitHub App not installed or accessible for user {}",
+                    user.getId()
+                );
+                throw new GitHubValidationException("GitHub App not installed");
+            }
+
             var repos = gitHubService
                 .getUserRepositories(
                     CorrelationIdContext.getOrCreate(),
