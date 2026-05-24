@@ -22,7 +22,7 @@ data:
               name: TraceID
               url: "$${__value.raw}"
         editable: true
- 
+
       # VictoriaMetrics for metrics (Prometheus-compatible)
       - name: VictoriaMetrics
         type: prometheus
@@ -44,23 +44,23 @@ data:
     [analytics]
     check_for_updates = false
     reporting_enabled = false
- 
+
     [server]
     domain = localhost
     root_url = http://localhost:3000
- 
+
     [auth.anonymous]
     enabled = true
     org_role = Admin
- 
+
     [security]
     admin_user = admin
     admin_password = admin
     allow_embedding = true
- 
+
     [users]
     default_theme = dark
- 
+
     [explore]
     enabled = true
 ---

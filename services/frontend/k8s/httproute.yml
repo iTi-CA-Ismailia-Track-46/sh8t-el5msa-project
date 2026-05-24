@@ -8,7 +8,7 @@ spec:
     - frontend.internal.sh8t-el5msa.opik.net
   parentRefs:
     - name: apps-gateway
-      namespace: default
+      namespace: gateway
   rules:
     - matches:
         - path:

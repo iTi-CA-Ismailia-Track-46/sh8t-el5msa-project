@@ -6,24 +6,24 @@ metadata:
   namespace: apps
 spec:
   limits:
-  - type: Container
-    default:
-      cpu: "150m"
-      memory: "256Mi"
-      ephemeral-storage: "250Mi"
-    defaultRequest:
-      cpu: "100m"
-      memory: "128Mi"
-      ephemeral-storage: "125Mi"
-    max:
-      cpu: "150m"
-      memory: "256Mi"
-      ephemeral-storage: "250Mi"
-  - type: Pod
-    max:
-      cpu: "150m"
-      memory: "256Mi"
-      ephemeral-storage: "250Mi"
+    - type: Container
+      default:
+        cpu: "150m"
+        memory: "256Mi"
+        ephemeral-storage: "250Mi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "128Mi"
+        ephemeral-storage: "125Mi"
+      max:
+        cpu: "150m"
+        memory: "256Mi"
+        ephemeral-storage: "250Mi"
+    - type: Pod
+      max:
+        cpu: "150m"
+        memory: "256Mi"
+        ephemeral-storage: "250Mi"
 ---
 apiVersion: v1
 kind: ResourceQuota

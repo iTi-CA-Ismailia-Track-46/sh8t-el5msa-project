@@ -14,14 +14,14 @@ metadata:
 spec:
   type: ClusterIP
   ports:
-  - name: http
-    port: 3100
-    targetPort: 3100
-    protocol: TCP
-  - name: grpc
-    port: 9096
-    targetPort: 9096
-    protocol: TCP
+    - name: http
+      port: 3100
+      targetPort: 3100
+      protocol: TCP
+    - name: grpc
+      port: 9096
+      targetPort: 9096
+      protocol: TCP
   selector:
     app: loki
 ---
@@ -35,9 +35,9 @@ metadata:
 spec:
   clusterIP: None
   ports:
-  - name: http
-    port: 3100
-    targetPort: 3100
-    protocol: TCP
+    - name: http
+      port: 3100
+      targetPort: 3100
+      protocol: TCP
   selector:
     app: loki

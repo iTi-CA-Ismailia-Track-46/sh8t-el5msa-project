@@ -8,7 +8,7 @@ data:
     // ====================================================================
     // LOGS COLLECTION & PROCESSING ENGINE (Unified)
     // ====================================================================
-    
+
     // Stream 1: Core Pod Logs
     loki.source.kubernetes "pods" {
       targets    = discovery.relabel.pods.output
@@ -88,7 +88,7 @@ data:
     // ====================================================================
     // SERVICE DISCOVERY: Kubernetes Pod Infrastructure
     // ====================================================================
-    
+
     discovery.kubernetes "pods" {
       role = "pod"
       namespaces {

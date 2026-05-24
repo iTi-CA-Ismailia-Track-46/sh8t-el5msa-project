@@ -8,15 +8,15 @@ spec:
     - "admin.rustfs.sh8t-el5msa.opik.net"
   parentRefs:
     - name: apps-gateway
-      namespace: default
+      namespace: gateway
   rules:
-      - matches:
-          - path:
-              type: PathPrefix
-              value: /
-        backendRefs:
-          - name: rustfs-svc
-            port: 9001
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: rustfs-svc
+          port: 9001
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -28,7 +28,7 @@ spec:
     - "*.sh8t-el5msa.opik.net"
   parentRefs:
     - name: apps-gateway
-      namespace: default
+      namespace: gateway
   rules:
     - matches:
         - path:

@@ -9,31 +9,31 @@ kind: ClusterRole
 metadata:
   name: alloy
 rules:
-# Allow reading pods, namespaces, and nodes for service discovery
-- apiGroups: [""]
-  resources:
-  - nodes
-  - nodes/proxy
-  - services
-  - endpoints
-  - pods
-  - nodes/metrics
-  verbs: ["get", "list", "watch"]
-# Allow reading pod logs
-- apiGroups: [""]
-  resources:
-  - pods/log
-  verbs: ["get"]
-# Allow reading namespaces
-- apiGroups: [""]
-  resources:
-  - namespaces
-  verbs: ["get", "list", "watch"]
-# Allow reading ReplicaSets for deployment name extraction
-- apiGroups: ["apps"]
-  resources:
-  - replicasets
-  verbs: ["get", "list", "watch"]
+  # Allow reading pods, namespaces, and nodes for service discovery
+  - apiGroups: [""]
+    resources:
+      - nodes
+      - nodes/proxy
+      - services
+      - endpoints
+      - pods
+      - nodes/metrics
+    verbs: ["get", "list", "watch"]
+  # Allow reading pod logs
+  - apiGroups: [""]
+    resources:
+      - pods/log
+    verbs: ["get"]
+  # Allow reading namespaces
+  - apiGroups: [""]
+    resources:
+      - namespaces
+    verbs: ["get", "list", "watch"]
+  # Allow reading ReplicaSets for deployment name extraction
+  - apiGroups: ["apps"]
+    resources:
+      - replicasets
+    verbs: ["get", "list", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -44,6 +44,6 @@ roleRef:
   kind: ClusterRole
   name: alloy
 subjects:
-- kind: ServiceAccount
-  name: alloy
-  namespace: observability
+  - kind: ServiceAccount
+    name: alloy
+    namespace: observability

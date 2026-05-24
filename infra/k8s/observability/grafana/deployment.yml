@@ -22,62 +22,62 @@ spec:
         runAsUser: 472
         runAsNonRoot: true
       containers:
-      - name: grafana
-        image: grafana/grafana:10.2.3
-        ports:
-        - name: http
-          containerPort: 3000
-          protocol: TCP
-        env:
-        - name: GF_PATHS_CONFIG
-          value: /etc/grafana/grafana.ini
-        - name: GF_PATHS_PROVISIONING
-          value: /etc/grafana/provisioning
-        volumeMounts:
-        - name: config
-          mountPath: /etc/grafana
-        - name: datasources
-          mountPath: /etc/grafana/provisioning/datasources
-        - name: storage
-          mountPath: /var/lib/grafana
-        - name: dashboards-provider
-          mountPath: /etc/grafana/provisioning/dashboards
-        - name: dashboards-json
-          mountPath: /etc/grafana/provisioning/dashboards/json
-        resources:
-          requests:
-            cpu: 50m
-            memory: 128Mi
-          limits:
-            cpu: 100m
-            memory: 128Mi
-        livenessProbe:
-          httpGet:
-            path: /api/health
-            port: 3000
-          initialDelaySeconds: 30
-          periodSeconds: 10
-        readinessProbe:
-          httpGet:
-            path: /api/health
-            port: 3000
-          initialDelaySeconds: 10
-          periodSeconds: 5
+        - name: grafana
+          image: grafana/grafana:10.2.3
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          env:
+            - name: GF_PATHS_CONFIG
+              value: /etc/grafana/grafana.ini
+            - name: GF_PATHS_PROVISIONING
+              value: /etc/grafana/provisioning
+          volumeMounts:
+            - name: config
+              mountPath: /etc/grafana
+            - name: datasources
+              mountPath: /etc/grafana/provisioning/datasources
+            - name: storage
+              mountPath: /var/lib/grafana
+            - name: dashboards-provider
+              mountPath: /etc/grafana/provisioning/dashboards
+            - name: dashboards-json
+              mountPath: /etc/grafana/provisioning/dashboards/json
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 5
       volumes:
-      - name: config
-        configMap:
-          name: grafana-config
-      - name: datasources
-        configMap:
-          name: grafana-datasources
-      - name: storage
-        emptyDir: {}
-      - name: dashboards-provider
-        configMap:
-          name: grafana-dashboards-provider
-      - name: dashboards-json
-        configMap:
-          name: grafana-dashboards-json
+        - name: config
+          configMap:
+            name: grafana-config
+        - name: datasources
+          configMap:
+            name: grafana-datasources
+        - name: storage
+          emptyDir: {}
+        - name: dashboards-provider
+          configMap:
+            name: grafana-dashboards-provider
+        - name: dashboards-json
+          configMap:
+            name: grafana-dashboards-json
 ---
 apiVersion: v1
 kind: Service
@@ -89,9 +89,9 @@ metadata:
 spec:
   type: ClusterIP
   ports:
-  - name: http
-    port: 3000
-    targetPort: 3000
-    protocol: TCP
+    - name: http
+      port: 3000
+      targetPort: 3000
+      protocol: TCP
   selector:
     app: grafana

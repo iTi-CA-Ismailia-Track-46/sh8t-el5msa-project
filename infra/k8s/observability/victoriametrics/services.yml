@@ -8,10 +8,10 @@ metadata:
 spec:
   type: ClusterIP
   ports:
-  - name: http
-    port: 8428
-    targetPort: 8428
-    protocol: TCP
+    - name: http
+      port: 8428
+      targetPort: 8428
+      protocol: TCP
   selector:
     app: victoriametrics
 ---
@@ -25,9 +25,9 @@ metadata:
 spec:
   clusterIP: None
   ports:
-  - name: http
-    port: 8428
-    targetPort: 8428
-    protocol: TCP
+    - name: http
+      port: 8428
+      targetPort: 8428
+      protocol: TCP
   selector:
     app: victoriametrics
