@@ -1,9 +1,6 @@
 import "dotenv/config";
-import express, {
-  type Request,
-  type Response,
-  type NextFunction,
-} from "express";
+import { Hono } from "hono";
+import { serve } from "@hono/node-server"
 import { App } from "@octokit/app";
 import { Webhooks } from "@octokit/webhooks";
 import fs from "fs";
@@ -11,6 +8,11 @@ import pino from "pino";
 import { randomUUID } from "crypto";
 import { Octokit } from "@octokit/core";
 import { paginateRest } from "@octokit/plugin-paginate-rest";
+
+type Variables = {
+  log: pino.Logger;
+  correlationId: string;
+};
 
 const CORRELATION_ID_HEADER = "x-correlation-id";
 const REQUEST_ID_HEADER = "x-request-id";
@@ -157,84 +159,88 @@ webhooks.onError((error) => {
   logger.error({ err: error }, "Unhandled webhook error");
 });
 
-const app = express();
-app.use(express.json());
+const app = new Hono<{ Variables: Variables }>();
 
 /** Attach a per-request logger with a unique request ID. */
-app.use((req: Request, res: Response, next: NextFunction) => {
+app.use(async (c, next) => {
   const correlationId =
-    (req.headers[CORRELATION_ID_HEADER] as string) ??
-    (req.headers[REQUEST_ID_HEADER] as string) ??
+    c.req.header(CORRELATION_ID_HEADER) ??
+    c.req.header(REQUEST_ID_HEADER) ??
     randomUUID();
-  (req as any).log = logger.child({
+
+  const reqLogger = logger.child({
     correlationId,
-    method: req.method,
-    path: req.path,
-    ip: req.ip,
+    method: c.req.method,
+    path: c.req.path,
+    ip: c.req.header("x-forwarded-for") ?? "unknown",
   });
-  res.setHeader(CORRELATION_ID_HEADER, correlationId);
-  res.setHeader(REQUEST_ID_HEADER, correlationId);
-  next();
+
+  c.set("log", reqLogger);
+  c.set("correlationId", correlationId);
+
+  c.res.headers.set(CORRELATION_ID_HEADER, correlationId);
+  c.res.headers.set(REQUEST_ID_HEADER, correlationId);
+
+  await next();
 });
 
 /** Log every completed request with timing. */
-app.use((req: Request, res: Response, next: NextFunction) => {
+app.use(async (c, next) => {
   const start = Date.now();
-  res.on("finish", () => {
-    const log: pino.Logger = (req as any).log ?? logger;
-    const level =
-      res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info";
-    log[level](
-      { statusCode: res.statusCode, durationMs: Date.now() - start },
-      "Request completed",
-    );
-  });
-  next();
+  await next();
+  const log = c.get("log") ?? logger;
+  const status = c.res.status;
+  const level = status >= 500 ? "error" : status >= 400 ? "warn" : "info";
+  log[level](
+    { statusCode: status, durationMs: Date.now() - start },
+    "Request completed",
+  );
 });
 
-app.get("/health", (_req: Request, res: Response) => {
-  res.json({ status: "ok", service: SERVICE_NAME });
-});
+app.get("/health", c => {
+  return c.json({ status: "ok", service: SERVICE_NAME})
+})
 
-app.post("/webhook/github", async (req: Request, res: Response) => {
-  const log: pino.Logger = (req as any).log;
-  const deliveryId = req.headers["x-github-delivery"] as string;
-  const signature = req.headers["x-hub-signature-256"] as string;
+app.post("/webhook/github", async c => {
+  const log = c.get("log");
+  const deliveryId = c.req.header("x-github-delivery");
+  const signature = c.req.header("x-hub-signature-256");
 
   log.debug({ deliveryId }, "GitHub webhook received");
 
   try {
-    await webhooks.verify(JSON.stringify(req.body), signature);
+    const body = await c.req.json();
+
+    await webhooks.verify(JSON.stringify(body), signature!);
     log.info({ deliveryId }, "Webhook signature verified");
 
     await webhooks.receive({
-      id: deliveryId,
+      id: deliveryId!,
       name: "push",
-      payload: req.body,
+      payload: body,
     });
 
-    res.json({ success: true, message: "Webhook received and processed" });
+    return c.json({ success: true, message: "Webhook received and processed" });
   } catch (err) {
     log.warn({ err, deliveryId }, "Webhook verification failed");
-    res.status(401).json({ error: "Webhook verification failed" });
+    return c.json({ error: "Webhook verification failed" }, 401);
   }
 });
 
-app.post("/internal/github/verify", async (req: Request, res: Response) => {
-  const log: pino.Logger = (req as any).log;
-  const { repoUrl, branch = "main" } = req.body;
+app.post("/internal/github/verify", async c => {
+  const log = c.get("log");
+  const body = await c.req.json();
+  const { repoUrl, branch = "main" } = body;
 
   if (!repoUrl) {
     log.warn("Missing repoUrl in verify request");
-    return res.status(400).json({ error: "repoUrl is required" });
+    return c.json({ error: "repoUrl is required" }, 400);
   }
 
   const repoMatch = repoUrl.match(/github\.com\/([^\/]+)\/([^\/\.]+)/);
   if (!repoMatch) {
     log.warn({ repoUrl }, "Invalid GitHub repository URL");
-    return res
-      .status(400)
-      .json({ error: "Invalid GitHub repository URL", success: false });
+    return c.json({ error: "Invalid GitHub repository URL", success: false }, 400);
   }
 
   const [, owner, repo] = repoMatch;
@@ -277,42 +283,40 @@ app.post("/internal/github/verify", async (req: Request, res: Response) => {
       "Repository verified successfully",
     );
 
-    return res.json({ ...verifyResponse, success: true });
+    return c.json({ ...verifyResponse, success: true });
   } catch (err: any) {
     if (err.status === 404) {
       log.warn(
         { repoFullName },
         "No installation found with access to repository",
       );
-      return res.status(403).json({
+      return c.json({
         error:
           "GitHub App is not installed on this repository or repository does not exist",
         success: false,
-      });
+      }, 403);
     }
 
     log.error(
       { err, repoFullName, branch },
       "Unexpected error during repository verification",
     );
-    return res.status(500).json({
+    return c.json({
       error: "Failed to verify repository access",
       success: false,
-    });
+    }, 500);
   }
 });
 
 app.get(
   "/internal/github/repositories",
-  async (req: Request, res: Response) => {
-    const log: pino.Logger = (req as any).log;
-    const { installationId } = req.query;
+  async c => {
+    const log = c.get("log");
+    const installationId = c.req.query("installationId");;
 
     if (!installationId) {
       log.warn("Missing installationId in get repositories request");
-      return res
-        .status(400)
-        .json({ error: "installationId query parameter is required" });
+      return c.json({ error: "installationId query parameter is required" }, 400);
     }
 
     log.info({ installationId }, "Fetching repositories for installationId");
@@ -348,37 +352,35 @@ app.get(
         { installationId, repoCount: repos.length },
         "Repositories fetched successfully",
       );
-      return res.json({ success: true, repositories: repos });
+      return c.json({ success: true, repositories: repos });
     } catch (err: any) {
       log.error({ err, status: err.status, message: err.message }, "Error fetching repositories");
       // 401 happens if a user uninstalled their GitHub app (and old installationId is still in db)
       // so it should be handled as 403 to show GitHub installation prompt to UI / CRUD service
       if (err.status == 401 || err.status === 404) {
         log.warn({ installationId }, "No installation found for installationId");
-        return res.status(403).json({
+        return c.json({
           error: "GitHub App is not installed for this user or organization",
           success: false,
-        });
+        }, 403);
       }
 
       log.error({ err, installationId }, "Unexpected error fetching repositories");
-      return res.status(500).json({
+      return c.json({
         error: "Failed to fetch repositories",
         success: false,
-      });
+      }, 500);
     }
   },
 );
 
-app.get("/internal/github/user", async (req: Request, res: Response) => {
-  const log: pino.Logger = (req as any).log;
-  const { installationId } = req.query;
+app.get("/internal/github/user", async c => {
+  const log = c.get("log");
+  const installationId = c.req.query("installationId");
 
   if (!installationId) {
     log.warn("Missing installationId in user request");
-    return res
-      .status(400)
-      .json({ error: "installationId query parameter is required" });
+    return c.json({ error: "installationId query parameter is required" }, 400);
   }
 
   log.info({ installationId }, "Fetching user data for installation");
@@ -391,9 +393,7 @@ app.get("/internal/github/user", async (req: Request, res: Response) => {
 
     if (!installation.account) {
       log.warn({ installationId }, "Installation has no associated account");
-      return res
-        .status(404)
-        .json({ error: "Installation account not found", success: false });
+      return c.json({ error: "Installation account not found", success: false }, 404);
     }
 
     const { account } = installation;
@@ -416,31 +416,27 @@ app.get("/internal/github/user", async (req: Request, res: Response) => {
       { installationId, login: user.name },
       "User data fetched successfully",
     );
-    return res.json({ success: true, user });
+    return c.json({ success: true, user });
   } catch (err: any) {
     if (err.status === 404) {
       log.warn({ installationId }, "Installation not found");
-      return res
-        .status(404)
-        .json({ error: "Installation not found", success: false });
+      return c.json({ error: "Installation not found", success: false }, 404);
     }
 
     log.error({ err, installationId }, "Unexpected error fetching user data");
-    return res
-      .status(500)
-      .json({ error: "Failed to fetch user data", success: false });
+    return c.json({ error: "Failed to fetch user data", success: false }, 500);
   }
 });
 
-app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
-  const log: pino.Logger = (req as any).log ?? logger;
+app.onError((err, c) => {
+  const log = c.get("log") ?? logger;
   log.error({ err }, "Unhandled application error");
-  res.status(500).json({ error: "Internal server error" });
+  return c.json({ error: "Internal server error" }, 500);
 });
 
-app.listen(PORT, "0.0.0.0", () => {
+serve({ fetch: app.fetch, port: PORT, hostname: "0.0.0.0" }, ({ port }) => {
   logger.info(
-    { port: PORT, deployTarget: DEPLOY_TARGET_URL },
+    { port, deployTarget: DEPLOY_TARGET_URL },
     "GitHub Apps Webhook Service started",
   );
 });
