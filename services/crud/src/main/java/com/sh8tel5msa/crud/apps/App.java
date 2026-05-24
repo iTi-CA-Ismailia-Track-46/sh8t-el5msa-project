@@ -4,7 +4,6 @@ import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.BaseAuditableEntity;
 import com.sh8tel5msa.crud.users.User;
-
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -14,11 +13,11 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.Getter;
@@ -27,11 +26,8 @@ import lombok.Setter;
 @Entity
 @Table(
     name = "apps",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uc_repo_url_branch",
-            columnNames = { "repo_url", "branch" }
-        ),
+    indexes = {
+        @Index(name = "idx_repo_url_branch", columnList = "repo_url, branch"),
     }
 )
 @Getter

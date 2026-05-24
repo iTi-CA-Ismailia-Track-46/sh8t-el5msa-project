@@ -116,16 +116,18 @@
 					if (!ev.data) return;
 
 					if (logs.length > 0 && logs[logs.length - 1] === ev.data) return;
-					if (logs.slice(-50).includes(ev.data)) return;
 
-					logs = [...logs, ev.data];
-					if (logs.length > maxLines) logs = logs.slice(-maxLines);
+					logs.push(ev.data);
+
+					if (logs.length > maxLines) {
+						logs = logs.slice(logs.length - maxLines);
+					}
 				},
 				onerror(err) {
 					if (err.name !== 'AbortError') {
 						toast.error(`Log stream error: ${err.message}`);
 					}
-					throw err;
+					console.warn('Log stream connection dropped, attempting to reconnect...', err);
 				},
 				onclose() {
 					streaming = false;
@@ -189,11 +191,16 @@
 
 	$effect(() => {
 		if (logs.length && logContainer) {
-			setTimeout(() => {
-				if (logContainer) {
+			requestAnimationFrame(() => {
+				if (!logContainer) return;
+
+				const isAtBottom =
+					logContainer.scrollHeight - logContainer.scrollTop - logContainer.clientHeight < 50;
+
+				if (isAtBottom) {
 					logContainer.scrollTop = logContainer.scrollHeight;
 				}
-			}, 0);
+			});
 		}
 	});
 

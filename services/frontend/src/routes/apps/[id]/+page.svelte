@@ -236,11 +236,18 @@
 						<Label class="text-xs text-muted-foreground">Latest Commit</Label>
 						<div class="mt-3 flex items-start gap-4">
 							{#if $detailsStore.deployment.authorAvatarUrl}
-								<img
-									src={$detailsStore.deployment.authorAvatarUrl}
-									alt={$detailsStore.deployment.authorName}
-									class="h-10 w-10 rounded-full border border-border"
-								/>
+								<div class="relative h-10 w-10 shrink-0">
+									<div
+										class="absolute inset-0 flex items-center justify-center rounded-full border border-border bg-muted"
+									>
+										<User class="h-5 w-5 text-muted-foreground" />
+									</div>
+									<img
+										src={$detailsStore.deployment.authorAvatarUrl}
+										alt=""
+										class="relative h-10 w-10 rounded-full border border-border"
+									/>
+								</div>
 							{:else}
 								<div
 									class="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-muted"
@@ -323,7 +330,7 @@
 							variant="outline"
 							size="sm"
 							class="flex-1"
-							onclick={() => goto(resolve(`/apps/${page.params.id}/deployments` as any))}
+							href={resolve(`/apps/${page.params.id}/deployments` as any)}
 						>
 							<History class="mr-2 h-4 w-4" />
 							History
@@ -332,12 +339,9 @@
 							variant="outline"
 							size="sm"
 							class="flex-1"
-							onclick={() =>
-								goto(
-									resolve(
-										`/apps/${page.params.id}/deployments/${$detailsStore.deployment.id}/logs` as any
-									)
-								)}
+							href={resolve(
+								`/apps/${page.params.id}/deployments/${$detailsStore.deployment.id}/logs` as any
+							)}
 						>
 							<Terminal class="mr-2 h-4 w-4" />
 							Build Logs
@@ -346,7 +350,7 @@
 							variant="outline"
 							size="sm"
 							class="flex-1"
-							onclick={() => goto(resolve(`/apps/${page.params.id}/logs` as any))}
+							href={resolve(`/apps/${page.params.id}/logs` as any)}
 						>
 							<Terminal class="mr-2 h-4 w-4" />
 							Logs

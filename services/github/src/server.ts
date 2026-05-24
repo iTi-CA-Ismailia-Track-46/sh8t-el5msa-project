@@ -268,7 +268,7 @@ app.post("/internal/github/verify", async (req: Request, res: Response) => {
       commitSha,
       commitMessage: branchData.commit.commit.message,
       ...(branchData.commit.author && {
-        authorName: branchData.commit.author.name,
+        authorName: branchData.commit.commit.author?.name,
         authorAvatarUrl: branchData.commit.author.avatar_url,
       }),
     };
