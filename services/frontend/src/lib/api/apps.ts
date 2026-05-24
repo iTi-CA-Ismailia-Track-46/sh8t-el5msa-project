@@ -16,6 +16,7 @@ export const createApp = async (
 		repoUrl: string;
 		branch: string;
 		appType: 'SERVER' | 'STATIC';
+		rootDirectory: string;
 		port?: number;
 		buildCommand?: string;
 		outputDir?: string;
@@ -37,6 +38,7 @@ export const createApp = async (
 		repoUrl: payload.repoUrl,
 		branch: payload.branch,
 		appType: payload.appType,
+		rootDirectory: payload.rootDirectory,
 		envVars: payload.envVars,
 		appConfig
 	};

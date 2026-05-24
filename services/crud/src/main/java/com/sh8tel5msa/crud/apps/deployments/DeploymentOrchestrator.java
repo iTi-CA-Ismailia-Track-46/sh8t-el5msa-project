@@ -63,6 +63,7 @@ public class DeploymentOrchestrator {
             app.getBranch(),
             commitSha,
             app.getAppName(),
+            app.getRootDirectory(),
             envVars,
             config
         );

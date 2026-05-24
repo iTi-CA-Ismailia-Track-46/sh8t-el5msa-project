@@ -62,6 +62,7 @@ pub async fn deploy_handler(
 
     let app_type = req.app_config.clone();
     let plain_repo_url = req.git_url.clone();
+    let root_directory = req.root_directory.clone();
     let deploy_params: DeploymentTaskParams = req.into();
 
     let job_name = match app_type {
@@ -73,6 +74,7 @@ pub async fn deploy_handler(
                 max_build_seconds: context.config.max_build_seconds,
                 reference: &deploy_params.reference,
                 repo_url: &deploy_params.repo_url,
+                root_directory: &root_directory,
             };
 
             let job_name = engine::create_build_job(&context.kube_client, &build_params)
@@ -102,6 +104,7 @@ pub async fn deploy_handler(
                 max_build_seconds: context.config.max_build_seconds,
                 reference: &deploy_params.reference,
                 repo_url: &plain_repo_url,
+                root_directory: &root_directory,
                 build_command: &config.build_command,
                 dist_folder: &config.output_dir,
                 env_vars: &deploy_params.env_vars,

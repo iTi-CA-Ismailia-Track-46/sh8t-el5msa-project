@@ -63,6 +63,7 @@ impl<'a> BuildConfig for ServerBuildParams<'a> {
 
         Some(vec![
             format!("--context={}", self.repo_url),
+            format!("--context-sub-path={}", self.root_directory),
             format!("--destination={}", ref_dest),
             format!("--destination={}", latest_dest),
             "--skip-tls-verify".to_string(),
@@ -128,6 +129,7 @@ impl<'a> BuildConfig for StaticBuildParams<'a> {
                 self.reference, self.repo_url
             )
             .as_str(),
+            format!("cd {}", self.root_directory).as_str(),
             "npm install",
             self.build_command,
             format!(

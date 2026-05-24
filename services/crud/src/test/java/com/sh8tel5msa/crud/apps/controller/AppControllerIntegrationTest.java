@@ -97,6 +97,7 @@ class AppControllerIntegrationTest {
             "https://github.com/test/repo",
             "main",
             AppType.SERVER,
+            ".",
             List.of(new EnvVarDto("KEY", "VALUE")),
             new AppConfig.ServerConfig(8080)
         );

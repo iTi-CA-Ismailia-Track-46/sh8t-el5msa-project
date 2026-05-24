@@ -358,6 +358,7 @@ export interface components {
 			branch: string;
 			/** @enum {string} */
 			appType: 'SERVER' | 'STATIC';
+			rootDirectory: string;
 			envVars: components['schemas']['EnvVarDto'][];
 			/** @description Application configuration. Shape depends on outer appType (SERVER => { port }, STATIC => { buildCommand, outputDir }). */
 			appConfig: components['schemas']['ServerConfig'] | components['schemas']['StaticConfig'];
@@ -385,6 +386,7 @@ export interface components {
 			url?: string;
 			repoUrl: string;
 			branch: string;
+			rootDirectory: string;
 			/** Format: date-time */
 			createdAt: string;
 			/** Format: date-time */

@@ -17,6 +17,7 @@ export const createAppSchema = z
 			.regex(/https:?\/\/github\.com\/.*/, 'Must be a GitHub repository URL'),
 		branch: z.string().min(1, 'Branch is required'),
 		appType: z.enum(['SERVER', 'STATIC']),
+		rootDirectory: z.string().min(1, 'Root directory is required').default('.'),
 		envVars: z.array(
 			z.object({
 				name: z.string().min(1, 'Name is required'),

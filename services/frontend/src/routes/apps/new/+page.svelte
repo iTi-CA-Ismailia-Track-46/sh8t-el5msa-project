@@ -29,6 +29,7 @@
 		repoUrl: '',
 		branch: 'main',
 		appType: 'SERVER',
+		rootDirectory: '.',
 		port: 3000,
 		buildCommand: 'npm run build',
 		outputDir: 'dist',
@@ -129,6 +130,7 @@
 				repoUrl: form.repoUrl,
 				branch: form.branch,
 				appType: form.appType,
+				rootDirectory: form.rootDirectory,
 				envVars: form.envVars,
 				port: form.appType === 'SERVER' ? Number(form.port || 3000) : undefined,
 				buildCommand: form.appType === 'STATIC' ? form.buildCommand : undefined,
@@ -224,6 +226,26 @@
 								{errors.appName}
 							</p>
 						{/if}
+					</div>
+
+					<div class="space-y-2">
+						<Label for="rootDirectory" class="text-sm font-medium">Root Directory</Label>
+						<Input
+							id="rootDirectory"
+							placeholder="."
+							bind:value={form.rootDirectory}
+							disabled={loading}
+							class={errors.rootDirectory ? 'border-destructive' : ''}
+						/>
+						{#if errors.rootDirectory}
+							<p class="flex items-center gap-1 text-xs text-destructive">
+								<AlertCircle class="h-3 w-3" />
+								{errors.rootDirectory}
+							</p>
+						{/if}
+						<p class="text-xs text-muted-foreground/80">
+							The root directory of your application within the repository.
+						</p>
 					</div>
 
 					<div class="grid grid-cols-1 gap-6 sm:grid-cols-2">

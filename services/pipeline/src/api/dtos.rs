@@ -60,6 +60,8 @@ pub struct DeployRequestDto {
     pub commit_sha: Option<String>,
     /// Application name
     pub app_name: String,
+    /// Directory where build should occur
+    pub root_directory: String,
     /// The application specific configuration payload
     pub app_config: AppTypeDto,
     /// Environment variables to inject

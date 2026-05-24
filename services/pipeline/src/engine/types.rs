@@ -6,6 +6,7 @@ pub struct StaticBuildParams<'a> {
     pub reference: &'a str,
     pub build_namespace: &'a str,
     pub max_build_seconds: u16,
+    pub root_directory: &'a str,
     pub build_command: &'a str,
     pub dist_folder: &'a str,
     pub env_vars: &'a [EnvVar],
@@ -22,6 +23,7 @@ pub struct ServerBuildParams<'a> {
     /// Either commit sha or branch
     pub reference: &'a str,
     pub build_namespace: &'a str,
+    pub root_directory: &'a str,
     pub max_build_seconds: u16,
 }
 

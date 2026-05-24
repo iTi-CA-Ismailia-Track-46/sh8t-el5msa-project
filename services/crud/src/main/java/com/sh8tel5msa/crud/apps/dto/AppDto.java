@@ -13,6 +13,7 @@ public record AppDto(
     String url,
     @NotNull String repoUrl,
     @NotNull String branch,
+    @NotNull String rootDirectory,
     @NotNull Instant createdAt,
     @NotNull Instant updatedAt
 ) {}
