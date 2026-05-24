@@ -10,7 +10,7 @@ echo "Starting Deployment Pipeline..."
 # 1. Pipeline service
 # echo "Building Pipeline Service..."
 # bash ./pipeline/k8s/build-and-push.sh
-kubectl apply -f ./pipeline/k8s/all.yaml
+kubectl apply -f ./pipeline/k8s/all.yml
 kubectl rollout restart deployment/pipeline -n sh8t-el5msa
 kubectl rollout status deployment/pipeline -n sh8t-el5msa --timeout=60s
 
@@ -23,17 +23,17 @@ kubectl rollout status deployment/auth -n sh8t-el5msa --timeout=60s
 
 # 3. CRUD service - Postgres
 echo "Deploying Postgres..."
-kubectl apply -f ./crud/k8s/ns.yaml
-kubectl apply -f ./crud/k8s/postgres-sealed-secret.yaml
-kubectl apply -f ./crud/k8s/postgres-deployment.yaml
+kubectl apply -f ./crud/k8s/ns.yml
+kubectl apply -f ./crud/k8s/postgres-sealed-secret.yml
+kubectl apply -f ./crud/k8s/postgres-deployment.yml
 kubectl rollout status deployment/postgres -n sh8t-el5msa --timeout=60s
 
 # 4. CRUD service - Main App
 echo "Building CRUD Service..."
 # bash ./crud/k8s/build-and-push.sh
-kubectl apply -f ./crud/k8s/crud-db-sealed-secret.yaml
-kubectl apply -f ./crud/k8s/crud-configmap.yaml
-kubectl apply -f ./crud/k8s/all.yaml
+kubectl apply -f ./crud/k8s/crud-db-sealed-secret.yml
+kubectl apply -f ./crud/k8s/crud-configmap.yml
+kubectl apply -f ./crud/k8s/all.yml
 kubectl rollout restart deployment/crud -n sh8t-el5msa
 kubectl rollout status deployment/crud -n sh8t-el5msa --timeout=60s
 
