@@ -55,6 +55,36 @@ class WebSocketWritableStream extends stream.Writable {
     }
 }
 
+interface ExtendedWebSocket extends WebSocket {
+    isAlive: boolean;
+    lastActivityTime: number;
+}
+
+const INACTIVITY_LIMIT_MS = 10 * 60 * 1000; // 10 Minutes
+const PING_INTERVAL_MS = 1 * 60 * 1000; // 1 Minutes
+
+const activeSockets = new Set<ExtendedWebSocket>();
+
+setInterval(() => {
+    const now = Date.now();
+    
+    activeSockets.forEach((ws) => {
+        if (ws.isAlive === false) {
+            activeSockets.delete(ws);
+            return ws.terminate();
+        }
+
+        if (now - ws.lastActivityTime > INACTIVITY_LIMIT_MS) {
+            ws.send('\r\n\x1b[31mSession closed due to inactivity.\x1b[0m\r\n');
+            activeSockets.delete(ws);
+            return ws.close();
+        }
+
+        ws.isAlive = false;
+        ws.ping();
+    });
+}, PING_INTERVAL_MS);
+
 app.get('/terminal', upgradeWebSocket(c => {
     const podName = c.req.query('pod') || "";
     const namespace = c.req.query('ns') || 'apps';
@@ -66,6 +96,17 @@ app.get('/terminal', upgradeWebSocket(c => {
     return {
         onOpen(_event: Event, ws: WSContext) {
             const wsStream = new WebSocketWritableStream(ws);
+
+            const rawSocket = ws.raw as ExtendedWebSocket;
+            if (rawSocket && typeof rawSocket.on === 'function') {
+                rawSocket.isAlive = true;
+                rawSocket.lastActivityTime = Date.now();
+                activeSockets.add(rawSocket);
+                
+                rawSocket.on('pong', () => {
+                    rawSocket.isAlive = true;
+                });
+            }
 
             k8sExec.exec(
                 namespace,
@@ -85,11 +126,21 @@ app.get('/terminal', upgradeWebSocket(c => {
                 ws.close();
             });
         },
-        onMessage(event: MessageEvent, _: WSContext) {
+        onMessage(event: MessageEvent, ws: WSContext) {
+            const rawSocket = ws.raw as ExtendedWebSocket;
+            if (rawSocket) {
+                rawSocket.lastActivityTime = Date.now();
+            }
+
             const message = String(event.data);
             stdin.write(message);
         },
-        onClose(_event: Event, _ws: WSContext) {
+        onClose(_event: Event, ws: WSContext) {
+            const rawSocket = ws.raw as ExtendedWebSocket;
+            if (rawSocket) {
+                activeSockets.delete(rawSocket);
+            }
+            ws.send(`\r\nSession closed with status: 1000\r\n`);
             stdin.end();
         }
     };
