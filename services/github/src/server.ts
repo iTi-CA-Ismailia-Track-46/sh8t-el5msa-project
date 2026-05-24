@@ -2,12 +2,12 @@ import "dotenv/config";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server"
 import { App } from "@octokit/app";
+import { Octokit } from "@octokit/core";
 import { Webhooks } from "@octokit/webhooks";
+import { paginateRest } from "@octokit/plugin-paginate-rest";
+import { randomUUID } from "crypto";
 import fs from "fs";
 import pino from "pino";
-import { randomUUID } from "crypto";
-import { Octokit } from "@octokit/core";
-import { paginateRest } from "@octokit/plugin-paginate-rest";
 
 type Variables = {
   log: pino.Logger;
