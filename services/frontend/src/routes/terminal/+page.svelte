@@ -11,6 +11,7 @@
 	const pod = $derived(page.url.searchParams.get('pod') || '');
 	const ns = $derived(page.url.searchParams.get('ns') || 'apps');
 	const entry = $derived(page.url.searchParams.get('entry') || '/bin/sh');
+	const userId = $derived(page.url.searchParams.get('userId') || "");
 
 	let status = $state<'connecting' | 'connected' | 'disconnected' | 'error'>('connecting');
 	let errorMessage = $state('');
@@ -49,7 +50,7 @@
 
 		const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
 		const host = window.location.hostname;
-		const wsUrl = `${protocol}://${host}:3002/terminal?pod=${encodeURIComponent(pod)}&ns=${encodeURIComponent(ns)}&entry=${encodeURIComponent(entry)}`;
+		const wsUrl = `${protocol}://${host}:3002/terminal?pod=${encodeURIComponent(pod)}&ns=${encodeURIComponent(ns)}&entry=${encodeURIComponent(entry)}&userId=${encodeURIComponent(userId)}`;
 
 		try {
 			ws = new WebSocket(wsUrl);

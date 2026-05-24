@@ -58,25 +58,39 @@ class WebSocketWritableStream extends stream.Writable {
 interface ExtendedWebSocket extends WebSocket {
     isAlive: boolean;
     lastActivityTime: number;
+    userId: string;
 }
 
 const INACTIVITY_LIMIT_MS = 10 * 60 * 1000; // 10 Minutes
-const PING_INTERVAL_MS = 1 * 60 * 1000; // 1 Minutes
+const PING_INTERVAL_MS = 1 * 60 * 1000; // 1 Minute
+const MAX_CONCURRENT_SESSIONS = 2;
 
 const activeSockets = new Set<ExtendedWebSocket>();
+const userConnectionCounts = new Map<string, number>();
+
+function decrementUserCount(userId: string) {
+    const current = userConnectionCounts.get(userId) || 0;
+    if (current > 1) {
+        userConnectionCounts.set(userId, current - 1);
+    } else {
+        userConnectionCounts.delete(userId);
+    }
+}
 
 setInterval(() => {
     const now = Date.now();
     
     activeSockets.forEach((ws) => {
-        if (ws.isAlive === false) {
+        if (!ws.isAlive) {
             activeSockets.delete(ws);
+            decrementUserCount(ws.userId);
             return ws.terminate();
         }
 
         if (now - ws.lastActivityTime > INACTIVITY_LIMIT_MS) {
             ws.send('\r\n\x1b[31mSession closed due to inactivity.\x1b[0m\r\n');
             activeSockets.delete(ws);
+            decrementUserCount(ws.userId);
             return ws.close();
         }
 
@@ -85,11 +99,30 @@ setInterval(() => {
     });
 }, PING_INTERVAL_MS);
 
-app.get('/terminal', upgradeWebSocket(c => {
+
+app.get('/terminal', async (c, next) => {
+
+    const userId = c.req.query('userId'); // Placeholder until JWT is implemented
+    
+    // Check user is not "" or ask kofta to fix front (kofta will fix front)
+    if (!userId) {
+        return c.text('401 Unauthorized: Missing User ID', 401);
+    }
+
+    const currentCount = userConnectionCounts.get(userId) || 0;
+    if (currentCount >= MAX_CONCURRENT_SESSIONS) {
+        return c.text('Too Many Requests: Maximum terminal sessions reached.', 429);
+    }
+
+    await next();
+}, 
+
+upgradeWebSocket(c => {
     const podName = c.req.query('pod') || "";
     const namespace = c.req.query('ns') || 'apps';
     const containerName = '';
     const entry = c.req.query('entry') || '/bin/bash';
+    const userId = c.req.query('userId') as string;
 
     const stdin = new stream.PassThrough();
 
@@ -101,7 +134,11 @@ app.get('/terminal', upgradeWebSocket(c => {
             if (rawSocket && typeof rawSocket.on === 'function') {
                 rawSocket.isAlive = true;
                 rawSocket.lastActivityTime = Date.now();
+                rawSocket.userId = userId;
                 activeSockets.add(rawSocket);
+                
+                const currentCount = userConnectionCounts.get(userId) || 0;
+                userConnectionCounts.set(userId, currentCount + 1);
                 
                 rawSocket.on('pong', () => {
                     rawSocket.isAlive = true;
@@ -139,8 +176,8 @@ app.get('/terminal', upgradeWebSocket(c => {
             const rawSocket = ws.raw as ExtendedWebSocket;
             if (rawSocket) {
                 activeSockets.delete(rawSocket);
+                decrementUserCount(rawSocket.userId);
             }
-            ws.send(`\r\nSession closed with status: 1000\r\n`);
             stdin.end();
         }
     };
