@@ -10,6 +10,17 @@ spec:
     - name: apps-gateway
       namespace: gateway
   rules:
+    # Hides internal routes from public access using domain name
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /internal
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /non-existent-page
     - matches:
         - path:
             type: PathPrefix
