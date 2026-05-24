@@ -14,7 +14,7 @@ kubectl apply -f https://github.com/cert-manager/cert-manager/releases/latest/do
 kubectl wait --for=condition=Available deployment/cert-manager -n cert-manager --timeout=60s
 
 kubectl apply -f ./main-issuer.yml
-kubectl apply -f ./iti-issuer.yaml
+kubectl apply -f ./iti-issuer.yml
 
 kubectl apply -f ./certs
 

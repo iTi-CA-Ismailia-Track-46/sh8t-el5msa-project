@@ -8,8 +8,19 @@ spec:
     - github.internal.sh8t-el5msa.opik.net
   parentRefs:
     - name: apps-gateway
-      namespace: default
+      namespace: gateway
   rules:
+    # Hides internal routes from public access using domain name
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /internal
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /non-existent-page
     - matches:
         - path:
             type: PathPrefix

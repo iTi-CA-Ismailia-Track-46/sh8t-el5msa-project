@@ -1,12 +1,12 @@
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
-    name: app-wildcard-cert
-    namespace: default
+  name: app-wildcard-cert
+  namespace: gateway
 spec:
-    secretName: app-wildcard-tls
-    issuerRef:
-        name: iti-ca-issuer
-        kind: ClusterIssuer
-    dnsNames:
-        - "*.sh8t-el5msa.opik.net"
+  secretName: app-wildcard-tls
+  issuerRef:
+    name: iti-ca-issuer
+    kind: ClusterIssuer
+  dnsNames:
+    - "*.sh8t-el5msa.opik.net"

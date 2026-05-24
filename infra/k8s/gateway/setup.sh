@@ -6,3 +6,6 @@ helm upgrade --install ngf oci://ghcr.io/nginx/charts/nginx-gateway-fabric --cre
 
 # Create gateway
 kubectl apply -f ./gateway.yml
+
+# Configure gateway
+kubectl apply -f ./http-to-https.yml

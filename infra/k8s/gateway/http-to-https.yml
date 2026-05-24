@@ -1,0 +1,18 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: http-to-https-redirect
+  namespace: gateway
+spec:
+  parentRefs:
+    # Picks the listener with name `http` in `apps-gateway` Gateway
+    - name: apps-gateway
+      sectionName: http
+  hostnames:
+    - "*.sh8t-el5msa.opik.net"
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301

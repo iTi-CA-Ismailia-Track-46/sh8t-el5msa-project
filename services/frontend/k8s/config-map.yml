@@ -4,7 +4,7 @@ metadata:
   name: frontend-config
   namespace: sh8t-el5msa
 data:
-  PUBLIC_AUTH_API_BASE_URL: 'http://auth.sh8t-el5msa.svc.cluster.local/api/v1'
-  PUBLIC_CRUD_API_BASE_URL: 'http://crud.sh8t-el5msa.svc.cluster.local'
-  HOST: '0.0.0.0'
-  PORT: '3000'
+  PUBLIC_AUTH_API_BASE_URL: "http://auth.sh8t-el5msa.svc.cluster.local/api/v1"
+  PUBLIC_CRUD_API_BASE_URL: "http://crud.sh8t-el5msa.svc.cluster.local"
+  HOST: "0.0.0.0"
+  PORT: "3000"
