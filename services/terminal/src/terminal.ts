@@ -22,7 +22,7 @@ app.get('/terminal', upgradeWebSocket(c => {
     const podName = c.req.query('pod') || "";
     const namespace = c.req.query('ns') || 'apps';
     const containerName = ''  // || c.req.query('container') If we implement #48
-    const entry = c.req.query('entry') || '/bin/sh';
+    const entry = c.req.query('entry') || '/bin/bash';
 
     const stdin = new stream.PassThrough();
     const stdout = new stream.PassThrough();
@@ -52,9 +52,9 @@ app.get('/terminal', upgradeWebSocket(c => {
             });
 
         },
-        onMessage(event, ws) {
+        onMessage(event, _) {
             const message = String(event.data);
-            stdin.write(message + '\r');
+            stdin.write(message);
         },
         onClose() {
             stdin.end();
