@@ -141,7 +141,7 @@ pub async fn create_http_route(
         spec: HttpRouteSpec {
             parent_refs: Some(vec![HttpRouteParentRefs {
                 name: "apps-gateway".to_string(),
-                namespace: Some("default".to_string()),
+                namespace: Some("gateway".to_string()),
                 ..Default::default()
             }]),
             hostnames: Some(vec![deploy_url.clone()]),

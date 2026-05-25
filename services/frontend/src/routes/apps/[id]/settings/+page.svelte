@@ -3,7 +3,13 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { deleteApp, deleteAppEnvVar, getAppEnvVars, setAppEnvVar } from '$lib/api/apps';
+	import {
+		deleteApp,
+		deleteAppEnvVar,
+		getAppEnvVars,
+		setAppEnvVar,
+		updateApp
+	} from '$lib/api/apps';
 	import { ApiError } from '$lib/api/error';
 	import { getAccessToken } from '$lib/auth/token';
 	import { getAppContext } from '$lib/contexts/app-context';
@@ -28,6 +34,15 @@
 	const detailsStore = appContext?.details ?? writable(null);
 
 	let envVars = $state<components['schemas']['EnvVarDto'][]>([]);
+	let updating = $state(false);
+	let updateError = $state<string | null>(null);
+
+	let branch = $state('');
+	let rootDirectory = $state('');
+	let port = $state('');
+	let dockerfilePath = $state('');
+	let buildCommand = $state('');
+	let outDir = $state('');
 	let envLoading = $state(true);
 	let savingEnvVar = $state(false);
 	let deletingEnvVarName = $state<string | null>(null);
@@ -40,6 +55,7 @@
 	let deleting = $state(false);
 
 	const appName = $derived($detailsStore?.app.appName || '');
+	const appType = $derived($detailsStore?.app.appType || null);
 	const canDelete = $derived(appName.length > 0 && confirmName === appName);
 
 	const loadEnvVars = async () => {
@@ -123,6 +139,111 @@
 		revealed = { ...revealed, [name]: !revealed[name] };
 	};
 
+	const syncFormFromDetails = () => {
+		const app = $detailsStore?.app;
+		if (!app) return;
+
+		branch = app.branch || '';
+		rootDirectory = app.rootDirectory || '';
+
+		if (app.appType === 'SERVER' && 'port' in app.appConfig) {
+			port = app.appConfig.port?.toString() ?? '';
+			dockerfilePath = app.appConfig.dockerfilePath ?? '';
+			buildCommand = '';
+			outDir = '';
+		}
+
+		if (app.appType === 'STATIC' && 'buildCommand' in app.appConfig) {
+			buildCommand = app.appConfig.buildCommand ?? '';
+			outDir = app.appConfig.outputDir ?? '';
+			port = '';
+			dockerfilePath = '';
+		}
+	};
+
+	const buildUpdatePayload = () => {
+		const app = $detailsStore?.app;
+		if (!app) return null;
+
+		const payload: components['schemas']['UpdateAppDto'] = {};
+
+		const trimmedBranch = branch.trim();
+		if (trimmedBranch && trimmedBranch !== app.branch) {
+			payload.branch = trimmedBranch;
+		}
+
+		const trimmedRoot = rootDirectory.trim();
+		if (trimmedRoot && trimmedRoot !== app.rootDirectory) {
+			payload.rootDirectory = trimmedRoot;
+		}
+
+		if (app.appType === 'SERVER' && 'port' in app.appConfig) {
+			const portValue = port.trim() === '' ? null : Number(port);
+			if (portValue !== null && Number.isNaN(portValue)) {
+				updateError = 'Port must be a number';
+				return null;
+			}
+
+			if (portValue !== null && portValue !== app.appConfig.port) {
+				payload.port = portValue;
+			}
+
+			const trimmedDockerfile = dockerfilePath.trim();
+			if (trimmedDockerfile && trimmedDockerfile !== app.appConfig.dockerfilePath) {
+				payload.dockerfilePath = trimmedDockerfile;
+			}
+		}
+
+		if (app.appType === 'STATIC' && 'buildCommand' in app.appConfig) {
+			const trimmedBuild = buildCommand.trim();
+			if (trimmedBuild && trimmedBuild !== app.appConfig.buildCommand) {
+				payload.buildCommand = trimmedBuild;
+			}
+
+			const trimmedOutDir = outDir.trim();
+			if (trimmedOutDir && trimmedOutDir !== app.appConfig.outputDir) {
+				payload.outDir = trimmedOutDir;
+			}
+		}
+
+		return payload;
+	};
+
+	const onUpdate = async () => {
+		updateError = null;
+		const token = getAccessToken();
+		const appId = page.params.id;
+
+		if (!token) {
+			await goto(resolve('/login'));
+			return;
+		}
+
+		if (!appId) return;
+
+		const payload = buildUpdatePayload();
+		if (!payload) return;
+		if (Object.keys(payload).length === 0) {
+			toast.message('No changes to update');
+			return;
+		}
+
+		updating = true;
+		try {
+			const updated = await updateApp(token, appId, payload);
+			if ($detailsStore) {
+				detailsStore.set({ ...$detailsStore, app: updated });
+			}
+			syncFormFromDetails();
+			toast.success('Application updated');
+		} catch (err) {
+			const message = err instanceof ApiError ? err.message : 'Failed to update app';
+			toast.error(message);
+		} finally {
+			updating = false;
+		}
+	};
+
 	const onDelete = async () => {
 		const token = getAccessToken();
 		const appId = page.params.id;
@@ -152,12 +273,91 @@
 		}
 	};
 
+	$effect(() => {
+		syncFormFromDetails();
+	});
+
 	onMount(() => {
 		loadEnvVars();
 	});
 </script>
 
 <div class="mx-auto max-w-4xl space-y-6">
+	<Card class="bg-card/70">
+		<CardHeader>
+			<CardTitle>App Configuration</CardTitle>
+			<CardDescription>Update your app settings and deployment configuration.</CardDescription>
+		</CardHeader>
+		<CardContent class="space-y-6">
+			<div class="grid gap-4 md:grid-cols-2">
+				<div class="space-y-2">
+					<Label for="branch">Branch</Label>
+					<Input id="branch" placeholder="main" bind:value={branch} disabled={updating} />
+				</div>
+				<div class="space-y-2">
+					<Label for="root-directory">Root Directory</Label>
+					<Input
+						id="root-directory"
+						placeholder="."
+						bind:value={rootDirectory}
+						disabled={updating}
+					/>
+				</div>
+			</div>
+
+			{#if appType === 'SERVER'}
+				<div class="grid gap-4 md:grid-cols-2">
+					<div class="space-y-2">
+						<Label for="port">Port</Label>
+						<Input
+							id="port"
+							type="text"
+							inputmode="numeric"
+							pattern="[0-9]*"
+							placeholder="3000"
+							bind:value={port}
+							disabled={updating}
+						/>
+					</div>
+					<div class="space-y-2">
+						<Label for="dockerfile">Dockerfile Path</Label>
+						<Input
+							id="dockerfile"
+							placeholder="Dockerfile"
+							bind:value={dockerfilePath}
+							disabled={updating}
+						/>
+					</div>
+				</div>
+			{:else if appType === 'STATIC'}
+				<div class="grid gap-4 md:grid-cols-2">
+					<div class="space-y-2">
+						<Label for="build-command">Build Command</Label>
+						<Input
+							id="build-command"
+							placeholder="npm run build"
+							bind:value={buildCommand}
+							disabled={updating}
+						/>
+					</div>
+					<div class="space-y-2">
+						<Label for="out-dir">Output Directory</Label>
+						<Input id="out-dir" placeholder="dist" bind:value={outDir} disabled={updating} />
+					</div>
+				</div>
+			{/if}
+
+			{#if updateError}
+				<p class="text-sm text-destructive">{updateError}</p>
+			{/if}
+
+			<div class="flex items-center justify-end">
+				<Button onclick={onUpdate} disabled={updating}>
+					{updating ? 'Saving...' : 'Save changes'}
+				</Button>
+			</div>
+		</CardContent>
+	</Card>
 	<!-- Environment Variables -->
 	<Card class="bg-card/70">
 		<CardHeader>

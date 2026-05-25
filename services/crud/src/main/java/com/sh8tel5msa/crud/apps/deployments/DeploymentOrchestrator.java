@@ -50,7 +50,10 @@ public class DeploymentOrchestrator {
             .log();
 
         AppConfig config = switch (app.getAppType()) {
-            case SERVER -> new ServerConfig(app.getPort());
+            case SERVER -> new ServerConfig(
+                app.getPort(),
+                app.getDockerfilePath()
+            );
             case STATIC -> new StaticConfig(
                 app.getBuildCommand(),
                 app.getOutDir()
@@ -63,6 +66,7 @@ public class DeploymentOrchestrator {
             app.getBranch(),
             commitSha,
             app.getAppName(),
+            app.getRootDirectory(),
             envVars,
             config
         );

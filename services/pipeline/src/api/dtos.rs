@@ -18,26 +18,21 @@ pub enum AppTypeDto {
 }
 
 #[derive(Deserialize, Clone, Debug, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct ServerConfigDto {
     /// Port the application listens on
     pub port: u16,
+    /// Dockerfile location relative to root directory
+    pub dockerfile_path: String,
 }
 
 #[derive(Deserialize, Clone, Debug, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct StaticConfigDto {
-    /// Command used to build the application (defaults to `npm run build`)
-    #[serde(default = "default_build_command")]
+    /// Command used to build the application
     pub build_command: String,
-    /// Output directory of built assets (defaults to `dist`)
-    #[serde(default = "default_output_dir")]
+    /// Output directory of built assets
     pub output_dir: String,
-}
-fn default_build_command() -> String {
-    "npm run build".to_string()
-}
-
-fn default_output_dir() -> String {
-    "dist".to_string()
 }
 
 impl From<EnvVarDto> for engine::types::EnvVar {
@@ -60,6 +55,8 @@ pub struct DeployRequestDto {
     pub commit_sha: Option<String>,
     /// Application name
     pub app_name: String,
+    /// Directory where build should occur
+    pub root_directory: String,
     /// The application specific configuration payload
     pub app_config: AppTypeDto,
     /// Environment variables to inject

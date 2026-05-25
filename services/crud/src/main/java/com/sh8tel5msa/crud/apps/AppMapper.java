@@ -5,6 +5,7 @@ import com.sh8tel5msa.crud.apps.dto.AppDto;
 import com.sh8tel5msa.crud.apps.dto.CreateAppDto;
 import com.sh8tel5msa.crud.apps.dto.DeploymentDto;
 import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
+import com.sh8tel5msa.crud.apps.dto.UpdateAppDto;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig;
 import org.mapstruct.Mapper;
@@ -14,37 +15,89 @@ import org.mapstruct.Named;
 @Mapper(componentModel = "spring")
 public interface AppMapper {
     // Apps
+    @Mapping(
+        target = "appConfig",
+        source = "entity",
+        qualifiedByName = "mapAppConfig"
+    )
     AppDto toDto(App entity);
 
+    // Relations
     @Mapping(target = "envVars", ignore = true)
     @Mapping(target = "deployments", ignore = true)
     @Mapping(target = "user", ignore = true)
-    @Mapping(target = "appType", ignore = true)
-    @Mapping(target = "port", ignore = true)
-    @Mapping(target = "buildCommand", ignore = true)
-    @Mapping(target = "outDir", ignore = true)
-    @Mapping(target = "currentJobName", ignore = true)
-    @Mapping(target = "currentSha", ignore = true)
-    App fromDto(AppDto dto);
 
-    @Mapping(target = "envVars", ignore = true)
-    @Mapping(target = "deployments", ignore = true)
-    @Mapping(target = "user", ignore = true)
+    // App config
     @Mapping(target = "port", source = "dto", qualifiedByName = "mapPort")
     @Mapping(
         target = "buildCommand",
         source = "dto",
         qualifiedByName = "mapBuildCommand"
     )
+    @Mapping(
+        target = "dockerfilePath",
+        source = "dto",
+        qualifiedByName = "mapDockerfilePath"
+    )
     @Mapping(target = "outDir", source = "dto", qualifiedByName = "mapOutDir")
-    @Mapping(target = "id", ignore = true)
-    @Mapping(target = "status", ignore = true)
-    @Mapping(target = "url", ignore = true)
+
+    // Auto-filled by pipeline service
     @Mapping(target = "currentJobName", ignore = true)
     @Mapping(target = "currentSha", ignore = true)
+    App fromDto(AppDto dto);
+
+    // Relations
+    @Mapping(target = "envVars", ignore = true)
+    @Mapping(target = "deployments", ignore = true)
+    @Mapping(target = "user", ignore = true)
+
+    // Mapped from AppConfig
+    @Mapping(target = "port", source = "dto", qualifiedByName = "mapPort")
+    @Mapping(
+        target = "buildCommand",
+        source = "dto",
+        qualifiedByName = "mapBuildCommand"
+    )
+    @Mapping(
+        target = "dockerfilePath",
+        source = "dto",
+        qualifiedByName = "mapDockerfilePath"
+    )
+    @Mapping(target = "outDir", source = "dto", qualifiedByName = "mapOutDir")
+
+    // Auto-filled by pipeline service
+    @Mapping(target = "currentJobName", ignore = true)
+    @Mapping(target = "currentSha", ignore = true)
+    @Mapping(target = "status", ignore = true)
+    @Mapping(target = "url", ignore = true)
+
+    // Auto-filled by db
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "id", ignore = true)
     App fromDto(CreateAppDto dto);
+
+    // Relations
+    @Mapping(target = "envVars", ignore = true)
+    @Mapping(target = "deployments", ignore = true)
+    @Mapping(target = "user", ignore = true)
+
+    // Auto-filled by pipeline service
+    @Mapping(target = "currentJobName", ignore = true)
+    @Mapping(target = "currentSha", ignore = true)
+    @Mapping(target = "status", ignore = true)
+    @Mapping(target = "url", ignore = true)
+
+    // Auto-filled by db
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "id", ignore = true)
+
+    // Unneeded fields
+    @Mapping(target = "appName", ignore = true)
+    @Mapping(target = "repoUrl", ignore = true)
+    @Mapping(target = "appType", ignore = true)
+    App fromDto(UpdateAppDto dto);
 
     // Deployments
     DeploymentDto toDto(Deployment entity);
@@ -58,8 +111,33 @@ public interface AppMapper {
     @Mapping(target = "updatedAt", ignore = true)
     EnvVar fromDto(EnvVarDto dto);
 
+    @Named("mapAppConfig")
+    default AppConfig mapAppConfig(App entity) {
+        if (entity == null || entity.getAppType() == null) {
+            return null;
+        }
+        return switch (entity.getAppType()) {
+            case SERVER -> new AppConfig.ServerConfig(
+                entity.getPort(),
+                entity.getDockerfilePath()
+            );
+            case STATIC -> new AppConfig.StaticConfig(
+                entity.getBuildCommand(),
+                entity.getOutDir()
+            );
+        };
+    }
+
     @Named("mapPort")
     default Integer mapPort(CreateAppDto dto) {
+        if (dto.appConfig() instanceof AppConfig.ServerConfig serverConfig) {
+            return serverConfig.port();
+        }
+        return null;
+    }
+
+    @Named("mapPort")
+    default Integer mapPort(AppDto dto) {
         if (dto.appConfig() instanceof AppConfig.ServerConfig serverConfig) {
             return serverConfig.port();
         }
@@ -74,8 +152,40 @@ public interface AppMapper {
         return null;
     }
 
+    @Named("mapBuildCommand")
+    default String mapBuildCommand(AppDto dto) {
+        if (dto.appConfig() instanceof AppConfig.StaticConfig staticConfig) {
+            return staticConfig.buildCommand();
+        }
+        return null;
+    }
+
+    @Named("mapDockerfilePath")
+    default String mapDockerfilePath(CreateAppDto dto) {
+        if (dto.appConfig() instanceof AppConfig.ServerConfig serverConfig) {
+            return serverConfig.dockerfilePath();
+        }
+        return null;
+    }
+
+    @Named("mapDockerfilePath")
+    default String mapDockerfilePath(AppDto dto) {
+        if (dto.appConfig() instanceof AppConfig.ServerConfig serverConfig) {
+            return serverConfig.dockerfilePath();
+        }
+        return null;
+    }
+
     @Named("mapOutDir")
     default String mapOutDir(CreateAppDto dto) {
+        if (dto.appConfig() instanceof AppConfig.StaticConfig staticConfig) {
+            return staticConfig.outputDir();
+        }
+        return null;
+    }
+
+    @Named("mapOutDir")
+    default String mapOutDir(AppDto dto) {
         if (dto.appConfig() instanceof AppConfig.StaticConfig staticConfig) {
             return staticConfig.outputDir();
         }

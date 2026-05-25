@@ -5,7 +5,7 @@ configMapGenerator:
   - name: grafana-dashboards-json
     files:
       - dashboards/baremetal-metrics.json
-      - dashboards/cluter-overview.json
+      - dashboards/cluster-overview.json
       - dashboards/namespaces-overview.json
 generatorOptions:
   disableNameSuffixHash: true

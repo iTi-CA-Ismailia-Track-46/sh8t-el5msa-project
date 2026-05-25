@@ -60,12 +60,13 @@ pub async fn deploy_handler(
         "received deploy request"
     );
 
-    let app_type = req.app_config.clone();
+    let app_config = req.app_config.clone();
     let plain_repo_url = req.git_url.clone();
+    let root_directory = req.root_directory.clone();
     let deploy_params: DeploymentTaskParams = req.into();
 
-    let job_name = match app_type {
-        AppTypeDto::Server(_) => {
+    let job_name = match app_config {
+        AppTypeDto::Server(ref config) => {
             let build_params = ServerBuildParams {
                 app_name: &deploy_params.app_name,
                 build_namespace: &context.config.build_namespace,
@@ -73,6 +74,8 @@ pub async fn deploy_handler(
                 max_build_seconds: context.config.max_build_seconds,
                 reference: &deploy_params.reference,
                 repo_url: &deploy_params.repo_url,
+                root_directory: &root_directory,
+                dockerfile_path: &config.dockerfile_path,
             };
 
             let job_name = engine::create_build_job(&context.kube_client, &build_params)
@@ -102,6 +105,7 @@ pub async fn deploy_handler(
                 max_build_seconds: context.config.max_build_seconds,
                 reference: &deploy_params.reference,
                 repo_url: &plain_repo_url,
+                root_directory: &root_directory,
                 build_command: &config.build_command,
                 dist_folder: &config.output_dir,
                 env_vars: &deploy_params.env_vars,
@@ -136,7 +140,7 @@ pub async fn deploy_handler(
         context.clone(),
         job_name.clone(),
         deploy_params,
-        app_type,
+        app_config,
         correlation_id,
     );
 

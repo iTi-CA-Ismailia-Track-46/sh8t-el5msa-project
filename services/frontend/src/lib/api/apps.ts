@@ -16,6 +16,8 @@ export const createApp = async (
 		repoUrl: string;
 		branch: string;
 		appType: 'SERVER' | 'STATIC';
+		rootDirectory: string;
+		dockerfilePath?: string;
 		port?: number;
 		buildCommand?: string;
 		outputDir?: string;
@@ -26,7 +28,10 @@ export const createApp = async (
 
 	const appConfig =
 		payload.appType === 'SERVER'
-			? ({ port: payload.port ?? 3000 } as const)
+			? ({
+					port: payload.port ?? 3000,
+					dockerfilePath: payload.dockerfilePath ?? 'Dockerfile'
+				} as const)
 			: ({
 					buildCommand: payload.buildCommand ?? '',
 					outputDir: payload.outputDir ?? 'dist'
@@ -37,6 +42,7 @@ export const createApp = async (
 		repoUrl: payload.repoUrl,
 		branch: payload.branch,
 		appType: payload.appType,
+		rootDirectory: payload.rootDirectory,
 		envVars: payload.envVars,
 		appConfig
 	};
@@ -77,6 +83,20 @@ export const deleteApp = async (token: string, appId: string): Promise<void> => 
 		params: { path: { appId: parseInt(appId) } }
 	});
 	if (error) throw new ApiError(response.status, error as any);
+};
+
+export const updateApp = async (
+	token: string,
+	appId: string,
+	payload: components['schemas']['UpdateAppDto']
+): Promise<components['schemas']['AppDto']> => {
+	const client = createApiClient(token);
+	const { data, error, response } = await client.PATCH('/apps/{appId}', {
+		params: { path: { appId: parseInt(appId) } },
+		body: payload
+	});
+	if (error) throw new ApiError(response.status, error as any);
+	return data as NonNullable<typeof data>;
 };
 
 export const getAppEnvVars = async (
