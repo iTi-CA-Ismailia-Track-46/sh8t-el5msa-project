@@ -11,6 +11,7 @@ import com.sh8tel5msa.crud.apps.dto.AppCreatedDto.DeploymentInfo;
 import com.sh8tel5msa.crud.apps.dto.AppDetailsDto;
 import com.sh8tel5msa.crud.apps.dto.AppDto;
 import com.sh8tel5msa.crud.apps.dto.CreateAppDto;
+import com.sh8tel5msa.crud.apps.dto.UpdateAppDto;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.errors.ErrorResponses.GitHubValidationErrorResponse;
 import com.sh8tel5msa.crud.common.errors.ErrorResponses.ProblemDetailResponse;
@@ -31,6 +32,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -285,5 +287,81 @@ public class AppController {
             .addKeyValue("app_id", appId)
             .addKeyValue("app_name", app.getAppName())
             .log();
+    }
+
+    @PatchMapping("/{appId}")
+    @Operation(
+        summary = "Update an application",
+        description = "Updates application settings such as branch, root directory, and app configuration fields. Only provided fields are updated."
+    )
+    @ApiResponses(
+        value = {
+            @ApiResponse(
+                responseCode = "200",
+                description = "Application successfully updated",
+                content = @Content(
+                    schema = @Schema(implementation = AppDto.class)
+                )
+            ),
+            @ApiResponse(
+                responseCode = "404",
+                description = "Application not found",
+                content = @Content(
+                    schema = @Schema(
+                        implementation = ProblemDetailResponse.class
+                    )
+                )
+            ),
+            @ApiResponse(
+                responseCode = "422",
+                description = "Validation failed for request fields",
+                content = @Content(
+                    schema = @Schema(
+                        implementation = ValidationErrorResponse.class
+                    )
+                )
+            ),
+            @ApiResponse(
+                responseCode = "401",
+                description = "Unauthorized",
+                content = @Content
+            ),
+        }
+    )
+    public AppDto updateApp(
+        @PathVariable Integer appId,
+        @RequestBody @Valid UpdateAppDto updated
+    ) {
+        log.atInfo()
+            .setMessage("Starting application update")
+            .addKeyValue("action", "update_app")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("branch_provided", updated.branch() != null)
+            .addKeyValue(
+                "root_directory_provided",
+                updated.rootDirectory() != null
+            )
+            .addKeyValue("port_provided", updated.port() != null)
+            .addKeyValue(
+                "dockerfile_path_provided",
+                updated.dockerfilePath() != null
+            )
+            .addKeyValue(
+                "build_command_provided",
+                updated.buildCommand() != null
+            )
+            .addKeyValue("out_dir_provided", updated.outDir() != null)
+            .log();
+
+        App app = appService.updateApp(appId, appMapper.fromDto(updated));
+
+        log.atInfo()
+            .setMessage("Successfully updated application")
+            .addKeyValue("action", "update_app_success")
+            .addKeyValue("app_id", app.getId())
+            .addKeyValue("app_name", app.getAppName())
+            .log();
+
+        return appMapper.toDto(app);
     }
 }

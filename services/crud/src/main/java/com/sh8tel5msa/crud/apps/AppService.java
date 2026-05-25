@@ -73,6 +73,42 @@ public class AppService {
         return appRepository.findAllByRepoUrlAndBranch(repoUrl, branch);
     }
 
+    public App updateApp(Integer appId, App updated) {
+        var app = getApp(appId);
+
+        // Common fields
+        if (updated.getBranch() != null) {
+            app.setBranch(updated.getBranch());
+        }
+
+        if (updated.getRootDirectory() != null) {
+            app.setRootDirectory(updated.getRootDirectory());
+        }
+
+        switch (app.getAppType()) {
+            case SERVER -> {
+                if (updated.getPort() != null) {
+                    updated.setPort(updated.getPort());
+                }
+
+                if (updated.getDockerfilePath() != null) {
+                    updated.setDockerfilePath(updated.getDockerfilePath());
+                }
+            }
+            case STATIC -> {
+                if (updated.getBuildCommand() != null) {
+                    updated.setBuildCommand(updated.getBuildCommand());
+                }
+
+                if (updated.getOutDir() != null) {
+                    updated.setOutDir(updated.getOutDir());
+                }
+            }
+        }
+
+        return appRepository.save(app);
+    }
+
     public Set<EnvVar> getEnvVarsForApp(Integer appId) {
         return appRepository
             .findByIdAndUser_Username(appId, userContext.getUsername())

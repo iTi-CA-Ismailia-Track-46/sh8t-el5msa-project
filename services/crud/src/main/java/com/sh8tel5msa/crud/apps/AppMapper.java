@@ -5,6 +5,7 @@ import com.sh8tel5msa.crud.apps.dto.AppDto;
 import com.sh8tel5msa.crud.apps.dto.CreateAppDto;
 import com.sh8tel5msa.crud.apps.dto.DeploymentDto;
 import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
+import com.sh8tel5msa.crud.apps.dto.UpdateAppDto;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig;
 import org.mapstruct.Mapper;
@@ -75,6 +76,28 @@ public interface AppMapper {
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "id", ignore = true)
     App fromDto(CreateAppDto dto);
+
+    // Relations
+    @Mapping(target = "envVars", ignore = true)
+    @Mapping(target = "deployments", ignore = true)
+    @Mapping(target = "user", ignore = true)
+
+    // Auto-filled by pipeline service
+    @Mapping(target = "currentJobName", ignore = true)
+    @Mapping(target = "currentSha", ignore = true)
+    @Mapping(target = "status", ignore = true)
+    @Mapping(target = "url", ignore = true)
+
+    // Auto-filled by db
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "id", ignore = true)
+
+    // Unneeded fields
+    @Mapping(target = "appName", ignore = true)
+    @Mapping(target = "repoUrl", ignore = true)
+    @Mapping(target = "appType", ignore = true)
+    App fromDto(UpdateAppDto dto);
 
     // Deployments
     DeploymentDto toDto(Deployment entity);

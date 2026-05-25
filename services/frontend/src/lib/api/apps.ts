@@ -85,6 +85,20 @@ export const deleteApp = async (token: string, appId: string): Promise<void> => 
 	if (error) throw new ApiError(response.status, error as any);
 };
 
+export const updateApp = async (
+	token: string,
+	appId: string,
+	payload: components['schemas']['UpdateAppDto']
+): Promise<components['schemas']['AppDto']> => {
+	const client = createApiClient(token);
+	const { data, error, response } = await client.PATCH('/apps/{appId}', {
+		params: { path: { appId: parseInt(appId) } },
+		body: payload
+	});
+	if (error) throw new ApiError(response.status, error as any);
+	return data as NonNullable<typeof data>;
+};
+
 export const getAppEnvVars = async (
 	token: string,
 	appId: string
