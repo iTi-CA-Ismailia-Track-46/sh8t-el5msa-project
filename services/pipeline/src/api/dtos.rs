@@ -21,23 +21,16 @@ pub enum AppTypeDto {
 pub struct ServerConfigDto {
     /// Port the application listens on
     pub port: u16,
+    /// Dockerfile location relative to root directory
+    pub dockerfile_path: String,
 }
 
 #[derive(Deserialize, Clone, Debug, ToSchema)]
 pub struct StaticConfigDto {
-    /// Command used to build the application (defaults to `npm run build`)
-    #[serde(default = "default_build_command")]
+    /// Command used to build the application
     pub build_command: String,
-    /// Output directory of built assets (defaults to `dist`)
-    #[serde(default = "default_output_dir")]
+    /// Output directory of built assets
     pub output_dir: String,
-}
-fn default_build_command() -> String {
-    "npm run build".to_string()
-}
-
-fn default_output_dir() -> String {
-    "dist".to_string()
 }
 
 impl From<EnvVarDto> for engine::types::EnvVar {

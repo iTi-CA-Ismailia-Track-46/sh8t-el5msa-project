@@ -17,6 +17,7 @@ export const createApp = async (
 		branch: string;
 		appType: 'SERVER' | 'STATIC';
 		rootDirectory: string;
+		dockerfilePath?: string;
 		port?: number;
 		buildCommand?: string;
 		outputDir?: string;
@@ -27,7 +28,10 @@ export const createApp = async (
 
 	const appConfig =
 		payload.appType === 'SERVER'
-			? ({ port: payload.port ?? 3000 } as const)
+			? ({
+					port: payload.port ?? 3000,
+					dockerfilePath: payload.dockerfilePath ?? 'Dockerfile'
+				} as const)
 			: ({
 					buildCommand: payload.buildCommand ?? '',
 					outputDir: payload.outputDir ?? 'dist'

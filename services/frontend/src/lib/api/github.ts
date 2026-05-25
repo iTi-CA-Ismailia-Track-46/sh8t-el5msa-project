@@ -19,7 +19,7 @@ export const addInstallationToUser = async (
 	if (error) throw new ApiError(status, error);
 };
 
-export const getRepositories = async (token: string, owner: string): Promise<Repository[]> => {
+export const getRepositories = async (token: string): Promise<Repository[]> => {
 	const client = createApiClient(token);
 	const { data, error, response } = await client.GET('/github/repositories');
 	const status = response.status;

@@ -54,6 +54,7 @@ public class App extends BaseAuditableEntity {
 
     // For server type
     private Integer port;
+    private String dockerfilePath;
 
     // For static type
     private String buildCommand;

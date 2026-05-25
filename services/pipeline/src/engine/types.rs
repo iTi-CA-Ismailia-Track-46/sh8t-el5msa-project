@@ -24,6 +24,7 @@ pub struct ServerBuildParams<'a> {
     pub reference: &'a str,
     pub build_namespace: &'a str,
     pub root_directory: &'a str,
+    pub dockerfile_path: &'a str,
     pub max_build_seconds: u16,
 }
 

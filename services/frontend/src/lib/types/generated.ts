@@ -360,12 +360,13 @@ export interface components {
 			appType: 'SERVER' | 'STATIC';
 			rootDirectory: string;
 			envVars: components['schemas']['EnvVarDto'][];
-			/** @description Application configuration. Shape depends on outer appType (SERVER => { port }, STATIC => { buildCommand, outputDir }). */
+			/** @description Application configuration. Shape depends on outer appType (SERVER => { port, dockerfilePath }, STATIC => { buildCommand, outputDir }). */
 			appConfig: components['schemas']['ServerConfig'] | components['schemas']['StaticConfig'];
 		};
 		ServerConfig: components['schemas']['AppConfig'] & {
 			/** Format: int32 */
 			port: number;
+			dockerfilePath: string;
 		};
 		StaticConfig: components['schemas']['AppConfig'] & {
 			buildCommand: string;

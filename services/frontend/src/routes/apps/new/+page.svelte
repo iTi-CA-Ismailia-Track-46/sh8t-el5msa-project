@@ -29,10 +29,11 @@
 		repoUrl: '',
 		branch: 'main',
 		appType: 'SERVER',
-		rootDirectory: '.',
-		port: 3000,
-		buildCommand: 'npm run build',
-		outputDir: 'dist',
+		rootDirectory: '',
+		dockerfilePath: '',
+		port: '' as any,
+		buildCommand: '',
+		outputDir: '',
 		envVars: []
 	});
 
@@ -43,8 +44,6 @@
 	let manualRepoEntry = $state(false);
 	let errors = $state<Record<string, string>>({});
 	let installationUrl = $state<string | null>(null);
-
-	const OWNER = 'kofta999';
 
 	onMount(async () => {
 		await redirectIfAnonymous();
@@ -58,7 +57,7 @@
 		loadingRepos = true;
 		installationUrl = null;
 		try {
-			repos = await getRepositories(token, OWNER);
+			repos = await getRepositories(token);
 		} catch (err) {
 			console.error('Failed to fetch repositories:', err);
 			if (err instanceof ApiError) {
@@ -125,16 +124,18 @@
 		}
 
 		try {
+			const data = result.data;
 			const response = await createApp(token, {
-				appName: form.appName,
-				repoUrl: form.repoUrl,
-				branch: form.branch,
-				appType: form.appType,
-				rootDirectory: form.rootDirectory,
-				envVars: form.envVars,
-				port: form.appType === 'SERVER' ? Number(form.port || 3000) : undefined,
-				buildCommand: form.appType === 'STATIC' ? form.buildCommand : undefined,
-				outputDir: form.appType === 'STATIC' ? form.outputDir : undefined
+				appName: data.appName,
+				repoUrl: data.repoUrl,
+				branch: data.branch,
+				appType: data.appType,
+				rootDirectory: data.rootDirectory,
+				dockerfilePath: data.appType === 'SERVER' ? data.dockerfilePath : undefined,
+				envVars: data.envVars,
+				port: data.appType === 'SERVER' ? Number(data.port) : undefined,
+				buildCommand: data.appType === 'STATIC' ? data.buildCommand : undefined,
+				outputDir: data.appType === 'STATIC' ? data.outputDir : undefined
 			});
 			toast.success(
 				`App created. Initial deployment: ${getStatusLabel(response.deployment.initialStatus)}`
@@ -370,11 +371,32 @@
 
 					{#if form.appType === 'SERVER'}
 						<div class="space-y-2">
+							<Label for="dockerfilePath" class="text-sm font-medium">Dockerfile Path</Label>
+							<Input
+								id="dockerfilePath"
+								placeholder="Dockerfile"
+								bind:value={form.dockerfilePath}
+								disabled={loading}
+								class={errors.dockerfilePath ? 'border-destructive' : ''}
+							/>
+							{#if errors.dockerfilePath}
+								<p class="flex items-center gap-1 text-xs text-destructive">
+									<AlertCircle class="h-3 w-3" />
+									{errors.dockerfilePath}
+								</p>
+							{/if}
+							<p class="text-xs text-muted-foreground/80">
+								The path to your Dockerfile relative to the root directory.
+							</p>
+						</div>
+
+						<div class="space-y-2">
 							<Label for="port" class="text-sm font-medium">Port</Label>
 							<Input
 								id="port"
-								type="number"
-								min="1"
+								type="text"
+								inputmode="numeric"
+								pattern="[0-9]*"
 								placeholder="3000"
 								bind:value={form.port}
 								disabled={loading}

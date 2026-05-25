@@ -64,6 +64,7 @@ impl<'a> BuildConfig for ServerBuildParams<'a> {
         Some(vec![
             format!("--context={}", self.repo_url),
             format!("--context-sub-path={}", self.root_directory),
+            format!("--dockerfile={}", self.dockerfile_path),
             format!("--destination={}", ref_dest),
             format!("--destination={}", latest_dest),
             "--skip-tls-verify".to_string(),

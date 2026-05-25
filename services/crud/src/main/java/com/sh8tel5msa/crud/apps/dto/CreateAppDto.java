@@ -31,7 +31,7 @@ public record CreateAppDto(
         property = "appType"
     )
     @Schema(
-        description = "Application configuration. Shape depends on outer appType (SERVER => { port }, STATIC => { buildCommand, outputDir }).",
+        description = "Application configuration. Shape depends on outer appType (SERVER => { port, dockerfilePath }, STATIC => { buildCommand, outputDir }).",
         oneOf = { AppConfig.ServerConfig.class, AppConfig.StaticConfig.class }
     )
     @NotNull
