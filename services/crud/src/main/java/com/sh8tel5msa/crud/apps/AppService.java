@@ -88,20 +88,20 @@ public class AppService {
         switch (app.getAppType()) {
             case SERVER -> {
                 if (updated.getPort() != null) {
-                    updated.setPort(updated.getPort());
+                    app.setPort(updated.getPort());
                 }
 
                 if (updated.getDockerfilePath() != null) {
-                    updated.setDockerfilePath(updated.getDockerfilePath());
+                    app.setDockerfilePath(updated.getDockerfilePath());
                 }
             }
             case STATIC -> {
                 if (updated.getBuildCommand() != null) {
-                    updated.setBuildCommand(updated.getBuildCommand());
+                    app.setBuildCommand(updated.getBuildCommand());
                 }
 
                 if (updated.getOutDir() != null) {
-                    updated.setOutDir(updated.getOutDir());
+                    app.setOutDir(updated.getOutDir());
                 }
             }
         }
