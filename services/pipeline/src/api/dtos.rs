@@ -18,6 +18,7 @@ pub enum AppTypeDto {
 }
 
 #[derive(Deserialize, Clone, Debug, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct ServerConfigDto {
     /// Port the application listens on
     pub port: u16,
@@ -26,6 +27,7 @@ pub struct ServerConfigDto {
 }
 
 #[derive(Deserialize, Clone, Debug, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct StaticConfigDto {
     /// Command used to build the application
     pub build_command: String,
