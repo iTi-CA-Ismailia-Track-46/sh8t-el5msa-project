@@ -42,6 +42,9 @@
 	let copiedKey = $state<string | null>(null);
 	let pollingIntervalId: ReturnType<typeof setInterval> | null = null;
 
+	const activeStates = new Set(['BUILDING', 'DEPLOYING']);
+	let lastRefreshedActiveStatus: string | null = null;
+
 	const pollAppStatus = async () => {
 		const token = getAccessToken();
 		const appId = page.params.id;
@@ -49,14 +52,33 @@
 
 		try {
 			const status = await getAppStatus(token, appId);
-			if ($detailsStore && status.deployment && status.app) {
-				if (status.deployment.status) {
-					$detailsStore.deployment.status = status.deployment.status;
+			detailsStore.update((current) => {
+				if (!current) return current;
+
+				return {
+					...current,
+					app: {
+						...current.app,
+						status: status.app?.status ?? current.app.status,
+						url: status.app?.url ?? current.app.url
+					},
+					deployment: {
+						...current.deployment,
+						id: status.deployment?.id ?? current.deployment.id,
+						status: status.deployment?.status ?? current.deployment.status,
+						createdAt: status.deployment?.createdAt ?? current.deployment.createdAt
+					}
+				};
+			});
+
+			const deploymentStatus = status.deployment?.status;
+			if (deploymentStatus && activeStates.has(deploymentStatus)) {
+				if (lastRefreshedActiveStatus !== deploymentStatus) {
+					lastRefreshedActiveStatus = deploymentStatus;
+					await refreshDetails();
 				}
-				$detailsStore.app.url = status.app.url ?? $detailsStore.app.url;
-				if (status.app.status) {
-					$detailsStore.app.status = status.app.status;
-				}
+			} else {
+				lastRefreshedActiveStatus = null;
 			}
 		} catch (err) {
 			// Silently fail on polling errors
@@ -131,7 +153,7 @@
 		if (lower.includes('failed') || lower.includes('error')) {
 			return 'bg-rose-500/10 text-rose-600 border-rose-500/20';
 		}
-		if (lower.includes('pending') || lower.includes('building') || lower.includes('deploying')) {
+		if (lower.includes('pending') || lower.includes('building')) {
 			return 'bg-blue-500/10 text-blue-600 border-blue-500/20';
 		}
 		return 'bg-muted text-muted-foreground border-border';
