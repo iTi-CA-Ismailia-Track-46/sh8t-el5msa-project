@@ -42,6 +42,9 @@
 	let copiedKey = $state<string | null>(null);
 	let pollingIntervalId: ReturnType<typeof setInterval> | null = null;
 
+	const activeStates = new Set(['BUILDING', 'DEPLOYING']);
+	let lastRefreshedActiveStatus: string | null = null;
+
 	const pollAppStatus = async () => {
 		const token = getAccessToken();
 		const appId = page.params.id;
@@ -49,10 +52,33 @@
 
 		try {
 			const status = await getAppStatus(token, appId);
-			if ($detailsStore) {
-				$detailsStore.deployment.status = status.deployment.status;
-				$detailsStore.app.url = status.app.url;
-				$detailsStore.app.status = status.app.status;
+			detailsStore.update((current) => {
+				if (!current) return current;
+
+				return {
+					...current,
+					app: {
+						...current.app,
+						status: status.app?.status ?? current.app.status,
+						url: status.app?.url ?? current.app.url
+					},
+					deployment: {
+						...current.deployment,
+						id: status.deployment?.id ?? current.deployment.id,
+						status: status.deployment?.status ?? current.deployment.status,
+						createdAt: status.deployment?.createdAt ?? current.deployment.createdAt
+					}
+				};
+			});
+
+			const deploymentStatus = status.deployment?.status;
+			if (deploymentStatus && activeStates.has(deploymentStatus)) {
+				if (lastRefreshedActiveStatus !== deploymentStatus) {
+					lastRefreshedActiveStatus = deploymentStatus;
+					await refreshDetails();
+				}
+			} else {
+				lastRefreshedActiveStatus = null;
 			}
 		} catch (err) {
 			// Silently fail on polling errors
