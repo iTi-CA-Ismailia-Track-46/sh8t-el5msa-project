@@ -193,18 +193,6 @@ export const getDeploymentLogs = async (
 	return data || [];
 };
 
-export const getLatestDeployment = async (
-	token: string,
-	appId: string
-): Promise<components['schemas']['DeploymentDto']> => {
-	const client = createApiClient(token);
-	const { data, error, response } = await client.GET('/apps/{appId}/deployments/latest', {
-		params: { path: { appId: parseInt(appId) } }
-	});
-	if (error) throw new ApiError(response.status, error as any);
-	return data as NonNullable<typeof data>;
-};
-
 export const rollbackDeployment = async (
 	token: string,
 	appId: string,

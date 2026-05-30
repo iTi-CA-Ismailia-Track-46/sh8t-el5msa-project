@@ -99,51 +99,6 @@ public class AppDeploymentController {
         return deployments;
     }
 
-    @GetMapping("/latest")
-    @Operation(
-        summary = "Get latest deployment",
-        description = "Retrieves the most recent deployment for a specific application."
-    )
-    @ApiResponses(
-        value = {
-            @ApiResponse(
-                responseCode = "200",
-                description = "Successfully retrieved latest deployment"
-            ),
-            @ApiResponse(
-                responseCode = "404",
-                description = "Application not found or no deployments exist",
-                content = @Content(
-                    schema = @Schema(
-                        implementation = ProblemDetailResponse.class
-                    )
-                )
-            ),
-            @ApiResponse(
-                responseCode = "401",
-                description = "Unauthorized",
-                content = @Content
-            ),
-        }
-    )
-    public DeploymentDto getLatestDeployment(@PathVariable Integer appId) {
-        log.atDebug()
-            .setMessage("Fetching latest deployment")
-            .addKeyValue("action", "get_latest_deployment")
-            .addKeyValue("app_id", appId)
-            .log();
-        var deployment = appMapper.toDto(
-            deploymentService.getLatestDeployment(appId)
-        );
-        log.atInfo()
-            .setMessage("Successfully retrieved latest deployment")
-            .addKeyValue("action", "get_latest_deployment_success")
-            .addKeyValue("app_id", appId)
-            .addKeyValue("deployment_id", deployment.id())
-            .log();
-        return deployment;
-    }
-
     @PostMapping
     @ResponseStatus(code = HttpStatus.CREATED)
     @Operation(
