@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { redeployApp } from '$lib/api/apps';
+	import { redeployApp, getAppStatus } from '$lib/api/apps';
 	import { ApiError } from '$lib/api/error';
 	import { redirectIfAnonymous } from '$lib/auth/guards';
 	import { getAccessToken } from '$lib/auth/token';
@@ -43,18 +43,19 @@
 	let pollingIntervalId: ReturnType<typeof setInterval> | null = null;
 
 	const pollAppStatus = async () => {
-		const details = await refreshDetails();
-		if (!details) {
-			if (pollingIntervalId) clearInterval(pollingIntervalId);
-			pollingIntervalId = null;
-			redeploying = false;
-			return;
-		}
-		const status = details?.deployment.status?.toUpperCase();
-		if (status && ['SUCCESS', 'FAILED', 'COMPLETED', 'ERROR'].includes(status)) {
-			if (pollingIntervalId) clearInterval(pollingIntervalId);
-			pollingIntervalId = null;
-			redeploying = false;
+		const token = getAccessToken();
+		const appId = page.params.id;
+		if (!token || !appId) return;
+
+		try {
+			const status = await getAppStatus(token, appId);
+			if ($detailsStore) {
+				$detailsStore.deployment.status = status.deployment.status;
+				$detailsStore.app.url = status.app.url;
+				$detailsStore.app.status = status.app.status;
+			}
+		} catch (err) {
+			// Silently fail on polling errors
 		}
 	};
 
@@ -62,6 +63,8 @@
 		const allowed = await redirectIfAnonymous();
 		if (!allowed) return;
 		loading = false;
+
+		pollingIntervalId = setInterval(pollAppStatus, 10000);
 	});
 
 	onDestroy(() => {
@@ -87,12 +90,10 @@
 			const deployment = await redeployApp(token, appId);
 			toast.success(`Redeploy triggered (${getStatusLabel(deployment.status)})`);
 			await refreshDetails();
-
-			if (pollingIntervalId) clearInterval(pollingIntervalId);
-			pollingIntervalId = setInterval(pollAppStatus, 10000);
 		} catch (err) {
 			const message = err instanceof ApiError ? err.message : 'Redeploy failed';
 			toast.error(message);
+		} finally {
 			redeploying = false;
 		}
 	};
