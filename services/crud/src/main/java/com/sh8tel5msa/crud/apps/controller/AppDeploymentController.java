@@ -6,6 +6,7 @@ import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentOrchestrator;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentService;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
+import com.sh8tel5msa.crud.apps.dto.AppStatusDto;
 import com.sh8tel5msa.crud.apps.dto.DeploymentDto;
 import com.sh8tel5msa.crud.common.dto.PaginatedResponse;
 import com.sh8tel5msa.crud.common.errors.ErrorResponses.ProblemDetailResponse;
@@ -97,6 +98,67 @@ public class AppDeploymentController {
             .log();
 
         return deployments;
+    }
+
+    @GetMapping("/status")
+    @Operation(
+        summary = "Get deployment and app status for polling",
+        description = "Lightweight endpoint optimized for frequent polling. Returns current deployment status (BUILDING, DEPLOYING, SUCCESS, FAILED) and app health status (RUNNING, STOPPED, ERRORED) with minimal payload."
+    )
+    @ApiResponses(
+        value = {
+            @ApiResponse(
+                responseCode = "200",
+                description = "Successfully retrieved status",
+                content = @Content(
+                    schema = @Schema(implementation = AppStatusDto.class)
+                )
+            ),
+            @ApiResponse(
+                responseCode = "404",
+                description = "Application not found or no deployments exist",
+                content = @Content(
+                    schema = @Schema(
+                        implementation = ProblemDetailResponse.class
+                    )
+                )
+            ),
+            @ApiResponse(
+                responseCode = "401",
+                description = "Unauthorized",
+                content = @Content
+            ),
+        }
+    )
+    public AppStatusDto getAppStatus(@PathVariable Integer appId) {
+        log.atDebug()
+            .setMessage("Fetching app and deployment status")
+            .addKeyValue("action", "get_app_status")
+            .addKeyValue("app_id", appId)
+            .log();
+
+        var app = appService.getApp(appId);
+        var latestDeployment = deploymentService.getLatestDeployment(appId);
+
+        var status = new AppStatusDto(
+            new AppStatusDto.AppInfo(app.getStatus(), app.getUrl()),
+            new AppStatusDto.DeploymentInfo(
+                latestDeployment.getId(),
+                latestDeployment.getStatus(),
+                latestDeployment.getCreatedAt()
+            )
+        );
+
+        log.atDebug()
+            .setMessage("Successfully retrieved app and deployment status")
+            .addKeyValue("action", "get_app_status_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("deployment_id", status.deployment().id())
+            .addKeyValue("deployment_status", status.deployment().status())
+            .addKeyValue("app_status", status.app().status())
+            .log();
+
+        return status;
     }
 
     @PostMapping
