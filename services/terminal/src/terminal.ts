@@ -111,7 +111,7 @@ app.get('/terminal', async (c, next) => {
 
     const currentCount = userConnectionCounts.get(userId) || 0;
     if (currentCount >= MAX_CONCURRENT_SESSIONS) {
-        return c.text('Too Many Requests: Maximum terminal sessions reached.', 429);
+        return c.text('Too Many Requests: You are only allowd 2 active terminals simultaneously.', 429);
     }
 
     await next();
