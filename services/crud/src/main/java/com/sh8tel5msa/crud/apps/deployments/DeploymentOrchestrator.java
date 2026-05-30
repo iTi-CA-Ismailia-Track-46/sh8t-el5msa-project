@@ -88,6 +88,7 @@ public class DeploymentOrchestrator {
 
         var initialStatus = switch (resp.status()) {
             case DeployStatus.Building _ -> BuildStatus.BUILDING;
+            case DeployStatus.Deploying _ -> BuildStatus.DEPLOYING;
             case DeployStatus.Running _ -> BuildStatus.SUCCESS;
             case DeployStatus.Failed _ -> BuildStatus.FAILED;
         };
@@ -160,8 +161,7 @@ public class DeploymentOrchestrator {
             targetDeployment.getCommitSha(),
             null,
             targetDeployment.getImageTag(),
-            BuildStatus
-                .SUCCESS, // Rollback deployments are considered successful in terms of triggering
+            BuildStatus.SUCCESS, // Rollback deployments are considered successful in terms of triggering
             targetDeployment.getEnvSnapshot(),
             TriggerType.ROLLBACK,
             targetDeployment.getCommitMessage(),

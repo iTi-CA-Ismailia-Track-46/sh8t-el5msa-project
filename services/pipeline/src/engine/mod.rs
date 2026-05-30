@@ -2,7 +2,7 @@ use crate::api::Context;
 use crate::api::dtos::{AppTypeDto, BuildStatusDto};
 use crate::engine::deploy::{create_deployment, create_http_route};
 use crate::engine::types::{DeployParams, DeploymentTaskParams};
-use crate::engine::watch::wait_for_job;
+use crate::engine::watch::{wait_for_deployment, wait_for_job};
 use tracing::{error, info, info_span, instrument};
 
 pub use build::create_build_job;
@@ -30,7 +30,9 @@ pub fn spawn_pipeline(
 
         let (image_tag, status) = match app_type {
             AppTypeDto::Server(_) => {
-                match orchestrate_server_pipeline(&context, &job_name, params).await {
+                match orchestrate_server_pipeline(&context, &job_name, params, &correlation_id)
+                    .await
+                {
                     Ok((image_tag, url)) => (Some(image_tag), BuildStatusDto::Running { url }),
                     Err(reason) => (None, BuildStatusDto::Failed { reason }),
                 }
@@ -73,6 +75,7 @@ pub async fn orchestrate_server_pipeline(
     context: &Context,
     job_name: &str,
     params: DeploymentTaskParams,
+    correlation_id: &str,
 ) -> Result<(String, String), String> {
     let orchestration_span = info_span!(
         "pipeline.orchestration",
@@ -125,7 +128,43 @@ pub async fn orchestrate_server_pipeline(
             )
             .await
             {
-                Ok(url) => url,
+                Ok(url) => {
+                    info!(
+                        app_name = %params.app_name,
+                        image = %image_name,
+                        "updating build status to deploying"
+                    );
+                    context
+                        .crud_api_client
+                        .update_status(
+                            job_name,
+                            BuildStatusDto::Deploying,
+                            Some(image_name.clone()),
+                            correlation_id,
+                        )
+                        .await
+                        .map_err(|e| e.to_string())?;
+
+                    info!(
+                        app_name = %params.app_name,
+                        namespace = %context.config.apps_namespace,
+                        "starting deployment wait"
+                    );
+                    wait_for_deployment(
+                        context.kube_client.clone(),
+                        &params.app_name,
+                        &context.config.apps_namespace,
+                        context.config.deployment_wait_timeout,
+                    )
+                    .await?;
+
+                    info!(
+                        app_name = %params.app_name,
+                        url = %url,
+                        "deployment complete, application is running"
+                    );
+                    url
+                }
                 Err(e) => {
                     error!(
                         error = %e,

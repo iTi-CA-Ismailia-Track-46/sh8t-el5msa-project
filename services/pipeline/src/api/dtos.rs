@@ -111,7 +111,9 @@ pub struct DeployResponseDto {
 pub enum BuildStatusDto {
     /// Build job is queued or in progress
     Building,
-    /// Build completed successfully, application is running
+    /// Build Completed successfully, application is being deployed
+    Deploying,
+    /// Deployment completed successfully, application is running
     Running { url: String },
     /// Build failed
     Failed { reason: String },
