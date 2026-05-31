@@ -61,6 +61,9 @@
 	const activeStates = new Set(['BUILDING', 'DEPLOYING']);
 	let lastStatus: components['schemas']['DeploymentDto']['status'] | undefined = undefined;
 
+	const activeStates = new Set(['BUILDING', 'DEPLOYING']);
+	let lastRefreshedActiveStatus: string | null = null;
+
 	const pollAppStatus = async () => {
 		const appId = page.params.id;
 		if (!appId || !data.details) return;
