@@ -35,10 +35,10 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		get?: never;
+		get: operations['getInstallation'];
 		put?: never;
 		post: operations['addInstallationToUser'];
-		delete?: never;
+		delete: operations['removeInstallationFromUser'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -455,6 +455,11 @@ export interface components {
 			repoUrl?: string;
 			branch?: string;
 		};
+		GetInstallationDto: {
+			installationId?: string;
+			username?: string;
+			avatarUrl?: string;
+		};
 		AppDetailsDto: {
 			app: components['schemas']['AppDto'];
 			deployment: components['schemas']['DeploymentDto'];
@@ -584,6 +589,26 @@ export interface operations {
 			};
 		};
 	};
+	getInstallation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GetInstallationDto'];
+				};
+			};
+		};
+	};
 	addInstallationToUser: {
 		parameters: {
 			query?: never;
@@ -596,6 +621,24 @@ export interface operations {
 				'application/json': components['schemas']['AddInstallationDto'];
 			};
 		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	removeInstallationFromUser: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
 		responses: {
 			/** @description OK */
 			200: {
