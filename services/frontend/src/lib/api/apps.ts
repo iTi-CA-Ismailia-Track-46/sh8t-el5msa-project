@@ -193,12 +193,12 @@ export const getDeploymentLogs = async (
 	return data || [];
 };
 
-export const getLatestDeployment = async (
+export const getAppStatus = async (
 	token: string,
 	appId: string
-): Promise<components['schemas']['DeploymentDto']> => {
+): Promise<components['schemas']['AppStatusDto']> => {
 	const client = createApiClient(token);
-	const { data, error, response } = await client.GET('/apps/{appId}/deployments/latest', {
+	const { data, error, response } = await client.GET('/apps/{appId}/deployments/status', {
 		params: { path: { appId: parseInt(appId) } }
 	});
 	if (error) throw new ApiError(response.status, error as any);

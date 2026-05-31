@@ -6,6 +6,7 @@ import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentOrchestrator;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentService;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
+import com.sh8tel5msa.crud.apps.dto.AppStatusDto;
 import com.sh8tel5msa.crud.apps.dto.DeploymentDto;
 import com.sh8tel5msa.crud.common.dto.PaginatedResponse;
 import com.sh8tel5msa.crud.common.errors.ErrorResponses.ProblemDetailResponse;
@@ -99,16 +100,19 @@ public class AppDeploymentController {
         return deployments;
     }
 
-    @GetMapping("/latest")
+    @GetMapping("/status")
     @Operation(
-        summary = "Get latest deployment",
-        description = "Retrieves the most recent deployment for a specific application."
+        summary = "Get deployment and app status for polling",
+        description = "Lightweight endpoint optimized for frequent polling. Returns current deployment status (BUILDING, DEPLOYING, SUCCESS, FAILED) and app health status (RUNNING, STOPPED, ERRORED) with minimal payload."
     )
     @ApiResponses(
         value = {
             @ApiResponse(
                 responseCode = "200",
-                description = "Successfully retrieved latest deployment"
+                description = "Successfully retrieved status",
+                content = @Content(
+                    schema = @Schema(implementation = AppStatusDto.class)
+                )
             ),
             @ApiResponse(
                 responseCode = "404",
@@ -126,22 +130,35 @@ public class AppDeploymentController {
             ),
         }
     )
-    public DeploymentDto getLatestDeployment(@PathVariable Integer appId) {
+    public AppStatusDto getAppStatus(@PathVariable Integer appId) {
         log.atDebug()
-            .setMessage("Fetching latest deployment")
-            .addKeyValue("action", "get_latest_deployment")
+            .setMessage("Fetching app and deployment status")
+            .addKeyValue("action", "get_app_status")
             .addKeyValue("app_id", appId)
             .log();
-        var deployment = appMapper.toDto(
-            deploymentService.getLatestDeployment(appId)
+
+        var app = appService.getApp(appId);
+        var latestDeployment = deploymentService.getLatestDeployment(appId);
+
+        var status = new AppStatusDto(
+            new AppStatusDto.AppInfo(app.getStatus(), app.getUrl()),
+            new AppStatusDto.DeploymentInfo(
+                latestDeployment.getId(),
+                latestDeployment.getStatus(),
+                latestDeployment.getCreatedAt()
+            )
         );
-        log.atInfo()
-            .setMessage("Successfully retrieved latest deployment")
-            .addKeyValue("action", "get_latest_deployment_success")
+
+        log.atDebug()
+            .setMessage("Successfully retrieved app and deployment status")
+            .addKeyValue("action", "get_app_status_success")
             .addKeyValue("app_id", appId)
-            .addKeyValue("deployment_id", deployment.id())
+            .addKeyValue("deployment_id", status.deployment().id())
+            .addKeyValue("deployment_status", status.deployment().status())
+            .addKeyValue("app_status", status.app().status())
             .log();
-        return deployment;
+
+        return status;
     }
 
     @PostMapping

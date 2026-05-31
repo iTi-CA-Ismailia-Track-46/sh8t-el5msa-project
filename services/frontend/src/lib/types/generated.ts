@@ -264,7 +264,7 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/apps/{appId}/deployments/latest': {
+	'/apps/{appId}/deployments/status': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -272,10 +272,10 @@ export interface paths {
 			cookie?: never;
 		};
 		/**
-		 * Get latest deployment
-		 * @description Retrieves the most recent deployment for a specific application.
+		 * Get deployment and app status for polling
+		 * @description Lightweight endpoint optimized for frequent polling. Returns current deployment status (BUILDING, DEPLOYING, SUCCESS, FAILED) and app health status (RUNNING, STOPPED, ERRORED) with minimal payload.
 		 */
-		get: operations['getLatestDeployment'];
+		get: operations['getAppStatus'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -400,9 +400,12 @@ export interface components {
 			updatedAt: string;
 		};
 		DeploymentInfo: {
-			jobName: string;
+			/** Format: int32 */
+			id?: number;
 			/** @enum {string} */
-			initialStatus: 'BUILDING' | 'SUCCESS' | 'FAILED';
+			status?: 'BUILDING' | 'DEPLOYING' | 'SUCCESS' | 'FAILED';
+			/** Format: date-time */
+			createdAt?: string;
 		};
 		/** @description Error response when GitHub validation fails */
 		GitHubValidationErrorResponse: {
@@ -430,7 +433,7 @@ export interface components {
 			commitSha: string;
 			imageTag?: string;
 			/** @enum {string} */
-			status: 'BUILDING' | 'SUCCESS' | 'FAILED';
+			status: 'BUILDING' | 'DEPLOYING' | 'SUCCESS' | 'FAILED';
 			/** @enum {string} */
 			triggeredBy: 'INITIAL' | 'MANUAL' | 'PUSH' | 'ROLLBACK';
 			/** Format: date-time */
@@ -475,6 +478,15 @@ export interface components {
 			pageSize: number;
 			isLast: boolean;
 			isFirst: boolean;
+		};
+		AppInfo: {
+			/** @enum {string} */
+			status?: 'PENDING' | 'BUILDING' | 'RUNNING' | 'FAILED' | 'STOPPED';
+			url?: string;
+		};
+		AppStatusDto: {
+			app?: components['schemas']['AppInfo'];
+			deployment?: components['schemas']['DeploymentInfo'];
 		};
 	};
 	responses: never;
@@ -1124,7 +1136,7 @@ export interface operations {
 			};
 		};
 	};
-	getLatestDeployment: {
+	getAppStatus: {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -1135,13 +1147,13 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description Successfully retrieved latest deployment */
+			/** @description Successfully retrieved status */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
-					'*/*': components['schemas']['DeploymentDto'];
+					'*/*': components['schemas']['AppStatusDto'];
 				};
 			};
 			/** @description Unauthorized */

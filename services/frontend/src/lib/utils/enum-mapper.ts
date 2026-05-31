@@ -12,6 +12,7 @@ export const getStatusLabel = (status?: string) => {
 	const map: Record<string, string> = {
 		PENDING: 'Pending',
 		BUILDING: 'Building',
+		DEPLOYING: 'Deploying',
 		RUNNING: 'Running',
 		FAILED: 'Failed',
 		STOPPED: 'Stopped',
