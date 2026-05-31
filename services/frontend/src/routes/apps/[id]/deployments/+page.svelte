@@ -1,11 +1,9 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { getAppDeployments, getAppDetails, rollbackDeployment } from '$lib/api/apps';
 	import { ApiError } from '$lib/api/error';
-	import { getAccessToken } from '$lib/auth/token';
 	import { Button } from '$lib/components/ui/button';
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import {
@@ -19,27 +17,43 @@
 	import { toast } from 'svelte-sonner';
 	import { Check, Copy, Terminal, Undo2, User } from 'lucide-svelte';
 	import type { components } from '$lib/types/generated';
-	import { getStatusLabel, getTriggerLabel } from '$lib/utils/enum-mapper';
+	import { getStatusLabel, getTriggerLabel, getStatusStyles } from '$lib/utils/enum-mapper';
 	import { getRelativeTime } from '$lib/utils/time';
+	import { createApiClient } from '$lib/api/client';
 
+	let { data } = $props();
+
+	const api = createApiClient(fetch);
 	const appId = $derived(page.params.id as string);
-	let appDetails = $state<components['schemas']['AppDetailsDto'] | null>(null);
-	let deploymentsPage = $state<components['schemas']['PaginatedResponseDeploymentDto'] | null>(
-		null
+	let appDetailsOverride = $state.raw<{
+		appId: string;
+		data: components['schemas']['AppDetailsDto'];
+	} | null>(null);
+	let deploymentsPageOverride = $state.raw<{
+		appId: string;
+		data: components['schemas']['PaginatedResponseDeploymentDto'];
+	} | null>(null);
+	let currentPageOverride = $state.raw<{ appId: string; value: number } | null>(null);
+
+	let appDetails = $derived(
+		appDetailsOverride?.appId === appId ? appDetailsOverride.data : (data.appDetails ?? null)
 	);
-	let loading = $state(true);
-	let currentPage = $state(0);
+	let deploymentsPage = $derived(
+		deploymentsPageOverride?.appId === appId
+			? deploymentsPageOverride.data
+			: (data.deploymentsPage ?? null)
+	);
+	const deploymentsFromData = $derived(data.deploymentsPage ?? null);
+	let loadingOverride = $state<boolean | null>(null);
+	let loading = $derived(loadingOverride ?? !deploymentsFromData);
+	let currentPage = $derived(
+		currentPageOverride?.appId === appId ? currentPageOverride.value : (data.pageNumber ?? 0)
+	);
 	let copiedKey = $state<string | null>(null);
 	let rollingBackId = $state<number | null>(null);
 	let deploymentIdToRollback = $state<number | null>(null);
 
 	const loadData = async (pageToLoad: number) => {
-		const token = getAccessToken();
-		if (!token) {
-			await goto(resolve('/login'));
-			return;
-		}
-
 		if (!appId) {
 			toast.error('App ID is required');
 			loading = false;
@@ -49,49 +63,36 @@
 		loading = true;
 		try {
 			const [details, deps] = await Promise.all([
-				getAppDetails(token, appId),
-				getAppDeployments(token, appId, pageToLoad)
+				getAppDetails(api, appId),
+				getAppDeployments(api, appId, pageToLoad)
 			]);
-			appDetails = details;
-			console.log(deps);
-			deploymentsPage = deps;
-			currentPage = pageToLoad;
+			appDetailsOverride = { appId, data: details };
+			deploymentsPageOverride = { appId, data: deps };
+			currentPageOverride = { appId, value: pageToLoad };
 		} catch (err) {
 			const message = err instanceof ApiError ? err.message : 'Failed to load deployments';
 			toast.error(message);
 		} finally {
-			loading = false;
+			loadingOverride = false;
 		}
 	};
 
 	const onRollback = async (deploymentId: number) => {
-		const token = getAccessToken();
-		if (!token) return;
-
 		rollingBackId = deploymentId;
 		try {
-			await rollbackDeployment(token, appId, deploymentId.toString());
+			await rollbackDeployment(api, appId, deploymentId.toString());
 			toast.success('Rollback triggered successfully');
 			await loadData(currentPage);
 		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
 			const message = err instanceof ApiError ? err.message : 'Rollback failed';
 			toast.error(message);
 		} finally {
 			rollingBackId = null;
 		}
-	};
-
-	onMount(() => {
-		loadData(0);
-	});
-
-	const getStatusColor = (status: string) => {
-		const lower = status?.toLowerCase() || '';
-		if (lower.includes('success'))
-			return 'text-emerald-600 bg-emerald-500/10 border-emerald-500/20';
-		if (lower.includes('failed') || lower.includes('error'))
-			return 'text-rose-600 bg-rose-500/10 border-rose-500/20';
-		return 'text-blue-600 bg-blue-500/10 border-blue-500/20';
 	};
 
 	const copyToClipboard = async (text: string, key: string) => {
@@ -146,7 +147,7 @@
 								<tr class="transition hover:bg-muted/40">
 									<td class="py-4 pl-2">
 										<span
-											class={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStatusColor(
+											class={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStatusStyles(
 												dep.status
 											)}`}
 										>

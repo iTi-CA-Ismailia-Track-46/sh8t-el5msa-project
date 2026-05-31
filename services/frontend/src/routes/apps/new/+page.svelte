@@ -1,13 +1,10 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { createApp } from '$lib/api/apps';
 	import { ApiError } from '$lib/api/error';
 	import type { ApiProblemDetail } from '$lib/types/api';
-	import { redirectIfAnonymous } from '$lib/auth/guards';
-	import { getAccessToken } from '$lib/auth/token';
-	import { getRepositories, type Repository } from '$lib/api/github';
+	import type { Repository } from '$lib/api/github';
 	import { Button } from '$lib/components/ui/button';
 	import {
 		Card,
@@ -23,6 +20,10 @@
 	import { Trash2, Plus, ArrowLeft, AlertCircle, Loader2 } from 'lucide-svelte';
 	import { getAppTypeLabel, getStatusLabel } from '$lib/utils/enum-mapper';
 	import { createAppSchema, type CreateAppValues } from '$lib/schemas/app';
+	import { createApiClient } from '$lib/api/client';
+
+	let { data } = $props();
+	const api = createApiClient(fetch);
 
 	let form = $state<CreateAppValues>({
 		appName: '',
@@ -38,58 +39,30 @@
 	});
 
 	let loading = $state(false);
-	let loadingRepos = $state(false);
-	let repos = $state<Repository[]>([]);
+	const loadingRepos = false;
 	let selectedRepoUrl = $state<string>('');
 	let manualRepoEntry = $state(false);
 	let errors = $state<Record<string, string>>({});
-	let installationUrl = $state<string | null>(null);
+	let installationUrlOverride = $state<string | null>(null);
 
-	onMount(async () => {
-		await redirectIfAnonymous();
-		const token = getAccessToken();
-		if (token) {
-			await fetchRepos(token);
-		}
-	});
+	let repos = $derived(data.repos ?? []);
+	let installationUrl = $derived(installationUrlOverride ?? data.installationUrl ?? null);
 
-	async function fetchRepos(token: string) {
-		loadingRepos = true;
-		installationUrl = null;
-		try {
-			repos = await getRepositories(token);
-		} catch (err) {
-			console.error('Failed to fetch repositories:', err);
-			if (err instanceof ApiError) {
-				const detail = err.detail as ApiProblemDetail;
-				if (detail && detail.installationUrl) {
-					installationUrl = detail.installationUrl;
-					toast.error(detail.detail || 'GitHub App installation required to list repositories.');
-				} else {
-					toast.error(err.message || 'Failed to fetch GitHub repositories');
-				}
-			} else {
-				toast.error('An unexpected error occurred while fetching repositories.');
+	const handleRepoChange = (value: string) => {
+		selectedRepoUrl = value;
+		const repo = repos.find((r) => r.repoUrl === value);
+		if (repo) {
+			form.repoUrl = repo.repoUrl || '';
+			form.branch = repo.branch || 'main';
+			// Pre-fill app name from repo name if empty
+			if (!form.appName && repo.repoUrl) {
+				const parts = repo.repoUrl.split('/');
+				form.appName = parts[parts.length - 1];
 			}
-		} finally {
-			loadingRepos = false;
+		} else {
+			form.repoUrl = value || '';
 		}
-	}
-
-	$effect(() => {
-		if (selectedRepoUrl) {
-			const repo = repos.find((r) => r.repoUrl === selectedRepoUrl);
-			if (repo) {
-				form.repoUrl = repo.repoUrl || '';
-				form.branch = repo.branch || 'main';
-				// Pre-fill app name from repo name if empty
-				if (!form.appName && repo.repoUrl) {
-					const parts = repo.repoUrl.split('/');
-					form.appName = parts[parts.length - 1];
-				}
-			}
-		}
-	});
+	};
 
 	const addEnvVar = () => {
 		form.envVars = [...form.envVars, { name: '', value: '' }];
@@ -116,16 +89,9 @@
 			return;
 		}
 
-		const token = getAccessToken();
-		if (!token) {
-			loading = false;
-			await goto(resolve('/login'));
-			return;
-		}
-
 		try {
 			const data = result.data;
-			const response = await createApp(token, {
+			const response = await createApp(api, {
 				appName: data.appName,
 				repoUrl: data.repoUrl,
 				branch: data.branch,
@@ -137,15 +103,18 @@
 				buildCommand: data.appType === 'STATIC' ? data.buildCommand : undefined,
 				outputDir: data.appType === 'STATIC' ? data.outputDir : undefined
 			});
-			toast.success(
-				`App created. Initial deployment: ${getStatusLabel(response.deployment.initialStatus)}`
-			);
+			const deploymentStatus = response.deployment?.status ?? 'PENDING';
+			toast.success(`App created. Initial deployment: ${getStatusLabel(deploymentStatus)}`);
 			await goto(resolve('/apps/[id]', { id: String(response.app.id) }));
 		} catch (err) {
 			if (err instanceof ApiError) {
+				if (err.status === 401) {
+					await goto(resolve('/login'));
+					return;
+				}
 				const detail = err.detail as ApiProblemDetail;
 				if (detail && detail.installationUrl) {
-					installationUrl = detail.installationUrl;
+					installationUrlOverride = detail.installationUrl;
 					toast.error(detail.detail || 'GitHub App installation required');
 				} else {
 					toast.error(err.message);
@@ -263,7 +232,7 @@
 							</div>
 
 							{#if !manualRepoEntry}
-								<Root type="single" bind:value={selectedRepoUrl}>
+								<Root type="single" bind:value={selectedRepoUrl} onValueChange={handleRepoChange}>
 									<SelectTrigger id="repoUrl" class="w-full">
 										<span class="truncate">
 											{loadingRepos

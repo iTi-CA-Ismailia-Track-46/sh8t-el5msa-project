@@ -1,13 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { writable } from 'svelte/store';
 	import LogViewer from '$lib/components/log-viewer.svelte';
-	import { getAppContext } from '$lib/contexts/app-context';
 
-	const appContext = getAppContext();
-	const detailsStore = appContext?.details ?? writable(null);
+	let { data } = $props();
+	const details = $derived(data.details);
 
-	const appName = $derived($detailsStore?.app.appName || 'application');
+	const appName = $derived(details?.app.appName || 'application');
 	const downloadName = $derived(`${appName}-logs`);
 
 	const appId = $derived(page.params.id || '');
