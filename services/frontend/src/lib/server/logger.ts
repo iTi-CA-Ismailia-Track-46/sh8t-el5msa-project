@@ -7,7 +7,7 @@ const LOG_FORMAT = (process.env.LOG_FORMAT ?? 'json').toLowerCase();
 
 type LogLevel = 'info' | 'warn' | 'error';
 
-const writeLog = (level: LogLevel, payload: Record<string, unknown>): void => {
+export const writeLog = (level: LogLevel, payload: Record<string, unknown>): void => {
 	const timestamp = new Date().toISOString();
 	const normalizedLevel = level.toUpperCase();
 

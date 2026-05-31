@@ -1,30 +1,16 @@
-import { browser } from '$app/environment';
-import { goto } from '$app/navigation';
-import { resolve } from '$app/paths';
-import { getAccessToken } from './token';
+import { redirect } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
 
-export const redirectIfAnonymous = async (): Promise<boolean> => {
-	if (!browser) {
-		return false;
+export const requireAuth = (event: RequestEvent): string => {
+	const token = event.locals.token;
+	if (!token) {
+		throw redirect(302, '/login');
 	}
-
-	if (!getAccessToken()) {
-		await goto(resolve('/login'));
-		return false;
-	}
-
-	return true;
+	return token;
 };
 
-export const redirectIfAuthenticated = async (): Promise<boolean> => {
-	if (!browser) {
-		return false;
+export const redirectIfAuthenticated = (event: RequestEvent): void => {
+	if (event.locals.token) {
+		throw redirect(302, '/apps');
 	}
-
-	if (getAccessToken()) {
-		await goto(resolve('/apps'));
-		return true;
-	}
-
-	return false;
 };

@@ -33,3 +33,17 @@ export const getTriggerLabel = (trigger?: string) => {
 	};
 	return map[trigger.toUpperCase()] || trigger;
 };
+
+export const getStatusStyles = (status: string) => {
+	const lower = status?.toLowerCase() || '';
+	if (lower.includes('success') || lower.includes('running')) {
+		return 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20';
+	}
+	if (lower.includes('failed') || lower.includes('error')) {
+		return 'bg-rose-500/10 text-rose-600 border-rose-500/20';
+	}
+	if (lower.includes('pending') || lower.includes('building') || lower.includes('deploying')) {
+		return 'bg-blue-500/10 text-blue-600 border-blue-500/20';
+	}
+	return 'bg-muted text-muted-foreground border-border';
+};

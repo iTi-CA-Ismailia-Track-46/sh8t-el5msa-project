@@ -1,3 +1,4 @@
+import { ACCESS_COOKIE } from '$lib/auth/cookies';
 import { getOrCreateCorrelationId, logHttp, setCorrelationHeaders } from '$lib/server/logger';
 
 export const proxyJson = async (
@@ -11,8 +12,22 @@ export const proxyJson = async (
 	const authHeader = request.headers.get('authorization');
 	const cookieHeader = request.headers.get('cookie');
 
+	const accessToken = (() => {
+		if (!cookieHeader) return null;
+		const cookies = cookieHeader.split(';').map((part) => part.trim());
+		for (const cookie of cookies) {
+			const [key, ...valueParts] = cookie.split('=');
+			if (key === ACCESS_COOKIE) {
+				return decodeURIComponent(valueParts.join('='));
+			}
+		}
+		return null;
+	})();
+
 	if (authHeader) {
 		headers.set('authorization', authHeader);
+	} else if (accessToken) {
+		headers.set('authorization', `Bearer ${accessToken}`);
 	}
 	if (cookieHeader) {
 		headers.set('cookie', cookieHeader);
