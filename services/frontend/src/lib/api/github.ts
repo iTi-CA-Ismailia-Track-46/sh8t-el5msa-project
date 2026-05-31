@@ -27,3 +27,10 @@ export const getRepositories = async (token: string): Promise<Repository[]> => {
 	if (error) throw new ApiError(status, error);
 	return data || [];
 };
+
+export const removeInstallationFromUser = async (token: string): Promise<void> => {
+	const client = createApiClient(token);
+	const { error, response } = await client.DELETE('/github/installations');
+	const status = response.status;
+	if (error) throw new ApiError(status, error);
+};
