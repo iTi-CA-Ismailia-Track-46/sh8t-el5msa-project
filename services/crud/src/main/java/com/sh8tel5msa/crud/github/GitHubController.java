@@ -122,6 +122,31 @@ public class GitHubController {
         }
     }
 
+    @GetMapping("/installations")
+    public GetInstallationDto getInstallation() {
+        var user = userService.getCurrentUser();
+        log.info("Fetching GitHub installation for user {}", user.getId());
+
+        var installationId = user.getGithubInstallationId();
+        if (installationId == null) {
+            log.warn("No GitHub installation found for user {}", user.getId());
+            return new GetInstallationDto(null, null, null);
+        }
+
+        log.debug("User github username: {}", user.getGithubUsername());
+        log.info(
+            "Returning installation {} for user {}",
+            installationId,
+            user.getId()
+        );
+
+        return new GetInstallationDto(
+            installationId,
+            user.getGithubUsername(),
+            user.getGithubAvatarUrl()
+        );
+    }
+
     @DeleteMapping("/installations")
     public void removeInstallationFromUser() {
         log.info("Removing GitHub installation for user");
