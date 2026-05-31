@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -117,6 +118,44 @@ public class GitHubController {
                 throw new GitHubValidationException("GitHub App not installed");
             }
 
+            throw e;
+        }
+    }
+
+    @GetMapping("/installations")
+    public GetInstallationDto getInstallation() {
+        var user = userService.getCurrentUser();
+        log.info("Fetching GitHub installation for user {}", user.getId());
+
+        var installationId = user.getGithubInstallationId();
+        if (installationId == null) {
+            log.warn("No GitHub installation found for user {}", user.getId());
+            return new GetInstallationDto(null, null, null);
+        }
+
+        log.debug("User github username: {}", user.getGithubUsername());
+        log.info(
+            "Returning installation {} for user {}",
+            installationId,
+            user.getId()
+        );
+
+        return new GetInstallationDto(
+            installationId,
+            user.getGithubUsername(),
+            user.getGithubAvatarUrl()
+        );
+    }
+
+    @DeleteMapping("/installations")
+    public void removeInstallationFromUser() {
+        log.info("Removing GitHub installation for user");
+
+        try {
+            userService.updateUserInfo(null, null, null);
+            log.info("Successfully removed GitHub installation for user {}");
+        } catch (Exception e) {
+            log.error("Failed to remove GitHub installation for user {}", e);
             throw e;
         }
     }
