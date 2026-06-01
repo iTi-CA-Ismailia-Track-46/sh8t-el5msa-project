@@ -8,7 +8,7 @@ import type { ApiProblemDetail } from '$lib/types/api';
 import { clearAuthCookies } from '$lib/auth/cookies';
 import { superValidate, message } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
-import { createAppSchema } from '$lib/schemas/app';
+import { createAppSchema, type CreateAppValues } from '$lib/schemas/app';
 import { fail } from '@sveltejs/kit';
 
 export const load: PageServerLoad = async (event) => {
@@ -36,7 +36,7 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions = {
 	default: async (event) => {
-		const form = await superValidate(event, zod4(createAppSchema));
+		const form = await superValidate(event.request, zod4(createAppSchema));
 		if (!form.valid) {
 			return fail(400, { form });
 		}

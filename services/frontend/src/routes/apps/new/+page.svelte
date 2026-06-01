@@ -21,6 +21,7 @@
 
 	let { data } = $props();
 
+	// svelte-ignore state_referenced_locally
 	const { form, enhance, errors, delayed } = superForm(data.form, {
 		validators: zod4Client(createAppSchema),
 		onResult: ({ result }) => {
@@ -126,6 +127,7 @@
 						<Label for="appName" class="text-sm font-medium">Application Name</Label>
 						<Input
 							id="appName"
+							name="appName"
 							placeholder="my-application"
 							bind:value={$form.appName}
 							disabled={$delayed}
@@ -143,6 +145,7 @@
 						<Label for="rootDirectory" class="text-sm font-medium">Root Directory</Label>
 						<Input
 							id="rootDirectory"
+							name="rootDirectory"
 							placeholder="."
 							bind:value={$form.rootDirectory}
 							disabled={$delayed}
@@ -173,7 +176,12 @@
 							</div>
 
 							{#if !manualRepoEntry}
-								<Root type="single" bind:value={$form.repoUrl} onValueChange={handleRepoChange}>
+								<Root
+									type="single"
+									bind:value={$form.repoUrl}
+									onValueChange={handleRepoChange}
+									name="repoUrl"
+								>
 									<SelectTrigger id="repoUrl" class="w-full">
 										<span class="truncate">
 											{getRepoDisplayName($form.repoUrl)}
@@ -211,10 +219,12 @@
 										{/if}
 									</SelectContent>
 								</Root>
+								<input type="hidden" name="branch" bind:value={$form.branch} />
 							{:else}
 								<div class="space-y-4">
 									<Input
 										id="repoUrl"
+										name="repoUrl"
 										placeholder="https://github.com/org/repo"
 										bind:value={$form.repoUrl}
 										disabled={$delayed}
@@ -224,6 +234,7 @@
 										<Label for="branch" class="text-sm font-medium">Branch</Label>
 										<Input
 											id="branch"
+											name="branch"
 											placeholder="main"
 											bind:value={$form.branch}
 											disabled={$delayed}
@@ -248,7 +259,7 @@
 
 						<div class="space-y-2">
 							<Label for="appType" class="text-sm font-medium">Application Type</Label>
-							<Root type="single" bind:value={$form.appType}>
+							<Root type="single" bind:value={$form.appType} name="appType">
 								<SelectTrigger id="appType" class="w-full">
 									<span>{getAppTypeLabel($form.appType)}</span>
 								</SelectTrigger>
@@ -279,6 +290,7 @@
 							<Label for="dockerfilePath" class="text-sm font-medium">Dockerfile Path</Label>
 							<Input
 								id="dockerfilePath"
+								name="dockerfilePath"
 								placeholder="Dockerfile"
 								bind:value={$form.dockerfilePath}
 								disabled={$delayed}
@@ -299,6 +311,7 @@
 							<Label for="port" class="text-sm font-medium">Port</Label>
 							<Input
 								id="port"
+								name="port"
 								type="text"
 								inputmode="numeric"
 								pattern="[0-9]*"
@@ -322,6 +335,7 @@
 							<Label for="buildCommand" class="text-sm font-medium">Build Command</Label>
 							<Input
 								id="buildCommand"
+								name="buildCommand"
 								placeholder="npm run build"
 								bind:value={$form.buildCommand}
 								disabled={$delayed}
@@ -342,6 +356,7 @@
 							<Label for="outputDir" class="text-sm font-medium">Output Directory</Label>
 							<Input
 								id="outputDir"
+								name="outputDir"
 								placeholder="dist"
 								bind:value={$form.outputDir}
 								disabled={$delayed}
@@ -392,6 +407,7 @@
 											>Name</Label
 										>
 										<Input
+											name="envVars[{index}].name"
 											placeholder="VARIABLE_NAME"
 											bind:value={envVar.name}
 											disabled={$delayed}
@@ -407,7 +423,12 @@
 										<Label class="text-[10px] tracking-wider text-muted-foreground uppercase"
 											>Value</Label
 										>
-										<Input placeholder="value" bind:value={envVar.value} disabled={$delayed} />
+										<Input
+											name="envVars[{index}].value"
+											placeholder="value"
+											bind:value={envVar.value}
+											disabled={$delayed}
+										/>
 									</div>
 									<Button
 										type="button"
