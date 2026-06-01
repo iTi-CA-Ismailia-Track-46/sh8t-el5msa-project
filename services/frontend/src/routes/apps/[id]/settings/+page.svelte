@@ -37,13 +37,33 @@
 	let updating = $state(false);
 	let updateError = $state<string | null>(null);
 
-	let branch = $state('');
-	let rootDirectory = $state('');
-	let port = $state('');
-	let dockerfilePath = $state('');
-	let buildCommand = $state('');
-	let outDir = $state('');
-	let envLoading = $state(false);
+	const app = $derived(details?.app);
+	const isServerApp = $derived(app?.appType === 'SERVER');
+	const isStaticApp = $derived(app?.appType === 'STATIC');
+
+	let branch = $derived(app?.branch || '');
+	let rootDirectory = $derived(app?.rootDirectory || '');
+	let port = $derived(
+		isServerApp && app?.appConfig && 'port' in app.appConfig
+			? (app.appConfig.port?.toString() ?? '')
+			: ''
+	);
+	let dockerfilePath = $derived(
+		isServerApp && app?.appConfig && 'dockerfilePath' in app.appConfig
+			? (app.appConfig.dockerfilePath ?? '')
+			: ''
+	);
+	let buildCommand = $derived(
+		isStaticApp && app?.appConfig && 'buildCommand' in app.appConfig
+			? (app.appConfig.buildCommand ?? '')
+			: ''
+	);
+	let outDir = $derived(
+		isStaticApp && app?.appConfig && 'outputDir' in app.appConfig
+			? (app.appConfig.outputDir ?? '')
+			: ''
+	);
+
 	let savingEnvVar = $state(false);
 	let deletingEnvVarName = $state<string | null>(null);
 	let newEnvVarName = $state('');
@@ -57,25 +77,6 @@
 	const appName = $derived(details?.app.appName || '');
 	const appType = $derived(details?.app.appType || null);
 	const canDelete = $derived(appName.length > 0 && confirmName === appName);
-
-	const loadEnvVars = async () => {
-		const appId = page.params.id;
-		if (!appId) return;
-
-		envLoading = true;
-		try {
-			envVarsOverride = await getAppEnvVars(api, appId);
-		} catch (err) {
-			if (err instanceof ApiError && err.status === 401) {
-				await goto(resolve('/login'));
-				return;
-			}
-			const message = err instanceof Error ? err.message : 'Failed to load environment variables';
-			toast.error(message);
-		} finally {
-			envLoading = false;
-		}
-	};
 
 	const onAddEnvVar = async () => {
 		const appId = page.params.id;
@@ -94,7 +95,7 @@
 			});
 			newEnvVarName = '';
 			newEnvVarValue = '';
-			await loadEnvVars();
+			await invalidateAll();
 			toast.success('Environment variable saved');
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
@@ -115,7 +116,7 @@
 		deletingEnvVarName = name;
 		try {
 			await deleteAppEnvVar(api, appId, name);
-			await loadEnvVars();
+			await invalidateAll();
 			toast.success('Environment variable removed');
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
@@ -146,28 +147,6 @@
 
 	const toggleReveal = (name: string) => {
 		revealed = { ...revealed, [name]: !revealed[name] };
-	};
-
-	const syncFormFromDetails = () => {
-		const app = details?.app;
-		if (!app) return;
-
-		branch = app.branch || '';
-		rootDirectory = app.rootDirectory || '';
-
-		if (app.appType === 'SERVER' && 'port' in app.appConfig) {
-			port = app.appConfig.port?.toString() ?? '';
-			dockerfilePath = app.appConfig.dockerfilePath ?? '';
-			buildCommand = '';
-			outDir = '';
-		}
-
-		if (app.appType === 'STATIC' && 'buildCommand' in app.appConfig) {
-			buildCommand = app.appConfig.buildCommand ?? '';
-			outDir = app.appConfig.outputDir ?? '';
-			port = '';
-			dockerfilePath = '';
-		}
 	};
 
 	const buildUpdatePayload = () => {
@@ -235,7 +214,6 @@
 		try {
 			await updateApp(api, appId, payload);
 			await invalidateAll();
-			syncFormFromDetails();
 			toast.success('Application updated');
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
@@ -275,10 +253,6 @@
 			deleting = false;
 		}
 	};
-
-	$effect(() => {
-		syncFormFromDetails();
-	});
 </script>
 
 <div class="mx-auto max-w-4xl space-y-6">
@@ -364,13 +338,7 @@
 			<CardDescription>Manage build and runtime environment settings.</CardDescription>
 		</CardHeader>
 		<CardContent class="space-y-4">
-			{#if envLoading}
-				<div class="space-y-2">
-					{#each Array.from({ length: 3 }) as _, i (i)}
-						<Skeleton class="h-10 w-full" />
-					{/each}
-				</div>
-			{:else if envVars.length === 0}
+			{#if envVars.length === 0}
 				<p class="text-sm text-muted-foreground">No environment variables configured.</p>
 			{:else}
 				<div class="overflow-hidden rounded-lg border border-border/60">
@@ -382,7 +350,7 @@
 						<span class="text-right">Actions</span>
 					</div>
 					<div class="divide-y divide-border/60">
-						{#each envVars as envVar (envVar.name)}
+						{#each envVars as envVar, i (envVar.name + i)}
 							<div class="grid grid-cols-[1.5fr_2fr_80px] gap-4 px-4 py-3">
 								<code class="text-sm font-medium text-foreground">{envVar.name}</code>
 								<div class="flex items-center gap-2">

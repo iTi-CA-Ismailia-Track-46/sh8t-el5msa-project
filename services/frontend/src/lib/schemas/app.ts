@@ -10,9 +10,8 @@ export const createAppSchema = z.object({
 			'Must consist of lower case alphanumeric characters or "-", and must start and end with an alphanumeric character'
 		),
 	repoUrl: z
-		.string()
-		.min(1, 'Repository URL is required')
 		.url('Invalid URL')
+		.min(1, 'Repository URL is required')
 		.regex(/https:?\/\/github\.com\/.*/, 'Must be a GitHub repository URL'),
 	branch: z.string().min(1, 'Branch is required'),
 	appType: z.enum(['SERVER', 'STATIC']),

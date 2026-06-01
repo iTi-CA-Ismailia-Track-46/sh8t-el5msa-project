@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
+	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { getAppDeployments, getAppDetails, rollbackDeployment } from '$lib/api/apps';
+	import { rollbackDeployment } from '$lib/api/apps';
 	import { ApiError } from '$lib/api/error';
 	import { Button } from '$lib/components/ui/button';
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
@@ -16,7 +16,6 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { toast } from 'svelte-sonner';
 	import { Check, Copy, Terminal, Undo2, User } from 'lucide-svelte';
-	import type { components } from '$lib/types/generated';
 	import { getStatusLabel, getTriggerLabel, getStatusStyles } from '$lib/utils/enum-mapper';
 	import { getRelativeTime } from '$lib/utils/time';
 	import { createApiClient } from '$lib/api/client';
@@ -25,64 +24,20 @@
 
 	const api = createApiClient(fetch);
 	const appId = $derived(page.params.id as string);
-	let appDetailsOverride = $state.raw<{
-		appId: string;
-		data: components['schemas']['AppDetailsDto'];
-	} | null>(null);
-	let deploymentsPageOverride = $state.raw<{
-		appId: string;
-		data: components['schemas']['PaginatedResponseDeploymentDto'];
-	} | null>(null);
-	let currentPageOverride = $state.raw<{ appId: string; value: number } | null>(null);
 
-	let appDetails = $derived(
-		appDetailsOverride?.appId === appId ? appDetailsOverride.data : (data.appDetails ?? null)
-	);
-	let deploymentsPage = $derived(
-		deploymentsPageOverride?.appId === appId
-			? deploymentsPageOverride.data
-			: (data.deploymentsPage ?? null)
-	);
-	const deploymentsFromData = $derived(data.deploymentsPage ?? null);
-	let loadingOverride = $state<boolean | null>(null);
-	let loading = $derived(loadingOverride ?? !deploymentsFromData);
-	let currentPage = $derived(
-		currentPageOverride?.appId === appId ? currentPageOverride.value : (data.pageNumber ?? 0)
-	);
+	let appDetails = $derived(data.appDetails ?? null);
+	let deploymentsPage = $derived(data.deploymentsPage ?? null);
+	let currentPage = $derived(data.pageNumber ?? 1);
 	let copiedKey = $state<string | null>(null);
 	let rollingBackId = $state<number | null>(null);
 	let deploymentIdToRollback = $state<number | null>(null);
-
-	const loadData = async (pageToLoad: number) => {
-		if (!appId) {
-			toast.error('App ID is required');
-			loading = false;
-			return;
-		}
-
-		loading = true;
-		try {
-			const [details, deps] = await Promise.all([
-				getAppDetails(api, appId),
-				getAppDeployments(api, appId, pageToLoad)
-			]);
-			appDetailsOverride = { appId, data: details };
-			deploymentsPageOverride = { appId, data: deps };
-			currentPageOverride = { appId, value: pageToLoad };
-		} catch (err) {
-			const message = err instanceof ApiError ? err.message : 'Failed to load deployments';
-			toast.error(message);
-		} finally {
-			loadingOverride = false;
-		}
-	};
 
 	const onRollback = async (deploymentId: number) => {
 		rollingBackId = deploymentId;
 		try {
 			await rollbackDeployment(api, appId, deploymentId.toString());
 			toast.success('Rollback triggered successfully');
-			await loadData(currentPage);
+			await invalidate(page.url.toString());
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
 				await goto(resolve('/login'));
@@ -122,7 +77,7 @@
 			<CardDescription>Review build status, commit details, and logs.</CardDescription>
 		</CardHeader>
 		<CardContent>
-			{#if loading && !deploymentsPage}
+			{#if !deploymentsPage}
 				<div class="space-y-3">
 					{#each Array.from({ length: 4 }) as _, i (i)}
 						<Skeleton class="h-10 w-full" />
@@ -244,22 +199,22 @@
 							variant="outline"
 							size="sm"
 							disabled={deploymentsPage.isFirst}
-							onclick={() => loadData(currentPage - 1)}
+							href={deploymentsPage.isFirst ? undefined : `?page=${currentPage - 1}`}
 						>
 							Previous
 						</Button>
 						<div class="flex items-center gap-1">
 							{#each Array.from({ length: deploymentsPage.totalPages }, (_, i) => i) as p (p)}
-								{#if Math.abs(p - currentPage) < 3 || p === 0 || p === deploymentsPage.totalPages - 1}
+								{#if Math.abs(p - (currentPage - 1)) < 3 || p === 0 || p === deploymentsPage.totalPages - 1}
 									<Button
-										variant={p === currentPage ? 'default' : 'ghost'}
+										variant={p + 1 === currentPage ? 'default' : 'ghost'}
 										size="sm"
 										class="h-8 w-8 p-0"
-										onclick={() => loadData(p)}
+										href={`?page=${p + 1}`}
 									>
 										{p + 1}
 									</Button>
-								{:else if Math.abs(p - currentPage) === 3}
+								{:else if Math.abs(p - (currentPage - 1)) === 3}
 									<span class="px-1 text-muted-foreground">...</span>
 								{/if}
 							{/each}
@@ -268,7 +223,7 @@
 							variant="outline"
 							size="sm"
 							disabled={deploymentsPage.isLast}
-							onclick={() => loadData(currentPage + 1)}
+							href={deploymentsPage.isLast ? undefined : `?page=${currentPage + 1}`}
 						>
 							Next
 						</Button>
