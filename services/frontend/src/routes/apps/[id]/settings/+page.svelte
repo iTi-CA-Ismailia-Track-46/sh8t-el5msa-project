@@ -64,7 +64,6 @@
 			: ''
 	);
 
-	let envLoading = $state(false);
 	let savingEnvVar = $state(false);
 	let deletingEnvVarName = $state<string | null>(null);
 	let newEnvVarName = $state('');
@@ -78,25 +77,6 @@
 	const appName = $derived(details?.app.appName || '');
 	const appType = $derived(details?.app.appType || null);
 	const canDelete = $derived(appName.length > 0 && confirmName === appName);
-
-	const loadEnvVars = async () => {
-		const appId = page.params.id;
-		if (!appId) return;
-
-		envLoading = true;
-		try {
-			envVarsOverride = await getAppEnvVars(api, appId);
-		} catch (err) {
-			if (err instanceof ApiError && err.status === 401) {
-				await goto(resolve('/login'));
-				return;
-			}
-			const message = err instanceof Error ? err.message : 'Failed to load environment variables';
-			toast.error(message);
-		} finally {
-			envLoading = false;
-		}
-	};
 
 	const onAddEnvVar = async () => {
 		const appId = page.params.id;
@@ -115,7 +95,7 @@
 			});
 			newEnvVarName = '';
 			newEnvVarValue = '';
-			await loadEnvVars();
+			await invalidateAll();
 			toast.success('Environment variable saved');
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
@@ -136,7 +116,7 @@
 		deletingEnvVarName = name;
 		try {
 			await deleteAppEnvVar(api, appId, name);
-			await loadEnvVars();
+			await invalidateAll();
 			toast.success('Environment variable removed');
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
@@ -358,13 +338,7 @@
 			<CardDescription>Manage build and runtime environment settings.</CardDescription>
 		</CardHeader>
 		<CardContent class="space-y-4">
-			{#if envLoading}
-				<div class="space-y-2">
-					{#each Array.from({ length: 3 }) as _, i (i)}
-						<Skeleton class="h-10 w-full" />
-					{/each}
-				</div>
-			{:else if envVars.length === 0}
+			{#if envVars.length === 0}
 				<p class="text-sm text-muted-foreground">No environment variables configured.</p>
 			{:else}
 				<div class="overflow-hidden rounded-lg border border-border/60">
@@ -376,7 +350,7 @@
 						<span class="text-right">Actions</span>
 					</div>
 					<div class="divide-y divide-border/60">
-						{#each envVars as envVar (envVar.name)}
+						{#each envVars as envVar, i (envVar.name + i)}
 							<div class="grid grid-cols-[1.5fr_2fr_80px] gap-4 px-4 py-3">
 								<code class="text-sm font-medium text-foreground">{envVar.name}</code>
 								<div class="flex items-center gap-2">
