@@ -1,6 +1,6 @@
 import { createApiClient } from '$lib/api/client';
 import type { Handle } from '@sveltejs/kit';
-import { AUTH_API_BASE_URL } from '$lib/server/config';
+import { AUTH_API_BASE_URL, CRUD_API_BASE_URL } from '$lib/server/config';
 import type { AuthApiResponse, TokenPair } from '$lib/types/api';
 import { ACCESS_COOKIE, REFRESH_COOKIE, clearAuthCookies, setAuthCookies } from '$lib/auth/cookies';
 import { Buffer } from 'node:buffer';
@@ -108,7 +108,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.token = null;
 	}
 
-	event.locals.api = createApiClient(event.fetch, `${event.url.origin}/api`);
+	event.locals.api = createApiClient(event.fetch, CRUD_API_BASE_URL);
+	event.locals.api.use({
+		onRequest({ request }) {
+			if (event.locals.token) {
+				request.headers.set('Authorization', `Bearer ${event.locals.token}`);
+			}
+			return request;
+		}
+	});
 
 	const response = await resolve(event);
 	writeLog('info', {

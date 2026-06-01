@@ -37,12 +37,33 @@
 	let updating = $state(false);
 	let updateError = $state<string | null>(null);
 
-	let branch = $state('');
-	let rootDirectory = $state('');
-	let port = $state('');
-	let dockerfilePath = $state('');
-	let buildCommand = $state('');
-	let outDir = $state('');
+	const app = $derived(details?.app);
+	const isServerApp = $derived(app?.appType === 'SERVER');
+	const isStaticApp = $derived(app?.appType === 'STATIC');
+
+	let branch = $derived(app?.branch || '');
+	let rootDirectory = $derived(app?.rootDirectory || '');
+	let port = $derived(
+		isServerApp && app?.appConfig && 'port' in app.appConfig
+			? (app.appConfig.port?.toString() ?? '')
+			: ''
+	);
+	let dockerfilePath = $derived(
+		isServerApp && app?.appConfig && 'dockerfilePath' in app.appConfig
+			? (app.appConfig.dockerfilePath ?? '')
+			: ''
+	);
+	let buildCommand = $derived(
+		isStaticApp && app?.appConfig && 'buildCommand' in app.appConfig
+			? (app.appConfig.buildCommand ?? '')
+			: ''
+	);
+	let outDir = $derived(
+		isStaticApp && app?.appConfig && 'outputDir' in app.appConfig
+			? (app.appConfig.outputDir ?? '')
+			: ''
+	);
+
 	let envLoading = $state(false);
 	let savingEnvVar = $state(false);
 	let deletingEnvVarName = $state<string | null>(null);
@@ -148,28 +169,6 @@
 		revealed = { ...revealed, [name]: !revealed[name] };
 	};
 
-	const syncFormFromDetails = () => {
-		const app = details?.app;
-		if (!app) return;
-
-		branch = app.branch || '';
-		rootDirectory = app.rootDirectory || '';
-
-		if (app.appType === 'SERVER' && 'port' in app.appConfig) {
-			port = app.appConfig.port?.toString() ?? '';
-			dockerfilePath = app.appConfig.dockerfilePath ?? '';
-			buildCommand = '';
-			outDir = '';
-		}
-
-		if (app.appType === 'STATIC' && 'buildCommand' in app.appConfig) {
-			buildCommand = app.appConfig.buildCommand ?? '';
-			outDir = app.appConfig.outputDir ?? '';
-			port = '';
-			dockerfilePath = '';
-		}
-	};
-
 	const buildUpdatePayload = () => {
 		const app = details?.app;
 		if (!app) return null;
@@ -235,7 +234,6 @@
 		try {
 			await updateApp(api, appId, payload);
 			await invalidateAll();
-			syncFormFromDetails();
 			toast.success('Application updated');
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
@@ -275,10 +273,6 @@
 			deleting = false;
 		}
 	};
-
-	$effect(() => {
-		syncFormFromDetails();
-	});
 </script>
 
 <div class="mx-auto max-w-4xl space-y-6">

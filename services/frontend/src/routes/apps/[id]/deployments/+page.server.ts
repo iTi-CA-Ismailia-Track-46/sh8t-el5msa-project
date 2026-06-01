@@ -8,14 +8,18 @@ import { requireAuth } from '$lib/auth/guards';
 export const load: PageServerLoad = async (event) => {
 	requireAuth(event);
 	const appId = event.params.id;
+	let page = Number(event.url.searchParams.get('page')) || 1;
+	if (page < 1) {
+		page = 1;
+	}
 
 	try {
 		const [{ details }, deploymentsPage] = await Promise.all([
 			event.parent(),
-			getAppDeployments(event.locals.api, appId, 0)
+			getAppDeployments(event.locals.api, appId, page - 1)
 		]);
 
-		return { appDetails: details, deploymentsPage, pageNumber: 0 };
+		return { appDetails: details, deploymentsPage, pageNumber: page };
 	} catch (err) {
 		if (err instanceof ApiError && err.status === 401) {
 			clearAuthCookies(event.cookies);
