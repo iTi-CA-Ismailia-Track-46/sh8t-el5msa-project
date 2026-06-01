@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -11,8 +10,6 @@
 		updateApp
 	} from '$lib/api/apps';
 	import { ApiError } from '$lib/api/error';
-	import { getAccessToken } from '$lib/auth/token';
-	import { getAppContext } from '$lib/contexts/app-context';
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import { Button } from '$lib/components/ui/button';
 	import {
@@ -27,23 +24,46 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { toast } from 'svelte-sonner';
 	import { Check, Copy, Eye, EyeOff, Trash2 } from 'lucide-svelte';
-	import { writable } from 'svelte/store';
 	import type { components } from '$lib/types/generated';
+	import { createApiClient } from '$lib/api/client';
+	import { invalidateAll } from '$app/navigation';
 
-	const appContext = getAppContext();
-	const detailsStore = appContext?.details ?? writable(null);
+	let { data } = $props();
+	const details = $derived(data.details);
+	const api = createApiClient(fetch);
 
-	let envVars = $state<components['schemas']['EnvVarDto'][]>([]);
+	let envVarsOverride = $state.raw<components['schemas']['EnvVarDto'][] | null>(null);
+	let envVars = $derived(envVarsOverride ?? data.envVars ?? []);
 	let updating = $state(false);
 	let updateError = $state<string | null>(null);
 
-	let branch = $state('');
-	let rootDirectory = $state('');
-	let port = $state('');
-	let dockerfilePath = $state('');
-	let buildCommand = $state('');
-	let outDir = $state('');
-	let envLoading = $state(true);
+	const app = $derived(details?.app);
+	const isServerApp = $derived(app?.appType === 'SERVER');
+	const isStaticApp = $derived(app?.appType === 'STATIC');
+
+	let branch = $derived(app?.branch || '');
+	let rootDirectory = $derived(app?.rootDirectory || '');
+	let port = $derived(
+		isServerApp && app?.appConfig && 'port' in app.appConfig
+			? (app.appConfig.port?.toString() ?? '')
+			: ''
+	);
+	let dockerfilePath = $derived(
+		isServerApp && app?.appConfig && 'dockerfilePath' in app.appConfig
+			? (app.appConfig.dockerfilePath ?? '')
+			: ''
+	);
+	let buildCommand = $derived(
+		isStaticApp && app?.appConfig && 'buildCommand' in app.appConfig
+			? (app.appConfig.buildCommand ?? '')
+			: ''
+	);
+	let outDir = $derived(
+		isStaticApp && app?.appConfig && 'outputDir' in app.appConfig
+			? (app.appConfig.outputDir ?? '')
+			: ''
+	);
+
 	let savingEnvVar = $state(false);
 	let deletingEnvVarName = $state<string | null>(null);
 	let newEnvVarName = $state('');
@@ -54,31 +74,14 @@
 	let confirmName = $state('');
 	let deleting = $state(false);
 
-	const appName = $derived($detailsStore?.app.appName || '');
-	const appType = $derived($detailsStore?.app.appType || null);
+	const appName = $derived(details?.app.appName || '');
+	const appType = $derived(details?.app.appType || null);
 	const canDelete = $derived(appName.length > 0 && confirmName === appName);
 
-	const loadEnvVars = async () => {
-		const token = getAccessToken();
-		const appId = page.params.id;
-		if (!token || !appId) return;
-
-		envLoading = true;
-		try {
-			envVars = await getAppEnvVars(token, appId);
-		} catch (err) {
-			const message = err instanceof Error ? err.message : 'Failed to load environment variables';
-			toast.error(message);
-		} finally {
-			envLoading = false;
-		}
-	};
-
 	const onAddEnvVar = async () => {
-		const token = getAccessToken();
 		const appId = page.params.id;
 		const name = newEnvVarName.trim();
-		if (!token || !appId) return;
+		if (!appId) return;
 		if (!name) {
 			toast.error('Environment variable name is required');
 			return;
@@ -86,15 +89,19 @@
 
 		savingEnvVar = true;
 		try {
-			await setAppEnvVar(token, appId, {
+			await setAppEnvVar(api, appId, {
 				name,
 				value: newEnvVarValue
 			});
 			newEnvVarName = '';
 			newEnvVarValue = '';
-			await loadEnvVars();
+			await invalidateAll();
 			toast.success('Environment variable saved');
 		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
 			const message = err instanceof ApiError ? err.message : 'Failed to save environment variable';
 			toast.error(message);
 		} finally {
@@ -103,16 +110,19 @@
 	};
 
 	const onDeleteEnvVar = async (name: string) => {
-		const token = getAccessToken();
 		const appId = page.params.id;
-		if (!token || !appId) return;
+		if (!appId) return;
 
 		deletingEnvVarName = name;
 		try {
-			await deleteAppEnvVar(token, appId, name);
-			await loadEnvVars();
+			await deleteAppEnvVar(api, appId, name);
+			await invalidateAll();
 			toast.success('Environment variable removed');
 		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
 			const message =
 				err instanceof ApiError ? err.message : 'Failed to remove environment variable';
 			toast.error(message);
@@ -139,30 +149,8 @@
 		revealed = { ...revealed, [name]: !revealed[name] };
 	};
 
-	const syncFormFromDetails = () => {
-		const app = $detailsStore?.app;
-		if (!app) return;
-
-		branch = app.branch || '';
-		rootDirectory = app.rootDirectory || '';
-
-		if (app.appType === 'SERVER' && 'port' in app.appConfig) {
-			port = app.appConfig.port?.toString() ?? '';
-			dockerfilePath = app.appConfig.dockerfilePath ?? '';
-			buildCommand = '';
-			outDir = '';
-		}
-
-		if (app.appType === 'STATIC' && 'buildCommand' in app.appConfig) {
-			buildCommand = app.appConfig.buildCommand ?? '';
-			outDir = app.appConfig.outputDir ?? '';
-			port = '';
-			dockerfilePath = '';
-		}
-	};
-
 	const buildUpdatePayload = () => {
-		const app = $detailsStore?.app;
+		const app = details?.app;
 		if (!app) return null;
 
 		const payload: components['schemas']['UpdateAppDto'] = {};
@@ -211,13 +199,7 @@
 
 	const onUpdate = async () => {
 		updateError = null;
-		const token = getAccessToken();
 		const appId = page.params.id;
-
-		if (!token) {
-			await goto(resolve('/login'));
-			return;
-		}
 
 		if (!appId) return;
 
@@ -230,13 +212,14 @@
 
 		updating = true;
 		try {
-			const updated = await updateApp(token, appId, payload);
-			if ($detailsStore) {
-				detailsStore.set({ ...$detailsStore, app: updated });
-			}
-			syncFormFromDetails();
+			await updateApp(api, appId, payload);
+			await invalidateAll();
 			toast.success('Application updated');
 		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
 			const message = err instanceof ApiError ? err.message : 'Failed to update app';
 			toast.error(message);
 		} finally {
@@ -245,13 +228,7 @@
 	};
 
 	const onDelete = async () => {
-		const token = getAccessToken();
 		const appId = page.params.id;
-
-		if (!token) {
-			await goto(resolve('/login'));
-			return;
-		}
 
 		if (!appId) return;
 
@@ -262,24 +239,20 @@
 
 		deleting = true;
 		try {
-			await deleteApp(token, appId);
+			await deleteApp(api, appId);
 			toast.success('Application deleted');
 			await goto(resolve('/apps'));
 		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
 			const message = err instanceof ApiError ? err.message : 'Failed to delete app';
 			toast.error(message);
 		} finally {
 			deleting = false;
 		}
 	};
-
-	$effect(() => {
-		syncFormFromDetails();
-	});
-
-	onMount(() => {
-		loadEnvVars();
-	});
 </script>
 
 <div class="mx-auto max-w-4xl space-y-6">
@@ -365,13 +338,7 @@
 			<CardDescription>Manage build and runtime environment settings.</CardDescription>
 		</CardHeader>
 		<CardContent class="space-y-4">
-			{#if envLoading}
-				<div class="space-y-2">
-					{#each Array.from({ length: 3 }) as _, i (i)}
-						<Skeleton class="h-10 w-full" />
-					{/each}
-				</div>
-			{:else if envVars.length === 0}
+			{#if envVars.length === 0}
 				<p class="text-sm text-muted-foreground">No environment variables configured.</p>
 			{:else}
 				<div class="overflow-hidden rounded-lg border border-border/60">
@@ -383,7 +350,7 @@
 						<span class="text-right">Actions</span>
 					</div>
 					<div class="divide-y divide-border/60">
-						{#each envVars as envVar (envVar.name)}
+						{#each envVars as envVar, i (envVar.name + i)}
 							<div class="grid grid-cols-[1.5fr_2fr_80px] gap-4 px-4 py-3">
 								<code class="text-sm font-medium text-foreground">{envVar.name}</code>
 								<div class="flex items-center gap-2">

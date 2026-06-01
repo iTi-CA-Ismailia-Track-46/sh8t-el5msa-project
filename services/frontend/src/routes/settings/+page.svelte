@@ -8,9 +8,7 @@
 	} from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
-	import { getAccessToken } from '$lib/auth/token';
 	import {
-		getInstallation,
 		getRepositories,
 		removeInstallationFromUser,
 		type GetInstallationDto
@@ -20,73 +18,58 @@
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { onMount } from 'svelte';
 	import { AlertCircle, Plus, ExternalLink } from 'lucide-svelte';
+	import { createApiClient } from '$lib/api/client.js';
+
+	let { data } = $props();
 
 	let removing = $state(false);
-	let loading = $state(true);
-	let installation = $state<GetInstallationDto | null>(null);
-	let installationUrl = $state<string | null>(null);
+	const loading = false;
+	let installationOverride = $state.raw<{ value: GetInstallationDto | null } | null>(null);
+	let installationUrlOverride = $state.raw<{ value: string | null } | null>(null);
+	const api = createApiClient(fetch);
 
-	const loadInstallationUrl = async (token: string) => {
-		installationUrl = null;
+	let installation = $derived(
+		installationOverride ? installationOverride.value : (data.installation ?? null)
+	);
+	let installationUrl = $derived(
+		installationUrlOverride ? installationUrlOverride.value : (data.installationUrl ?? null)
+	);
+
+	const loadInstallationUrl = async () => {
+		installationUrlOverride = { value: null };
 		try {
 			// We only use this call to discover installationUrl when GitHub isn't connected.
-			await getRepositories(token);
+			await getRepositories(api);
 		} catch (err) {
 			if (err instanceof ApiError) {
 				const detail = err.detail as ApiProblemDetail;
-				if (detail && detail.installationUrl) installationUrl = detail.installationUrl;
+				if (detail && detail.installationUrl) {
+					installationUrlOverride = { value: detail.installationUrl };
+				}
 			}
 		}
 	};
-
-	const loadInstallation = async () => {
-		const token = getAccessToken();
-		if (!token) {
-			loading = false;
-			return;
-		}
-
-		loading = true;
-		try {
-			installation = await getInstallation(token);
-			if (!installation?.installationId) {
-				await loadInstallationUrl(token);
-			}
-		} catch (err) {
-			console.error('Failed to load GitHub installation', err);
-			toast.error('Failed to load GitHub connection details. Please try again later.');
-		} finally {
-			loading = false;
-		}
-	};
-
-	onMount(() => {
-		loadInstallation();
-	});
 
 	const onRemoveGitHubInstallation = async () => {
-		const token = getAccessToken();
-		if (!token) {
-			await goto(resolve('/login'));
-			return;
-		}
-
 		const installedId = installation?.installationId;
 
 		removing = true;
 		try {
-			await removeInstallationFromUser(token);
+			await removeInstallationFromUser(api);
 			toast.success('GitHub installation removed');
-			installation = null;
-			await loadInstallationUrl(token);
+			installationOverride = { value: null };
+			await loadInstallationUrl();
 
 			const url = installedId
 				? `https://github.com/settings/installations/${String(installedId)}`
 				: 'https://github.com/settings/installations';
 			window.open(url, '_blank', 'noopener');
 		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
 			const message = err instanceof Error ? err.message : 'Failed to remove GitHub installation';
 			toast.error(message);
 		} finally {

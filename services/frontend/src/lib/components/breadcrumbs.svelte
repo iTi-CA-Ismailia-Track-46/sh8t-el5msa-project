@@ -1,12 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { writable } from 'svelte/store';
 	import * as Breadcrumb from '$lib/components/ui/breadcrumb';
-	import { getAppContext } from '$lib/contexts/app-context';
-
-	const appContext = getAppContext();
-	const detailsStore = appContext?.details ?? writable(null);
 
 	const getLabel = (segment: string, index: number, segments: string[], appName?: string) => {
 		if (segment === 'apps') return 'Projects';
@@ -34,7 +29,7 @@
 
 	const breadcrumbs = $derived.by(() => {
 		const segments = page.url.pathname.split('/').filter(Boolean);
-		const appName = $detailsStore?.app.appName;
+		const appName = page.data.details?.app?.appName;
 		let path = '';
 
 		return segments.map((segment, index) => {
