@@ -31,7 +31,7 @@ public class UserService {
             );
     }
 
-    public User updateUserInfo(
+    public void updateUserInfo(
         String installationId,
         String githubUser,
         String githubAvatarUrl
@@ -49,6 +49,6 @@ public class UserService {
         user.setGithubUsername(githubUser);
         user.setGithubAvatarUrl(githubAvatarUrl);
 
-        return userRepository.save(user);
+        userRepository.save(user);
     }
 }
