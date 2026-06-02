@@ -266,7 +266,6 @@
 			if (!open) createdDbCredentials = null;
 		}}
 	>
-		... }} >
 		<Dialog.Content>
 			<Dialog.Header>
 				<Dialog.Title>Database Created Successfully</Dialog.Title>
