@@ -95,6 +95,14 @@ public class DatabaseService {
         );
     }
 
+    public DatabaseInstance getDatabase(Integer id) {
+        return databaseRepository
+            .findByIdAndUserUsername(id, userContext.getUsername())
+            .orElseThrow(() ->
+                new ResourceNotFoundException(DatabaseInstance.class, id)
+            );
+    }
+
     private String generateDbUsername(String dbName) {
         return "u_" + dbName;
     }

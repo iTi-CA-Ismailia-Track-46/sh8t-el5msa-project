@@ -1,6 +1,9 @@
 package com.sh8tel5msa.crud.apps;
 
+import com.sh8tel5msa.crud.apps.appdatabase.AppDatabase;
+import com.sh8tel5msa.crud.apps.appdatabase.AppDatabaseRepository;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentOrchestrator;
+import com.sh8tel5msa.crud.apps.deployments.DeploymentService;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.errors.GitHubValidationException;
@@ -8,6 +11,8 @@ import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 import com.sh8tel5msa.crud.common.kube.KubeService;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import com.sh8tel5msa.crud.common.storage.StorageService;
+import com.sh8tel5msa.crud.databases.DatabaseMapper;
+import com.sh8tel5msa.crud.databases.DatabaseService;
 import com.sh8tel5msa.crud.github.GitHubService;
 import com.sh8tel5msa.crud.github.VerifyRequestDto;
 import com.sh8tel5msa.crud.github.VerifyResponseDto;
@@ -24,10 +29,14 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 public class AppLifecycleOrchestrator {
 
     private final AppService appService;
+    private final DatabaseService databaseService;
+    private final DeploymentService deploymentService;
     private final StorageService storageService;
     private final KubeService kubeService;
     private final GitHubService gitHubService;
     private final DeploymentOrchestrator deploymentOrchestrator;
+    private final AppDatabaseRepository appDatabaseRepository;
+    private final DatabaseMapper databaseMapper;
 
     @Transactional
     public App deleteApplication(Integer appId) {
@@ -150,5 +159,104 @@ public class AppLifecycleOrchestrator {
 
             throw e;
         }
+    }
+
+    @Transactional
+    public void connectDatabaseToApp(
+        Integer appId,
+        Integer dbId,
+        String alias
+    ) {
+        log.atInfo()
+            .setMessage("Connecting database to application")
+            .addKeyValue("action", "connect_db_to_app")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("db_id", dbId)
+            .addKeyValue("alias", alias)
+            .log();
+        // If both app and db exists, means that the same user owns them and it's safe to connect
+        var app = appService.getApp(appId);
+        var db = databaseService.getDatabase(dbId);
+
+        var dbUserVar = new EnvVar();
+        dbUserVar.setName(alias + "_DB_USER");
+        dbUserVar.setValue(db.getUsername());
+        app.addEnvVar(dbUserVar);
+
+        var dbPasswordVar = new EnvVar();
+        dbPasswordVar.setName(alias + "_DB_PASSWORD");
+        dbPasswordVar.setValue(db.getPassword());
+        dbPasswordVar.setIsSecret(true);
+        app.addEnvVar(dbPasswordVar);
+
+        var dbHostVar = new EnvVar();
+        dbHostVar.setName(alias + "_DB_HOST");
+        dbHostVar.setValue(db.getHost());
+        app.addEnvVar(dbHostVar);
+
+        var dbPortVar = new EnvVar();
+        dbPortVar.setName(alias + "_DB_PORT");
+        dbPortVar.setValue(db.getPort().toString());
+        app.addEnvVar(dbPortVar);
+
+        var dbUrlVar = new EnvVar();
+        dbUrlVar.setName(alias + "_DB_URL");
+        dbUrlVar.setValue(databaseMapper.generateConnectionString(db));
+        app.addEnvVar(dbUrlVar);
+
+        var appDb = new AppDatabase();
+        appDb.setAlias(alias);
+        appDb.setApp(app);
+        appDb.setDb(db);
+
+        appDatabaseRepository.save(appDb);
+
+        var latestDeployment = deploymentService.getLatestDeployment(appId);
+
+        deploymentOrchestrator.startDeployment(
+            app,
+            TriggerType.CONFIG_CHANGE,
+            latestDeployment.getCommitSha(),
+            latestDeployment.getCommitMessage(),
+            latestDeployment.getAuthorName(),
+            latestDeployment.getAuthorAvatarUrl()
+        );
+        log.atInfo()
+            .setMessage("Database connected to application")
+            .addKeyValue("action", "connect_db_to_app_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("db_id", dbId)
+            .log();
+    }
+
+    @Transactional
+    public void disconnectDatabaseFromApp(Integer appId, Integer dbId) {
+        log.atInfo()
+            .setMessage("Disconnecting database from application")
+            .addKeyValue("action", "disconnect_db_from_app")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("db_id", dbId)
+            .log();
+        var app = appService.getApp(appId);
+        var appDb = appDatabaseRepository
+            .findByAppIdAndDbId(appId, dbId)
+            .orElseThrow(() ->
+                new ResourceNotFoundException(
+                    AppDatabase.class,
+                    "AppId: " + appId + " DbId: " + dbId
+                )
+            );
+
+        var envVars = app.getEnvVars();
+        envVars.removeIf(e -> e.getName().startsWith(appDb.getAlias() + "_DB"));
+
+        app.setEnvVars(envVars);
+        appDatabaseRepository.delete(appDb);
+        log.atInfo()
+            .setMessage("Database disconnected from application")
+            .addKeyValue("action", "disconnect_db_from_app_success")
+            .addKeyValue("app_id", appId)
+            .addKeyValue("db_id", dbId)
+            .log();
     }
 }

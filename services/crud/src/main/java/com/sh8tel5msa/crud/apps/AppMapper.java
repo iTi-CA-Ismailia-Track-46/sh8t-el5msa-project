@@ -103,7 +103,13 @@ public interface AppMapper {
     DeploymentDto toDto(Deployment entity);
 
     // Env Vars
-    EnvVarDto toDto(EnvVar entity);
+    default EnvVarDto toDto(EnvVar entity) {
+        if (entity == null) {
+            return null;
+        }
+        String value = entity.getIsSecret() ? "[secret]" : entity.getValue();
+        return new EnvVarDto(entity.getName(), value, entity.getIsSecret());
+    }
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "app", ignore = true)
