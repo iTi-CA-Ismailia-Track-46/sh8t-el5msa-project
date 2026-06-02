@@ -4,7 +4,7 @@ import { ApiError } from './error';
 
 export const getApps = async (api: Client<paths>): Promise<components['schemas']['AppDto'][]> => {
 	const { data, error, response } = await api.GET('/apps');
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data || [];
 };
 
@@ -46,7 +46,7 @@ export const createApp = async (
 	const { data, error, response } = await api.POST('/apps', {
 		body: createAppDto
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data as NonNullable<typeof data>;
 };
 
@@ -57,7 +57,7 @@ export const getAppDetails = async (
 	const { data, error, response } = await api.GET('/apps/{appId}', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data as NonNullable<typeof data>;
 };
 
@@ -68,7 +68,7 @@ export const redeployApp = async (
 	const { data, error, response } = await api.POST('/apps/{appId}/deployments', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data as NonNullable<typeof data>;
 };
 
@@ -76,7 +76,7 @@ export const deleteApp = async (api: Client<paths>, appId: string): Promise<void
 	const { error, response } = await api.DELETE('/apps/{appId}', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 };
 
 export const updateApp = async (
@@ -88,7 +88,7 @@ export const updateApp = async (
 		params: { path: { appId: parseInt(appId) } },
 		body: payload
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data as NonNullable<typeof data>;
 };
 
@@ -99,7 +99,7 @@ export const getAppEnvVars = async (
 	const { data, error, response } = await api.GET('/apps/{appId}/env', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data || [];
 };
 
@@ -112,7 +112,7 @@ export const setAppEnvVar = async (
 		params: { path: { appId: parseInt(appId) } },
 		body: payload
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 };
 
 export const deleteAppEnvVar = async (
@@ -123,7 +123,7 @@ export const deleteAppEnvVar = async (
 	const { error, response } = await api.DELETE('/apps/{appId}/env/{key}', {
 		params: { path: { appId: parseInt(appId), key } }
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 };
 export const getAppDeployments = async (
 	api: Client<paths>,
@@ -139,7 +139,7 @@ export const getAppDeployments = async (
 			query: { page, size, sort: 'createdAt,desc' } as any
 		}
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data as NonNullable<typeof data>;
 };
 
@@ -156,7 +156,7 @@ export const getAppLogs = async (
 		}
 	});
 
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	if (!data) return [];
 
 	return data;
@@ -177,7 +177,7 @@ export const getDeploymentLogs = async (
 		}
 	});
 
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data || [];
 };
 
@@ -188,7 +188,7 @@ export const getAppStatus = async (
 	const { data, error, response } = await api.GET('/apps/{appId}/deployments/status', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data as NonNullable<typeof data>;
 };
 

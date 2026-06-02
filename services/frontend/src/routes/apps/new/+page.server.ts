@@ -73,7 +73,7 @@ export const actions = {
 							type: 'error',
 							text: detail.detail || 'Please fix the errors in the form'
 						},
-						// @ts-ignore err.status is a status code
+						// @ts-expect-error err.status is a status code
 						{ status: err.status }
 					);
 				}
@@ -86,7 +86,7 @@ export const actions = {
 							text: detail.detail || 'GitHub App installation required',
 							installationUrl: detail.installationUrl
 						},
-						// @ts-ignore err.status is a status code
+						// @ts-expect-error err.status is a status code
 						{ status: err.status }
 					);
 				}
@@ -95,7 +95,7 @@ export const actions = {
 					form,
 					{ type: 'error', text: err.message },
 					{
-						// @ts-ignore err.status is a status code
+						// @ts-expect-error err.status is a status code
 						status: err.status
 					}
 				);

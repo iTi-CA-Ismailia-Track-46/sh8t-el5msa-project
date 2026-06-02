@@ -40,10 +40,8 @@
 					installationUrlOverride = form.message.installationUrl;
 				}
 			}
-		} else {
-			form.repoUrl = value || '';
 		}
-	};
+	});
 
 	let manualRepoEntry = $state(false);
 	let installationUrlOverride = $state<string | null>(null);
@@ -87,7 +85,7 @@
 		class="mb-6 inline-flex items-center gap-2 text-primary hover:underline"
 	>
 		<ArrowLeft class="h-4 w-4" />
-		<span>Back to Projects</span>
+		<span>Back to Apps</span>
 	</a>
 
 	{#if installationUrl}
