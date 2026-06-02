@@ -20,6 +20,7 @@
 	import { Check, Copy, Database, Plus, Trash2 } from 'lucide-svelte';
 	import type { components } from '$lib/types/generated';
 	import { showApiErrorToast } from '$lib/utils/toast.js';
+	import * as Dialog from '$lib/components/ui/dialog';
 
 	let { data } = $props();
 	const api = createApiClient(fetch);
@@ -32,6 +33,7 @@
 	let creating = $state(false);
 	let deletingId = $state<number | null>(null);
 	let copiedKey = $state<string | null>(null);
+	let createdDbCredentials = $state<components['schemas']['DatabaseDto'] | null>(null);
 
 	const onCreate = async () => {
 		const name = newDbName.trim();
@@ -42,9 +44,9 @@
 
 		creating = true;
 		try {
-			await createDatabase(api, { dbName: name, dbType: newDbType });
+			const db = await createDatabase(api, { dbName: name, dbType: newDbType });
 			newDbName = '';
-			toast.success('Database created');
+			createdDbCredentials = db;
 			await invalidateAll();
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
@@ -230,4 +232,58 @@
 			{/if}
 		</CardContent>
 	</Card>
+
+	<Dialog.Root
+		open={createdDbCredentials !== null}
+		onOpenChange={(open) => {
+			if (!open) createdDbCredentials = null;
+		}}
+	>
+		<Dialog.Content>
+			<Dialog.Header>
+				<Dialog.Title>Database Created Successfully</Dialog.Title>
+				<Dialog.Description>
+					Here are your database credentials. This is the only time they will be shown.
+				</Dialog.Description>
+			</Dialog.Header>
+			{#if createdDbCredentials}
+				<div class="space-y-4 pt-4">
+					<div class="space-y-1">
+						<Label>Password</Label>
+						<div class="flex items-center gap-2">
+							<Input value={createdDbCredentials.password} readonly />
+							<Button
+								variant="outline"
+								size="icon"
+								onclick={() => copyToClipboard(createdDbCredentials!.password || '', 'pwd')}
+							>
+								<Copy class="h-4 w-4" />
+							</Button>
+						</div>
+					</div>
+					<div class="space-y-1">
+						<Label>Connection URL</Label>
+						<div class="flex items-center gap-2">
+							<Input
+								value={`${createdDbCredentials.dbType?.toLowerCase()}://${createdDbCredentials.username}:${createdDbCredentials.password}@${createdDbCredentials.host}:${createdDbCredentials.port}/${createdDbCredentials.dbName}`}
+								readonly
+							/>
+							<Button
+								variant="outline"
+								size="icon"
+								onclick={() =>
+									copyToClipboard(
+										`${createdDbCredentials!.dbType?.toLowerCase()}://${createdDbCredentials!.username}:${createdDbCredentials!.password}@${createdDbCredentials!.host}:${createdDbCredentials!.port}/${createdDbCredentials!.dbName}`,
+										'url'
+									)}
+							>
+								<Copy class="h-4 w-4" />
+							</Button>
+						</div>
+					</div>
+				</div>
+			{/if}
+			<Dialog.Footer showCloseButton={true} />
+		</Dialog.Content>
+	</Dialog.Root>
 </div>
