@@ -21,6 +21,7 @@
 	import type { components } from '$lib/types/generated';
 	import { showApiErrorToast } from '$lib/utils/toast.js';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 
 	let { data } = $props();
 	const api = createApiClient(fetch);
@@ -32,6 +33,7 @@
 	let newDbType = $state<'POSTGRES' | 'MYSQL'>('POSTGRES');
 	let creating = $state(false);
 	let deletingId = $state<number | null>(null);
+	let dbToDelete = $state<components['schemas']['DatabaseListItemDto'] | null>(null);
 	let copiedKey = $state<string | null>(null);
 	let createdDbCredentials = $state<components['schemas']['DatabaseDto'] | null>(null);
 
@@ -61,8 +63,6 @@
 
 	const onDelete = async (db: components['schemas']['DatabaseListItemDto']) => {
 		if (!db.id) return;
-		const confirmed = window.confirm(`Delete database "${db.dbName}"? This cannot be undone.`);
-		if (!confirmed) return;
 
 		deletingId = db.id;
 		try {
@@ -77,6 +77,7 @@
 			showApiErrorToast(err, 'Failed to delete database');
 		} finally {
 			deletingId = null;
+			dbToDelete = null;
 		}
 	};
 
@@ -216,7 +217,7 @@
 										<Button
 											variant="ghost"
 											size="icon-xs"
-											onclick={() => onDelete(db)}
+											onclick={() => (dbToDelete = db)}
 											disabled={deletingId === db.id || creating}
 											class="text-destructive hover:text-destructive"
 										>
@@ -233,12 +234,39 @@
 		</CardContent>
 	</Card>
 
+	<AlertDialog.Root
+		open={dbToDelete !== null}
+		onOpenChange={(open) => {
+			if (!open) dbToDelete = null;
+		}}
+	>
+		<AlertDialog.Content>
+			<AlertDialog.Header>
+				<AlertDialog.Title>Delete {dbToDelete?.dbName || 'database'}?</AlertDialog.Title>
+				<AlertDialog.Description>
+					Are you sure you want to delete the database "{dbToDelete?.dbName}"? This action cannot be
+					undone.
+				</AlertDialog.Description>
+			</AlertDialog.Header>
+			<AlertDialog.Footer>
+				<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+				<AlertDialog.Action
+					variant="destructive"
+					onclick={() => dbToDelete && onDelete(dbToDelete)}
+				>
+					Confirm Delete
+				</AlertDialog.Action>
+			</AlertDialog.Footer>
+		</AlertDialog.Content>
+	</AlertDialog.Root>
+
 	<Dialog.Root
 		open={createdDbCredentials !== null}
 		onOpenChange={(open) => {
 			if (!open) createdDbCredentials = null;
 		}}
 	>
+		... }} >
 		<Dialog.Content>
 			<Dialog.Header>
 				<Dialog.Title>Database Created Successfully</Dialog.Title>

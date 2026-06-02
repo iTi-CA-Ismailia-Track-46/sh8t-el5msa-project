@@ -1,5 +1,6 @@
 package com.sh8tel5msa.crud.databases;
 
+import com.sh8tel5msa.crud.apps.appdatabase.AppDatabaseRepository;
 import com.sh8tel5msa.crud.common.auth.UserContext;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 public class DatabaseService {
 
     private final DatabaseRepository databaseRepository;
+    private final AppDatabaseRepository appDatabaseRepository;
     private final UserService userService;
     private final KubeService kubeService;
     private final UserContext userContext;
@@ -70,6 +72,14 @@ public class DatabaseService {
             .orElseThrow(() ->
                 new ResourceNotFoundException(DatabaseInstance.class, id)
             );
+
+        var isUsed = appDatabaseRepository.existsByDbId(id);
+
+        if (isUsed) {
+            throw new IllegalStateException(
+                "Database is still connected to one or more applications. Please disconnect them first."
+            );
+        }
 
         switch (db.getDbType()) {
             case MYSQL -> {

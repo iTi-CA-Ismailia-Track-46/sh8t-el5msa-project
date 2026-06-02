@@ -15,4 +15,6 @@ public interface AppDatabaseRepository
         Integer appId,
         String username
     );
+
+    boolean existsByDbId(Integer dbId);
 }
