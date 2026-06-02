@@ -46,13 +46,13 @@ public class DatabaseService {
         switch (dbType) {
             case MYSQL -> {
                 // TODO: Move into a const
-                db.setHost("mysql.databases.svc.cluster.local");
+                db.setHost("mysql-db.databases.svc.cluster.local");
                 db.setPort(3306);
 
                 kubeService.createMysqlDatabase(dbName, dbUsername, dbPassword);
             }
             case POSTGRES -> {
-                db.setHost("postgres.databases.svc.cluster.local");
+                db.setHost("postgres-db.databases.svc.cluster.local");
                 db.setPort(5432);
 
                 kubeService.createPostgresDatabase(

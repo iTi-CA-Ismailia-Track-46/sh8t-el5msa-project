@@ -26,7 +26,7 @@ echo "Deploying Postgres..."
 kubectl apply -f ./crud/k8s/db/sealed-secret.yml
 kubectl apply -f ./crud/k8s/db/statefulset.yml
 kubectl apply -f ./crud/k8s/db/network-policy.yml
-kubectl rollout status deployment/postgres -n sh8t-el5msa --timeout=60s
+kubectl rollout status statefulset/postgres -n sh8t-el5msa --timeout=60s
 
 # 4. CRUD service - Main App
 echo "Building CRUD Service..."
