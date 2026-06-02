@@ -65,7 +65,7 @@ spec:
             - configMapRef:
                 name: crud-config
             - secretRef:
-                name: crud-db-credentials
+                name: crud-secrets
 ---
 apiVersion: v1
 kind: Service
