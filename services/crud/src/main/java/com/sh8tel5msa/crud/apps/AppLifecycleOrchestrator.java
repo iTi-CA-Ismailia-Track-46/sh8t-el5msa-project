@@ -252,6 +252,18 @@ public class AppLifecycleOrchestrator {
 
         app.setEnvVars(envVars);
         appDatabaseRepository.delete(appDb);
+
+        var latestDeployment = deploymentService.getLatestDeployment(appId);
+
+        deploymentOrchestrator.startDeployment(
+            app,
+            TriggerType.CONFIG_CHANGE,
+            latestDeployment.getCommitSha(),
+            latestDeployment.getCommitMessage(),
+            latestDeployment.getAuthorName(),
+            latestDeployment.getAuthorAvatarUrl()
+        );
+
         log.atInfo()
             .setMessage("Database disconnected from application")
             .addKeyValue("action", "disconnect_db_from_app_success")
