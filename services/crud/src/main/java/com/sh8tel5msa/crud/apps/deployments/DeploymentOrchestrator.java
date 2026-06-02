@@ -61,10 +61,16 @@ public class DeploymentOrchestrator {
             );
         };
 
-        var envVars = app
+        var nonSecretEnvVars = app
             .getEnvVars()
             .stream()
             .filter(e -> !e.getIsSecret())
+            .map(appMapper::toDto)
+            .toList();
+
+        var fullEnvVars = app
+            .getEnvVars()
+            .stream()
             .map(appMapper::toDto)
             .toList();
 
@@ -74,7 +80,7 @@ public class DeploymentOrchestrator {
             commitSha,
             app.getAppName(),
             app.getRootDirectory(),
-            envVars,
+            fullEnvVars,
             config
         );
 
@@ -100,7 +106,7 @@ public class DeploymentOrchestrator {
             case DeployStatus.Failed _ -> BuildStatus.FAILED;
         };
 
-        String envSnapshot = objectMapper.writeValueAsString(envVars);
+        String envSnapshot = objectMapper.writeValueAsString(nonSecretEnvVars);
         var deployment = deploymentService.createDeployment(
             app.getId(),
             commitSha,
