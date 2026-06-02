@@ -201,7 +201,7 @@ public class AppLifecycleOrchestrator {
 
         var dbUrlVar = new EnvVar();
         dbUrlVar.setName(alias + "_DB_URL");
-        dbUrlVar.setValue(databaseMapper.generateConnectionString(db));
+        dbUrlVar.setValue(databaseMapper.generateConnectionString(db, false));
         app.addEnvVar(dbUrlVar);
 
         var appDb = new AppDatabase();

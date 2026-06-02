@@ -24,12 +24,19 @@ public interface DatabaseMapper {
 
     @Named("generateConnectionString")
     default String generateConnectionString(DatabaseInstance db) {
-        String passwordMask = "***";
+        return generateConnectionString(db, true);
+    }
+
+    default String generateConnectionString(
+        DatabaseInstance db,
+        boolean maskPassword
+    ) {
+        String password = maskPassword ? "***" : db.getPassword();
         return switch (db.getDbType()) {
             case MYSQL -> String.format(
                 "mysql://%s:%s@%s:%d/%s",
                 db.getUsername(),
-                passwordMask,
+                password,
                 db.getHost(),
                 db.getPort(),
                 db.getDbName()
@@ -37,7 +44,7 @@ public interface DatabaseMapper {
             case POSTGRES -> String.format(
                 "postgresql://%s:%s@%s:%d/%s",
                 db.getUsername(),
-                passwordMask,
+                password,
                 db.getHost(),
                 db.getPort(),
                 db.getDbName()
