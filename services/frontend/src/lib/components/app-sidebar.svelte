@@ -2,7 +2,6 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { mode, setMode } from 'mode-watcher';
-	import { authUser } from '$lib/auth/user.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Sidebar from '$lib/components/ui/sidebar';
@@ -128,7 +127,7 @@
 					<Button {...props} variant="ghost" class="h-9 w-full justify-between gap-2 px-2">
 						<span class="flex items-center gap-2">
 							<UserCircle class="h-4 w-4" />
-							{#if sidebar.open}{authUser.user?.userName || 'Account'}{/if}
+							{#if sidebar.open}{page.data.user?.userName || 'Account'}{/if}
 						</span>
 						{#if sidebar.open}
 							<span class="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
@@ -142,7 +141,7 @@
 				<DropdownMenu.Label>
 					<div class="flex flex-col">
 						<span class="text-xs text-muted-foreground">Logged in as</span>
-						<span class="truncate text-sm font-semibold">{authUser.user?.userName || 'User'}</span>
+						<span class="truncate text-sm font-semibold">{page.data.user?.userName || 'User'}</span>
 					</div>
 				</DropdownMenu.Label>
 				<DropdownMenu.Separator />

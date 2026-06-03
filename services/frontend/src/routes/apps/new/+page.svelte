@@ -1,13 +1,6 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { createApp } from '$lib/api/apps';
-	import { ApiError } from '$lib/api/error';
-	import type { ApiProblemDetail } from '$lib/types/api';
-	import { redirectIfAnonymous } from '$lib/auth/guards';
-	import { getAccessToken } from '$lib/auth/token';
-	import { getRepositories, type Repository } from '$lib/api/github';
 	import { Button } from '$lib/components/ui/button';
 	import {
 		Card,
@@ -20,142 +13,63 @@
 	import { Label } from '$lib/components/ui/label';
 	import { SelectContent, SelectItem, SelectTrigger, Root } from '$lib/components/ui/select';
 	import { toast } from 'svelte-sonner';
-	import { Trash2, Plus, ArrowLeft, AlertCircle, Loader2 } from 'lucide-svelte';
+	import { Trash2, Plus, ArrowLeft, AlertCircle } from 'lucide-svelte';
 	import { getAppTypeLabel, getStatusLabel } from '$lib/utils/enum-mapper';
-	import { createAppSchema, type CreateAppValues } from '$lib/schemas/app';
+	import { superForm } from 'sveltekit-superforms';
+	import { zod4Client } from 'sveltekit-superforms/adapters';
+	import { createAppSchema } from '$lib/schemas/app';
 
-	let form = $state<CreateAppValues>({
-		appName: '',
-		repoUrl: '',
-		branch: 'main',
-		appType: 'SERVER',
-		port: 3000,
-		buildCommand: 'npm run build',
-		outputDir: 'dist',
-		envVars: []
+	let { data } = $props();
+
+	// svelte-ignore state_referenced_locally
+	const { form, enhance, errors, delayed } = superForm(data.form, {
+		validators: zod4Client(createAppSchema),
+		onResult: ({ result }) => {
+			if (result.type === 'redirect') {
+				goto(result.location);
+			}
+		},
+		onUpdated: ({ form }) => {
+			if (form.message?.app) {
+				const deploymentStatus = form.message.app.deployment?.status ?? 'PENDING';
+				toast.success(`App created. Initial deployment: ${getStatusLabel(deploymentStatus)}`);
+				goto(resolve('/apps/[id]', { id: String(form.message.app.id) }));
+			} else if (form.message?.type === 'error') {
+				toast.error(form.message.text);
+				if (form.message.installationUrl) {
+					installationUrlOverride = form.message.installationUrl;
+				}
+			}
+		}
 	});
 
-	let loading = $state(false);
-	let loadingRepos = $state(false);
-	let repos = $state<Repository[]>([]);
-	let selectedRepoUrl = $state<string>('');
 	let manualRepoEntry = $state(false);
-	let errors = $state<Record<string, string>>({});
-	let installationUrl = $state<string | null>(null);
+	let installationUrlOverride = $state<string | null>(null);
 
-	const OWNER = 'kofta999';
+	let repos = $derived(data.repos ?? []);
+	let installationUrl = $derived(installationUrlOverride ?? data.installationUrl ?? null);
 
-	onMount(async () => {
-		await redirectIfAnonymous();
-		const token = getAccessToken();
-		if (token) {
-			await fetchRepos(token);
-		}
-	});
-
-	async function fetchRepos(token: string) {
-		loadingRepos = true;
-		installationUrl = null;
-		try {
-			repos = await getRepositories(token, OWNER);
-		} catch (err) {
-			console.error('Failed to fetch repositories:', err);
-			if (err instanceof ApiError) {
-				const detail = err.detail as ApiProblemDetail;
-				if (detail && detail.installationUrl) {
-					installationUrl = detail.installationUrl;
-					toast.error(detail.detail || 'GitHub App installation required to list repositories.');
-				} else {
-					toast.error(err.message || 'Failed to fetch GitHub repositories');
-				}
-			} else {
-				toast.error('An unexpected error occurred while fetching repositories.');
+	const handleRepoChange = (value: string | undefined) => {
+		if (!value) return;
+		const repo = repos.find((r) => r.repoUrl === value);
+		if (repo) {
+			$form.repoUrl = repo.repoUrl || '';
+			$form.branch = repo.branch || 'main';
+			if (!$form.appName && repo.repoUrl) {
+				const parts = repo.repoUrl.split('/');
+				$form.appName = parts[parts.length - 1];
 			}
-		} finally {
-			loadingRepos = false;
+		} else {
+			$form.repoUrl = value || '';
 		}
-	}
-
-	$effect(() => {
-		if (selectedRepoUrl) {
-			const repo = repos.find((r) => r.repoUrl === selectedRepoUrl);
-			if (repo) {
-				form.repoUrl = repo.repoUrl || '';
-				form.branch = repo.branch || 'main';
-				// Pre-fill app name from repo name if empty
-				if (!form.appName && repo.repoUrl) {
-					const parts = repo.repoUrl.split('/');
-					form.appName = parts[parts.length - 1];
-				}
-			}
-		}
-	});
+	};
 
 	const addEnvVar = () => {
-		form.envVars = [...form.envVars, { name: '', value: '' }];
+		$form.envVars = [...$form.envVars, { name: '', value: '' }];
 	};
 
 	const removeEnvVar = (index: number) => {
-		form.envVars = form.envVars.filter((_, i) => i !== index);
-	};
-
-	const submit = async (event: SubmitEvent) => {
-		event.preventDefault();
-		loading = true;
-		errors = {};
-
-		const result = createAppSchema.safeParse(form);
-		if (!result.success) {
-			result.error.issues.forEach((issue) => {
-				if (issue.path.length > 0) {
-					errors[issue.path.join('.')] = issue.message;
-				}
-			});
-			loading = false;
-			toast.error('Please fix the errors in the form');
-			return;
-		}
-
-		const token = getAccessToken();
-		if (!token) {
-			loading = false;
-			await goto(resolve('/login'));
-			return;
-		}
-
-		try {
-			const response = await createApp(token, {
-				appName: form.appName,
-				repoUrl: form.repoUrl,
-				branch: form.branch,
-				appType: form.appType,
-				envVars: form.envVars,
-				port: form.appType === 'SERVER' ? Number(form.port || 3000) : undefined,
-				buildCommand: form.appType === 'STATIC' ? form.buildCommand : undefined,
-				outputDir: form.appType === 'STATIC' ? form.outputDir : undefined
-			});
-			toast.success(
-				`App created. Initial deployment: ${getStatusLabel(response.deployment.initialStatus)}`
-			);
-			await goto(resolve('/apps/[id]', { id: String(response.app.id) }));
-		} catch (err) {
-			if (err instanceof ApiError) {
-				const detail = err.detail as ApiProblemDetail;
-				if (detail && detail.installationUrl) {
-					installationUrl = detail.installationUrl;
-					toast.error(detail.detail || 'GitHub App installation required');
-				} else {
-					toast.error(err.message);
-					if (detail && detail.fieldErrors) {
-						errors = detail.fieldErrors;
-					}
-				}
-			} else {
-				toast.error('Failed to create app');
-			}
-		} finally {
-			loading = false;
-		}
+		$form.envVars = $form.envVars.filter((_, i) => i !== index);
 	};
 
 	function getRepoDisplayName(url: string | undefined): string {
@@ -202,7 +116,7 @@
 			<CardDescription>Set up a new application for deployment</CardDescription>
 		</CardHeader>
 		<CardContent>
-			<form onsubmit={submit} class="space-y-8">
+			<form method="POST" use:enhance class="space-y-8">
 				<!-- Basic Info Section -->
 				<div class="space-y-4">
 					<h3 class="text-sm font-semibold tracking-wide text-foreground uppercase">
@@ -213,17 +127,39 @@
 						<Label for="appName" class="text-sm font-medium">Application Name</Label>
 						<Input
 							id="appName"
+							name="appName"
 							placeholder="my-application"
-							bind:value={form.appName}
-							disabled={loading}
-							class={errors.appName ? 'border-destructive' : ''}
+							bind:value={$form.appName}
+							disabled={$delayed}
+							class={$errors.appName ? 'border-destructive' : ''}
 						/>
-						{#if errors.appName}
+						{#if $errors.appName}
 							<p class="flex items-center gap-1 text-xs text-destructive">
 								<AlertCircle class="h-3 w-3" />
-								{errors.appName}
+								{$errors.appName}
 							</p>
 						{/if}
+					</div>
+
+					<div class="space-y-2">
+						<Label for="rootDirectory" class="text-sm font-medium">Root Directory</Label>
+						<Input
+							id="rootDirectory"
+							name="rootDirectory"
+							placeholder="."
+							bind:value={$form.rootDirectory}
+							disabled={$delayed}
+							class={$errors.rootDirectory ? 'border-destructive' : ''}
+						/>
+						{#if $errors.rootDirectory}
+							<p class="flex items-center gap-1 text-xs text-destructive">
+								<AlertCircle class="h-3 w-3" />
+								{$errors.rootDirectory}
+							</p>
+						{/if}
+						<p class="text-xs text-muted-foreground/80">
+							The root directory of your application within the repository.
+						</p>
 					</div>
 
 					<div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -240,19 +176,19 @@
 							</div>
 
 							{#if !manualRepoEntry}
-								<Root type="single" bind:value={selectedRepoUrl}>
+								<Root
+									type="single"
+									bind:value={$form.repoUrl}
+									onValueChange={handleRepoChange}
+									name="repoUrl"
+								>
 									<SelectTrigger id="repoUrl" class="w-full">
 										<span class="truncate">
-											{loadingRepos
-												? 'Loading repositories...'
-												: getRepoDisplayName(selectedRepoUrl)}
+											{getRepoDisplayName($form.repoUrl)}
 										</span>
-										{#if loadingRepos}
-											<Loader2 class="ml-8 h-4 w-4 animate-spin" />
-										{/if}
 									</SelectTrigger>
 									<SelectContent class="max-h-80 w-(--bits-select-anchor-width) overflow-y-auto">
-										{#if repos.length === 0 && !loadingRepos}
+										{#if repos.length === 0}
 											<div class="px-2 py-4 text-center text-sm text-muted-foreground">
 												No repositories found. Ensure GitHub App is installed.
 											</div>
@@ -283,46 +219,49 @@
 										{/if}
 									</SelectContent>
 								</Root>
+								<input type="hidden" name="branch" bind:value={$form.branch} />
 							{:else}
 								<div class="space-y-4">
 									<Input
 										id="repoUrl"
+										name="repoUrl"
 										placeholder="https://github.com/org/repo"
-										bind:value={form.repoUrl}
-										disabled={loading}
-										class={errors.repoUrl ? 'border-destructive' : ''}
+										bind:value={$form.repoUrl}
+										disabled={$delayed}
+										class={$errors.repoUrl ? 'border-destructive' : ''}
 									/>
 									<div class="space-y-2">
 										<Label for="branch" class="text-sm font-medium">Branch</Label>
 										<Input
 											id="branch"
+											name="branch"
 											placeholder="main"
-											bind:value={form.branch}
-											disabled={loading}
-											class={errors.branch ? 'border-destructive' : ''}
+											bind:value={$form.branch}
+											disabled={$delayed}
+											class={$errors.branch ? 'border-destructive' : ''}
 										/>
-										{#if errors.branch}
+										{#if $errors.branch}
 											<p class="flex items-center gap-1 text-xs text-destructive">
 												<AlertCircle class="h-3 w-3" />
-												{errors.branch}
+												{$errors.branch}
 											</p>
 										{/if}
 									</div>
 								</div>
 							{/if}
-							{#if errors.repoUrl}
+							{#if $errors.repoUrl}
 								<p class="flex items-center gap-1 text-xs text-destructive">
 									<AlertCircle class="h-3 w-3" />
-									{errors.repoUrl}
+									{$errors.repoUrl}
 								</p>
 							{/if}
 						</div>
 
 						<div class="space-y-2">
 							<Label for="appType" class="text-sm font-medium">Application Type</Label>
-							<Root type="single" bind:value={form.appType}>
+							<Root type="single" bind:value={$form.appType} name="appType">
 								<SelectTrigger id="appType" class="w-full">
-									<span>{getAppTypeLabel(form.appType)}</span>
+									<span>{getAppTypeLabel($form.appType)}</span>
 								</SelectTrigger>
 								<SelectContent>
 									<SelectItem value="SERVER">Server</SelectItem>
@@ -330,7 +269,7 @@
 								</SelectContent>
 							</Root>
 							<p class="text-xs text-muted-foreground/80">
-								{#if form.appType === 'SERVER'}
+								{#if $form.appType === 'SERVER'}
 									Requires a Dockerfile. Ideal for Next.js SSR, Express, Java, Go, and Python.
 								{:else}
 									Builds and serves static assets. Ideal for Vite, React, Vue, and vanilla JS.
@@ -346,42 +285,66 @@
 						Deployment Configuration
 					</h3>
 
-					{#if form.appType === 'SERVER'}
+					{#if $form.appType === 'SERVER'}
+						<div class="space-y-2">
+							<Label for="dockerfilePath" class="text-sm font-medium">Dockerfile Path</Label>
+							<Input
+								id="dockerfilePath"
+								name="dockerfilePath"
+								placeholder="Dockerfile"
+								bind:value={$form.dockerfilePath}
+								disabled={$delayed}
+								class={$errors.dockerfilePath ? 'border-destructive' : ''}
+							/>
+							{#if $errors.dockerfilePath}
+								<p class="flex items-center gap-1 text-xs text-destructive">
+									<AlertCircle class="h-3 w-3" />
+									{$errors.dockerfilePath}
+								</p>
+							{/if}
+							<p class="text-xs text-muted-foreground/80">
+								The path to your Dockerfile relative to the root directory.
+							</p>
+						</div>
+
 						<div class="space-y-2">
 							<Label for="port" class="text-sm font-medium">Port</Label>
 							<Input
 								id="port"
-								type="number"
-								min="1"
+								name="port"
+								type="text"
+								inputmode="numeric"
+								pattern="[0-9]*"
 								placeholder="3000"
-								bind:value={form.port}
-								disabled={loading}
-								class={errors.port ? 'border-destructive' : ''}
+								bind:value={$form.port}
+								disabled={$delayed}
+								class={$errors.port ? 'border-destructive' : ''}
 							/>
-							{#if errors.port}
+							{#if $errors.port}
 								<p class="flex items-center gap-1 text-xs text-destructive">
 									<AlertCircle class="h-3 w-3" />
-									{errors.port}
+									{$errors.port}
 								</p>
 							{/if}
 							<p class="text-xs text-muted-foreground/80">
 								Port where your application listens for incoming requests.
 							</p>
 						</div>
-					{:else if form.appType === 'STATIC'}
+					{:else if $form.appType === 'STATIC'}
 						<div class="space-y-2">
 							<Label for="buildCommand" class="text-sm font-medium">Build Command</Label>
 							<Input
 								id="buildCommand"
+								name="buildCommand"
 								placeholder="npm run build"
-								bind:value={form.buildCommand}
-								disabled={loading}
-								class={errors.buildCommand ? 'border-destructive' : ''}
+								bind:value={$form.buildCommand}
+								disabled={$delayed}
+								class={$errors.buildCommand ? 'border-destructive' : ''}
 							/>
-							{#if errors.buildCommand}
+							{#if $errors.buildCommand}
 								<p class="flex items-center gap-1 text-xs text-destructive">
 									<AlertCircle class="h-3 w-3" />
-									{errors.buildCommand}
+									{$errors.buildCommand}
 								</p>
 							{/if}
 							<p class="text-xs text-muted-foreground/80">
@@ -393,15 +356,16 @@
 							<Label for="outputDir" class="text-sm font-medium">Output Directory</Label>
 							<Input
 								id="outputDir"
+								name="outputDir"
 								placeholder="dist"
-								bind:value={form.outputDir}
-								disabled={loading}
-								class={errors.outputDir ? 'border-destructive' : ''}
+								bind:value={$form.outputDir}
+								disabled={$delayed}
+								class={$errors.outputDir ? 'border-destructive' : ''}
 							/>
-							{#if errors.outputDir}
+							{#if $errors.outputDir}
 								<p class="flex items-center gap-1 text-xs text-destructive">
 									<AlertCircle class="h-3 w-3" />
-									{errors.outputDir}
+									{$errors.outputDir}
 								</p>
 							{/if}
 							<p class="text-xs text-muted-foreground/80">
@@ -422,7 +386,7 @@
 							variant="outline"
 							size="sm"
 							onclick={addEnvVar}
-							disabled={loading}
+							disabled={$delayed}
 							class="flex items-center gap-2"
 						>
 							<Plus class="h-3 w-3" />
@@ -430,27 +394,28 @@
 						</Button>
 					</div>
 
-					{#if form.envVars.length === 0}
+					{#if $form.envVars.length === 0}
 						<p class="py-4 text-center text-sm text-muted-foreground italic">
 							No environment variables added yet.
 						</p>
 					{:else}
 						<div class="space-y-3">
-							{#each form.envVars as envVar, index (index)}
+							{#each $form.envVars as envVar, index (index)}
 								<div class="flex items-end gap-3 rounded-lg border border-border/40 p-3">
 									<div class="flex-1 space-y-2">
 										<Label class="text-[10px] tracking-wider text-muted-foreground uppercase"
 											>Name</Label
 										>
 										<Input
+											name="envVars[{index}].name"
 											placeholder="VARIABLE_NAME"
 											bind:value={envVar.name}
-											disabled={loading}
-											class={errors[`envVars.${index}.name`] ? 'border-destructive' : ''}
+											disabled={$delayed}
+											class={$errors?.envVars?._errors?.[index] ? 'border-destructive' : ''}
 										/>
-										{#if errors[`envVars.${index}.name`]}
+										{#if $errors?.envVars?._errors?.[index]}
 											<p class="flex items-center gap-1 text-[10px] text-destructive">
-												{errors[`envVars.${index}.name`]}
+												{$errors?.envVars?._errors?.[index]}
 											</p>
 										{/if}
 									</div>
@@ -458,14 +423,19 @@
 										<Label class="text-[10px] tracking-wider text-muted-foreground uppercase"
 											>Value</Label
 										>
-										<Input placeholder="value" bind:value={envVar.value} disabled={loading} />
+										<Input
+											name="envVars[{index}].value"
+											placeholder="value"
+											bind:value={envVar.value}
+											disabled={$delayed}
+										/>
 									</div>
 									<Button
 										type="button"
 										variant="ghost"
 										size="icon-sm"
 										onclick={() => removeEnvVar(index)}
-										disabled={loading}
+										disabled={$delayed}
 										class="text-destructive hover:text-destructive"
 									>
 										<Trash2 class="h-4 w-4" />
@@ -478,11 +448,11 @@
 
 				<!-- Submit Button -->
 				<div class="flex gap-3 border-t border-border/50 pt-6">
-					<Button type="submit" disabled={loading} class="h-10 flex-1">
-						{loading ? 'Creating Application...' : 'Create Application'}
+					<Button type="submit" disabled={$delayed} class="h-10 flex-1">
+						{$delayed ? 'Creating Application...' : 'Create Application'}
 					</Button>
 					<a href={resolve('/apps')}>
-						<Button type="button" variant="outline" class="h-10" disabled={loading}>Cancel</Button>
+						<Button type="button" variant="outline" class="h-10" disabled={$delayed}>Cancel</Button>
 					</a>
 				</div>
 			</form>

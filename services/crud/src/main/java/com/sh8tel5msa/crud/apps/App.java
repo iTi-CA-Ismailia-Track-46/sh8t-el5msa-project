@@ -49,8 +49,12 @@ public class App extends BaseAuditableEntity {
     @Enumerated(EnumType.STRING)
     private AppType appType;
 
+    @Column(name = "root_directory")
+    private String rootDirectory;
+
     // For server type
     private Integer port;
+    private String dockerfilePath;
 
     // For static type
     private String buildCommand;

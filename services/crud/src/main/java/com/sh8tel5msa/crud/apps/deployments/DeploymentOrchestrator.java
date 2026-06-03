@@ -50,7 +50,10 @@ public class DeploymentOrchestrator {
             .log();
 
         AppConfig config = switch (app.getAppType()) {
-            case SERVER -> new ServerConfig(app.getPort());
+            case SERVER -> new ServerConfig(
+                app.getPort(),
+                app.getDockerfilePath()
+            );
             case STATIC -> new StaticConfig(
                 app.getBuildCommand(),
                 app.getOutDir()
@@ -63,6 +66,7 @@ public class DeploymentOrchestrator {
             app.getBranch(),
             commitSha,
             app.getAppName(),
+            app.getRootDirectory(),
             envVars,
             config
         );
@@ -84,6 +88,7 @@ public class DeploymentOrchestrator {
 
         var initialStatus = switch (resp.status()) {
             case DeployStatus.Building _ -> BuildStatus.BUILDING;
+            case DeployStatus.Deploying _ -> BuildStatus.DEPLOYING;
             case DeployStatus.Running _ -> BuildStatus.SUCCESS;
             case DeployStatus.Failed _ -> BuildStatus.FAILED;
         };
@@ -156,8 +161,7 @@ public class DeploymentOrchestrator {
             targetDeployment.getCommitSha(),
             null,
             targetDeployment.getImageTag(),
-            BuildStatus
-                .SUCCESS, // Rollback deployments are considered successful in terms of triggering
+            BuildStatus.SUCCESS, // Rollback deployments are considered successful in terms of triggering
             targetDeployment.getEnvSnapshot(),
             TriggerType.ROLLBACK,
             targetDeployment.getCommitMessage(),

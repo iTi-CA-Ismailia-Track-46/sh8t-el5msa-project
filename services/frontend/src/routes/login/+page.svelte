@@ -1,12 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import { login } from '$lib/api/auth';
-	import { ApiError } from '$lib/api/error';
-	import { redirectIfAuthenticated } from '$lib/auth/guards';
-	import { setTokenPair } from '$lib/auth/token';
-	import { authUser } from '$lib/auth/user.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import {
 		Card,
@@ -17,37 +9,12 @@
 	} from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import { toast } from 'svelte-sonner';
-	import { LogIn } from 'lucide-svelte';
 	import ItiLogo from '$lib/components/iti-logo.svelte';
+
+	let { form } = $props();
 
 	let userName = $state('');
 	let password = $state('');
-	let loading = $state(false);
-
-	onMount(async () => {
-		await redirectIfAuthenticated();
-	});
-
-	const submit = async (event: SubmitEvent) => {
-		event.preventDefault();
-		loading = true;
-
-		try {
-			const response = await login({ userName, password });
-			setTokenPair(response.data.accessToken, response.data.refreshToken);
-			authUser.setUser({ userName });
-			await goto(resolve('/apps'));
-		} catch (err) {
-			if (err instanceof ApiError) {
-				toast.error(err.message);
-			} else {
-				toast.error('Unexpected error while logging in');
-			}
-		} finally {
-			loading = false;
-		}
-	};
 </script>
 
 <div class="mx-auto w-full max-w-md">
@@ -62,15 +29,15 @@
 			<CardDescription>Sign in to your account to continue</CardDescription>
 		</CardHeader>
 		<CardContent>
-			<form onsubmit={submit} class="space-y-5">
+			<form method="POST" class="space-y-5">
 				<div class="space-y-2">
 					<Label for="username" class="text-sm font-medium">Username</Label>
 					<Input
 						id="username"
 						placeholder="Enter your username"
+						name="userName"
 						bind:value={userName}
 						required
-						disabled={loading}
 						autocomplete="username"
 					/>
 				</div>
@@ -81,20 +48,19 @@
 						id="password"
 						type="password"
 						placeholder="Enter your password"
+						name="password"
 						bind:value={password}
 						required
-						disabled={loading}
 						autocomplete="current-password"
 					/>
 				</div>
 
-				<Button
-					type="submit"
-					disabled={loading || !userName || !password}
-					class="h-10 w-full text-base"
-				>
-					{loading ? 'Signing in...' : 'Sign In'}
+				<Button type="submit" disabled={!userName || !password} class="h-10 w-full text-base">
+					Sign In
 				</Button>
+				{#if form?.message}
+					<p class="text-center text-sm text-destructive">{form.message}</p>
+				{/if}
 			</form>
 		</CardContent>
 	</Card>

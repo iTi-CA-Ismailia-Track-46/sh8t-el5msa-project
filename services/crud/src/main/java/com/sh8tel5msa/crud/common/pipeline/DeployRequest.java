@@ -12,6 +12,7 @@ public record DeployRequest(
     @NotBlank String gitBranch,
     String commitSha,
     @NotBlank String appName,
+    @NotBlank String rootDirectory,
     List<EnvVarDto> envVars,
 
     @JsonTypeInfo(

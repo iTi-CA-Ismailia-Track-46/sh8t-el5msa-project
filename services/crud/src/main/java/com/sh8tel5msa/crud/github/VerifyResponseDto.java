@@ -1,7 +1,7 @@
 package com.sh8tel5msa.crud.github;
 
 public record VerifyResponseDto(
-    boolean success,
+    Boolean success,
     // On success: true
     String commitSha,
     String commitMessage,

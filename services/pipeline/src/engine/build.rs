@@ -10,16 +10,6 @@ use kube::api::ObjectMeta;
 use kube::{Api, Client};
 use uuid::Uuid;
 
-macro_rules! commands {
-    ($($cmd:expr),+ $(,)?) => {{
-        vec![
-            "/bin/sh".to_string(),
-            "-c".to_string(),
-            vec![$($cmd),+].join(" && ")
-        ]
-    }};
-}
-
 /// Trait defining build-specific configuration
 pub trait BuildConfig {
     fn app_name(&self) -> &str;
@@ -63,6 +53,8 @@ impl<'a> BuildConfig for ServerBuildParams<'a> {
 
         Some(vec![
             format!("--context={}", self.repo_url),
+            format!("--context-sub-path={}", self.root_directory),
+            format!("--dockerfile={}", self.dockerfile_path),
             format!("--destination={}", ref_dest),
             format!("--destination={}", latest_dest),
             "--skip-tls-verify".to_string(),
@@ -121,28 +113,23 @@ impl<'a> BuildConfig for StaticBuildParams<'a> {
     }
 
     fn build_commands(&self) -> Option<Vec<String>> {
-        Some(commands![
-            "apk add git minio-client",
-            format!(
-                "git clone --revision '{}' '{}' app_src && cd app_src",
-                self.reference, self.repo_url
-            )
-            .as_str(),
-            "npm install",
-            self.build_command,
-            format!(
-                "mcli alias set rustfs '{}' '{}' '{}'",
-                self.minio_server_url, self.minio_access_key, self.minio_secret_key
-            )
-            .as_str(),
-            format!("mcli mb --ignore-existing 'rustfs/{}'", self.app_name).as_str(),
-            format!("mcli anonymous set public 'rustfs/{}'", self.app_name).as_str(),
-            format!("mcli rm --recursive --force 'rustfs/{}'", self.app_name).as_str(),
-            format!(
-                "mcli cp --recursive {}/ 'rustfs/{}'",
-                self.dist_folder, self.app_name
-            )
-            .as_str()
+        let script = r#"
+                    apk add git minio-client && \
+                    git clone --revision "$REPO_REV" "$REPO_URL" app_src && \
+                    cd "app_src/$ROOT_DIR" && \
+                    npm install && \
+                    eval "$BUILD_CMD" && \
+                    mcli alias set rustfs "$MINIO_URL" "$MINIO_ACCESS" "$MINIO_SECRET" && \
+                    mcli mb --ignore-existing "rustfs/$APP_NAME" && \
+                    mcli anonymous set public "rustfs/$APP_NAME" && \
+                    mcli rm --recursive --force "rustfs/$APP_NAME" && \
+                    mcli cp --recursive "$DIST_FOLDER/" "rustfs/$APP_NAME"
+                "#;
+
+        Some(vec![
+            "/bin/sh".to_string(),
+            "-c".to_string(),
+            script.to_string(),
         ])
     }
 
@@ -151,16 +138,37 @@ impl<'a> BuildConfig for StaticBuildParams<'a> {
     }
 
     fn build_env_vars(&self) -> Option<Vec<EnvVar>> {
-        Some(
-            self.env_vars
-                .iter()
-                .map(|e| EnvVar {
-                    name: e.name.clone(),
-                    value: Some(e.value.clone()),
-                    ..Default::default()
-                })
-                .collect(),
-        )
+        let mut vars: Vec<EnvVar> = self
+            .env_vars
+            .iter()
+            .map(|e| EnvVar {
+                name: e.name.clone(),
+                value: Some(e.value.clone()),
+                ..Default::default()
+            })
+            .collect();
+
+        let safe_system_vars = vec![
+            ("REPO_REV", self.reference),
+            ("REPO_URL", self.repo_url),
+            ("ROOT_DIR", self.root_directory),
+            ("BUILD_CMD", self.build_command),
+            ("MINIO_URL", self.minio_server_url),
+            ("MINIO_ACCESS", self.minio_access_key),
+            ("MINIO_SECRET", self.minio_secret_key),
+            ("APP_NAME", self.app_name),
+            ("DIST_FOLDER", self.dist_folder),
+        ];
+
+        for (key, val) in safe_system_vars {
+            vars.push(EnvVar {
+                name: key.to_string(),
+                value: Some(val.to_string()),
+                ..Default::default()
+            });
+        }
+
+        Some(vars)
     }
 
     fn volumes(&self) -> Option<Vec<Volume>> {

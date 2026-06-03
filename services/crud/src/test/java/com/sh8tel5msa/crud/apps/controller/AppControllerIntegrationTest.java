@@ -97,8 +97,9 @@ class AppControllerIntegrationTest {
             "https://github.com/test/repo",
             "main",
             AppType.SERVER,
+            ".",
             List.of(new EnvVarDto("KEY", "VALUE")),
-            new AppConfig.ServerConfig(8080)
+            new AppConfig.ServerConfig(8080, "Dockerfile")
         );
 
         // when(gitHubService.verify(any(), any())).thenReturn(

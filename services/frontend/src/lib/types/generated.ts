@@ -35,10 +35,10 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		get?: never;
+		get: operations['getInstallation'];
 		put?: never;
 		post: operations['addInstallationToUser'];
-		delete?: never;
+		delete: operations['removeInstallationFromUser'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -90,6 +90,34 @@ export interface paths {
 		options?: never;
 		head?: never;
 		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get application details
+		 * @description Retrieves detailed information about a specific application, including its latest deployment status.
+		 */
+		get: operations['getAppDetails'];
+		put?: never;
+		post?: never;
+		/**
+		 * Delete an application
+		 * @description Permanently deletes an application and its associated resources.
+		 */
+		delete: operations['deleteApp'];
+		options?: never;
+		head?: never;
+		/**
+		 * Update an application
+		 * @description Updates application settings such as branch, root directory, and app configuration fields. Only provided fields are updated.
+		 */
+		patch: operations['updateApp'];
 		trace?: never;
 	};
 	'/apps/{appId}/deployments/{deploymentId}/rollback': {
@@ -151,30 +179,6 @@ export interface paths {
 		put?: never;
 		post?: never;
 		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/apps/{appId}': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/**
-		 * Get application details
-		 * @description Retrieves detailed information about a specific application, including its latest deployment status.
-		 */
-		get: operations['getAppDetails'];
-		put?: never;
-		post?: never;
-		/**
-		 * Delete an application
-		 * @description Permanently deletes an application and its associated resources.
-		 */
-		delete: operations['deleteApp'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -260,7 +264,7 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/apps/{appId}/deployments/latest': {
+	'/apps/{appId}/deployments/status': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -268,10 +272,10 @@ export interface paths {
 			cookie?: never;
 		};
 		/**
-		 * Get latest deployment
-		 * @description Retrieves the most recent deployment for a specific application.
+		 * Get deployment and app status for polling
+		 * @description Lightweight endpoint optimized for frequent polling. Returns current deployment status (BUILDING, DEPLOYING, SUCCESS, FAILED) and app health status (RUNNING, STOPPED, ERRORED) with minimal payload.
 		 */
-		get: operations['getLatestDeployment'];
+		get: operations['getAppStatus'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -358,13 +362,15 @@ export interface components {
 			branch: string;
 			/** @enum {string} */
 			appType: 'SERVER' | 'STATIC';
+			rootDirectory: string;
 			envVars: components['schemas']['EnvVarDto'][];
-			/** @description Application configuration. Shape depends on outer appType (SERVER => { port }, STATIC => { buildCommand, outputDir }). */
+			/** @description Application configuration. Shape depends on outer appType (SERVER => { port, dockerfilePath }, STATIC => { buildCommand, outputDir }). */
 			appConfig: components['schemas']['ServerConfig'] | components['schemas']['StaticConfig'];
 		};
 		ServerConfig: components['schemas']['AppConfig'] & {
 			/** Format: int32 */
 			port: number;
+			dockerfilePath: string;
 		};
 		StaticConfig: components['schemas']['AppConfig'] & {
 			buildCommand: string;
@@ -385,15 +391,21 @@ export interface components {
 			url?: string;
 			repoUrl: string;
 			branch: string;
+			rootDirectory: string;
+			/** @description Application configuration. Shape depends on outer appType (SERVER => { port, dockerfilePath }, STATIC => { buildCommand, outputDir }). */
+			appConfig: components['schemas']['ServerConfig'] | components['schemas']['StaticConfig'];
 			/** Format: date-time */
 			createdAt: string;
 			/** Format: date-time */
 			updatedAt: string;
 		};
 		DeploymentInfo: {
-			jobName: string;
+			/** Format: int32 */
+			id?: number;
 			/** @enum {string} */
-			initialStatus: 'BUILDING' | 'SUCCESS' | 'FAILED';
+			status?: 'BUILDING' | 'DEPLOYING' | 'SUCCESS' | 'FAILED';
+			/** Format: date-time */
+			createdAt?: string;
 		};
 		/** @description Error response when GitHub validation fails */
 		GitHubValidationErrorResponse: {
@@ -421,7 +433,7 @@ export interface components {
 			commitSha: string;
 			imageTag?: string;
 			/** @enum {string} */
-			status: 'BUILDING' | 'SUCCESS' | 'FAILED';
+			status: 'BUILDING' | 'DEPLOYING' | 'SUCCESS' | 'FAILED';
 			/** @enum {string} */
 			triggeredBy: 'INITIAL' | 'MANUAL' | 'PUSH' | 'ROLLBACK';
 			/** Format: date-time */
@@ -430,9 +442,23 @@ export interface components {
 			authorName?: string;
 			authorAvatarUrl?: string;
 		};
+		UpdateAppDto: {
+			branch?: string;
+			rootDirectory?: string;
+			/** Format: int32 */
+			port?: number;
+			dockerfilePath?: string;
+			buildCommand?: string;
+			outDir?: string;
+		};
 		GetRepositoriesItemDto: {
 			repoUrl?: string;
 			branch?: string;
+		};
+		GetInstallationDto: {
+			installationId?: string;
+			username?: string;
+			avatarUrl?: string;
 		};
 		AppDetailsDto: {
 			app: components['schemas']['AppDto'];
@@ -457,6 +483,15 @@ export interface components {
 			pageSize: number;
 			isLast: boolean;
 			isFirst: boolean;
+		};
+		AppInfo: {
+			/** @enum {string} */
+			status?: 'PENDING' | 'BUILDING' | 'RUNNING' | 'FAILED' | 'STOPPED';
+			url?: string;
+		};
+		AppStatusDto: {
+			app?: components['schemas']['AppInfo'];
+			deployment?: components['schemas']['DeploymentInfo'];
 		};
 	};
 	responses: never;
@@ -554,6 +589,26 @@ export interface operations {
 			};
 		};
 	};
+	getInstallation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GetInstallationDto'];
+				};
+			};
+		};
+	};
 	addInstallationToUser: {
 		parameters: {
 			query?: never;
@@ -566,6 +621,24 @@ export interface operations {
 				'application/json': components['schemas']['AddInstallationDto'];
 			};
 		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	removeInstallationFromUser: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
 		responses: {
 			/** @description OK */
 			200: {
@@ -739,6 +812,131 @@ export interface operations {
 			};
 		};
 	};
+	getAppDetails: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Successfully retrieved application details */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AppDetailsDto'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+		};
+	};
+	deleteApp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Application successfully deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+		};
+	};
+	updateApp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UpdateAppDto'];
+			};
+		};
+		responses: {
+			/** @description Application successfully updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AppDto'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+			/** @description Validation failed for request fields */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ValidationErrorResponse'];
+				};
+			};
+		};
+	};
 	rollbackDeployment: {
 		parameters: {
 			query?: never;
@@ -818,80 +1016,6 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['GetRepositoriesItemDto'][];
-				};
-			};
-		};
-	};
-	getAppDetails: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				appId: number;
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description Successfully retrieved application details */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['AppDetailsDto'];
-				};
-			};
-			/** @description Unauthorized */
-			401: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content?: never;
-			};
-			/** @description Application not found */
-			404: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['ProblemDetailResponse'];
-				};
-			};
-		};
-	};
-	deleteApp: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				appId: number;
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description Application successfully deleted */
-			204: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content?: never;
-			};
-			/** @description Unauthorized */
-			401: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content?: never;
-			};
-			/** @description Application not found */
-			404: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['ProblemDetailResponse'];
 				};
 			};
 		};
@@ -1055,7 +1179,7 @@ export interface operations {
 			};
 		};
 	};
-	getLatestDeployment: {
+	getAppStatus: {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -1066,13 +1190,13 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description Successfully retrieved latest deployment */
+			/** @description Successfully retrieved status */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
-					'*/*': components['schemas']['DeploymentDto'];
+					'*/*': components['schemas']['AppStatusDto'];
 				};
 			};
 			/** @description Unauthorized */

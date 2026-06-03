@@ -2,13 +2,14 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { fetchEventSource } from '@microsoft/fetch-event-source';
 	import { toast } from 'svelte-sonner';
-	import { getAccessToken } from '$lib/auth/token';
 	import {
 		getAppLogs,
 		getAppLogsStreamUrl,
 		getDeploymentLogs,
 		getDeploymentLogsStreamUrl
 	} from '$lib/api/apps';
+	import { createApiClient } from '$lib/api/client';
+	import { ApiError } from '$lib/api/error';
 	import { Button } from '$lib/components/ui/button';
 	import {
 		Card,
@@ -62,27 +63,25 @@
 	let streaming = $state(false);
 	let logContainer = $state<HTMLDivElement | null>(null);
 	let controller: AbortController | null = null;
+	const api = createApiClient(fetch);
 
 	const maxLines = $derived(kind === 'deployment' ? 10000 : 5000);
 
 	const loadLogs = async () => {
-		const token = getAccessToken();
-		if (!token) {
-			toast.error('Authentication required to view logs.');
-			loading = false;
-			return;
-		}
-
 		loading = true;
 		try {
 			if (kind === 'app') {
 				const range = timeRanges.find((r) => r.value === selectedTimeRange);
 				const tail = range?.tail ?? 100;
-				logs = await getAppLogs(token, appId, tail, parseInt(selectedTimeRange));
+				logs = await getAppLogs(api, appId, tail, parseInt(selectedTimeRange));
 			} else if (deploymentId) {
-				logs = await getDeploymentLogs(token, appId, deploymentId);
+				logs = await getDeploymentLogs(api, appId, deploymentId);
 			}
 		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				toast.error('Authentication required to view logs.');
+				return;
+			}
 			const message = err instanceof Error ? err.message : 'Failed to load logs';
 			toast.error(message);
 		} finally {
@@ -91,12 +90,6 @@
 	};
 
 	const startStreaming = async () => {
-		const token = getAccessToken();
-		if (!token) {
-			toast.error('Authentication required to stream logs.');
-			return;
-		}
-
 		const streamUrl =
 			kind === 'deployment' && deploymentId
 				? getDeploymentLogsStreamUrl(appId, deploymentId)
@@ -107,8 +100,8 @@
 
 		try {
 			await fetchEventSource(streamUrl, {
+				credentials: 'same-origin',
 				headers: {
-					Authorization: `Bearer ${token}`,
 					Accept: 'text/event-stream'
 				},
 				signal: controller.signal,
