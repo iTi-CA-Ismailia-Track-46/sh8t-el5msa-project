@@ -210,3 +210,14 @@ export const rollbackDeployment = async (
 export const getDeploymentLogsStreamUrl = (appId: string, deploymentId: string): string => {
 	return `/api/apps/${appId}/deployments/${deploymentId}/logs/stream`;
 };
+
+export const getAppSshUrl = async (
+	api: Client<paths>,
+	appId: string
+): Promise<{ connectionUrl: string }> => {
+	const { data, error, response } = await api.GET('/apps/{appId}/terminal' as any, {
+		params: { path: { appId: parseInt(appId) } }
+	});
+	if (error) throw new ApiError(response.status, error as any);
+	return data as NonNullable<typeof data>;
+};

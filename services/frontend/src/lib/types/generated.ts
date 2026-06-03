@@ -184,6 +184,22 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/apps/{appId}/terminal': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['getConnectionUrl'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/apps/{appId}/logs': {
 		parameters: {
 			query?: never;
@@ -463,6 +479,9 @@ export interface components {
 		AppDetailsDto: {
 			app: components['schemas']['AppDto'];
 			deployment: components['schemas']['DeploymentDto'];
+		};
+		GetTerminalDto: {
+			connectionUrl?: string;
 		};
 		Pageable: {
 			/** Format: int32 */
@@ -1016,6 +1035,28 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['GetRepositoriesItemDto'][];
+				};
+			};
+		};
+	};
+	getConnectionUrl: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GetTerminalDto'];
 				};
 			};
 		};

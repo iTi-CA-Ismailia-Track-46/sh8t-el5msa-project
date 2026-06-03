@@ -7,11 +7,7 @@
 	import { Terminal as TerminalIcon, ShieldAlert, Wifi, WifiOff, RefreshCw } from 'lucide-svelte';
 	import '@xterm/xterm/css/xterm.css';
 
-	// Extract query parameters reactively
-	const pod = $derived(page.url.searchParams.get('pod') || '');
-	const ns = $derived(page.url.searchParams.get('ns') || 'apps');
-	const entry = $derived(page.url.searchParams.get('entry') || '/bin/sh');
-	const userId = $derived(page.url.searchParams.get('userId') || "");
+	const connectionUrl = $derived(page.url.searchParams.get('connectionUrl') || '');
 
 	let status = $state<'connecting' | 'connected' | 'disconnected' | 'error'>('connecting');
 	let errorMessage = $state('');
@@ -32,9 +28,9 @@
 	};
 
 	function connect() {
-		if (!pod) {
+		if (!connectionUrl) {
 			status = 'error';
-			errorMessage = 'Missing target Pod parameter ("pod") in URL query string.';
+			errorMessage = 'Missing connection URL parameter in URL query string.';
 			return;
 		}
 
@@ -48,12 +44,8 @@
 			term = null;
 		}
 
-		const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-		const host = window.location.hostname;
-		const wsUrl = `${protocol}://${host}:3002/terminal?pod=${encodeURIComponent(pod)}&ns=${encodeURIComponent(ns)}&entry=${encodeURIComponent(entry)}&userId=${encodeURIComponent(userId)}`;
-
 		try {
-			ws = new WebSocket(wsUrl);
+			ws = new WebSocket(connectionUrl);
 
 			term = new Terminal({
 				theme: {
@@ -117,7 +109,6 @@
 				}
 				term?.write('\r\n\r\n\x1b[33m[Session closed by remote server]\x1b[0m\r\n');
 			};
-
 		} catch (err: any) {
 			console.error('Terminal initialization failed:', err);
 			status = 'error';
@@ -150,11 +141,8 @@
 					<TerminalIcon class="h-6 w-6" />
 				</div>
 				<div>
-					<h1 class="text-2xl font-semibold text-foreground">Interactive Pod Shell</h1>
-					<p class="text-xs text-muted-foreground">
-						Namespace: <span class="font-mono text-foreground font-semibold">{ns}</span> | Pod:
-						<span class="font-mono text-foreground font-semibold">{pod || 'N/A'}</span>
-					</p>
+					<h1 class="text-2xl font-semibold text-foreground">Interactive Shell</h1>
+					<p class="text-xs text-muted-foreground">Direct connection to your application.</p>
 				</div>
 			</div>
 
@@ -172,7 +160,9 @@
 						class="flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-500"
 					>
 						<span class="relative flex h-2 w-2">
-							<span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+							<span
+								class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"
+							></span>
 							<span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
 						</span>
 						Connected
@@ -195,45 +185,41 @@
 
 				<button
 					onclick={connect}
-					class="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground hover:bg-accent transition-colors"
-					disabled={!pod}
+					class="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
+					disabled={!connectionUrl}
 				>
 					<RefreshCw class="h-3 w-3" />
 					Reconnect
 				</button>
 			</div>
 		</div>
-
-		<!-- Details info banner -->
-		<div class="mt-4 border-t border-border/50 pt-3 text-xs text-muted-foreground">
-			Command entrypoint: <code class="rounded bg-muted px-1.5 py-0.5 text-foreground font-semibold">{entry}</code>
-		</div>
 	</div>
 
 	<!-- Terminal Canvas Container -->
 	<div class="rounded-xl border border-border/60 bg-[#09090b] p-5 shadow-lg backdrop-blur">
-		{#if !pod}
-			<div class="flex flex-col items-center justify-center py-20 text-center space-y-4">
+		{#if !connectionUrl}
+			<div class="flex flex-col items-center justify-center space-y-4 py-20 text-center">
 				<ShieldAlert class="h-12 w-12 text-rose-500" />
 				<div class="space-y-1">
-					<h3 class="font-semibold text-lg text-foreground">Target Pod Not Specified</h3>
-					<p class="text-sm text-muted-foreground max-w-sm">
-						Please provide a <code class="rounded bg-muted px-1 py-0.5">pod</code> query parameter in the URL.
+					<h3 class="text-lg font-semibold text-foreground">Connection URL Not Specified</h3>
+					<p class="max-w-sm text-sm text-muted-foreground">
+						Please provide a <code class="rounded bg-muted px-1 py-0.5">connectionUrl</code> query parameter
+						in the URL.
 					</p>
 				</div>
 			</div>
 		{:else if status === 'error'}
-			<div class="flex flex-col items-center justify-center py-20 text-center space-y-4">
+			<div class="flex flex-col items-center justify-center space-y-4 py-20 text-center">
 				<ShieldAlert class="h-12 w-12 text-rose-500" />
 				<div class="space-y-1">
-					<h3 class="font-semibold text-lg text-foreground">Connection Failure</h3>
-					<p class="text-sm text-muted-foreground max-w-sm">
+					<h3 class="text-lg font-semibold text-foreground">Connection Failure</h3>
+					<p class="max-w-sm text-sm text-muted-foreground">
 						{errorMessage}
 					</p>
 				</div>
 				<button
 					onclick={connect}
-					class="mt-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/95 transition-colors shadow"
+					class="mt-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow transition-colors hover:bg-primary/95"
 				>
 					Retry Connection
 				</button>
@@ -241,7 +227,7 @@
 		{:else}
 			<!-- Dynamic XTerm rendering element -->
 			<div class="relative w-full overflow-hidden">
-				<div bind:this={terminalElement} class="h-[600px] w-full min-h-[400px]"></div>
+				<div bind:this={terminalElement} class="h-[600px] min-h-[400px] w-full"></div>
 			</div>
 		{/if}
 	</div>

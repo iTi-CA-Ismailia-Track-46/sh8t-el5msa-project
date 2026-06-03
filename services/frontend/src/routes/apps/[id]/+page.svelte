@@ -1,9 +1,6 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
-	import { goto, invalidateAll } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { redeployApp, getAppStatus } from '$lib/api/apps';
+	import { redeployApp, getAppStatus, getAppSshUrl } from '$lib/api/apps';
 	import { ApiError } from '$lib/api/error';
 	import { Button } from '$lib/components/ui/button';
 	import {
@@ -55,6 +52,7 @@
 	const api = createApiClient(fetch);
 
 	let redeploying = $state(false);
+	let isGettingSshUrl = $state(false);
 	let copiedKey = $state<string | null>(null);
 	let pollingIntervalId: ReturnType<typeof setInterval>;
 
@@ -131,6 +129,26 @@
 			toast.error(message);
 		} finally {
 			redeploying = false;
+		}
+	};
+
+	const onSsh = async () => {
+		const appId = page.params.id;
+		if (!appId) {
+			toast.error('Missing app id');
+			return;
+		}
+
+		isGettingSshUrl = true;
+		try {
+			const { connectionUrl } = await getAppSshUrl(api, appId);
+			const terminalUrl = resolve(`/terminal?connectionUrl=${encodeURIComponent(connectionUrl)}`);
+			window.open(terminalUrl, '_blank', 'noopener,noreferrer');
+		} catch (err) {
+			const message = err instanceof ApiError ? err.message : 'Failed to get SSH URL';
+			toast.error(message);
+		} finally {
+			isGettingSshUrl = false;
 		}
 	};
 
@@ -351,6 +369,16 @@
 					>
 						<Terminal class="mr-2 h-4 w-4" />
 						Logs
+					</Button>
+					<Button
+						variant="outline"
+						size="sm"
+						class="flex-1"
+						onclick={onSsh}
+						disabled={isGettingSshUrl}
+					>
+						<Terminal class="mr-2 h-4 w-4" />
+						{isGettingSshUrl ? 'Connecting...' : 'SSH'}
 					</Button>
 				</div>
 				<Button onclick={onRedeploy} disabled={redeploying} class="w-full">
