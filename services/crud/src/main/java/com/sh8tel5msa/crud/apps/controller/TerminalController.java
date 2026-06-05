@@ -27,7 +27,7 @@ public class TerminalController {
     private final AppService appService;
     private final UserContext userContext;
 
-    @Value("{terminal.service.server-url}")
+    @Value("${terminal.service.server-url}")
     private String serverUrl;
 
     @GetMapping

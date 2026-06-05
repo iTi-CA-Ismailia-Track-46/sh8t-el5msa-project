@@ -1,0 +1,137 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+    name: terminal
+    namespace: sh8t-el5msa
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+    name: terminal-pod-manager
+    namespace: apps
+rules:
+    - apiGroups: [""]
+      resources: ["pods", "pods/exec"]
+      verbs: ["get", "list", "watch", "create"]
+    - apiGroups: ["apps"]
+      resources: ["deployments"]
+      verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+    name: terminal-pod-manager
+    namespace: apps
+roleRef:
+    apiGroup: rbac.authorization.k8s.io
+    kind: Role
+    name: terminal-pod-manager
+subjects:
+    - kind: ServiceAccount
+      name: terminal
+      namespace: sh8t-el5msa
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+    name: terminal-config
+    namespace: sh8t-el5msa
+data:
+    # Terminal-specific configuration
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+    name: terminal-secret
+    namespace: sh8t-el5msa
+spec:
+    encryptedData:
+        TERMINAL_SECRET: AQAflvGkNbIEBtxrm8IVKVKRLF4TIEzMvLhlb9VplFnTdunK3e090fpNawk2osLJcRULZU7OMzp1eFSrkT5nxSxnrze0wlGB7hK9MdcRymfenEhzvNrBrjE+rTzd8KPRf5VubfhyPSUGE7tan+OuV7ySL1CE7y+pe8GSc4039EKGi306LpsqXzbcGoqOqxvJynWR8aBHu4aXK3fsueJHAMvg874kwg1gCvHIBR8cv1AA1qSZOwCM1Xl3karaqg0U+r6jUXWz3a3CvTc2+W98Rdddk6xLbzqux0m13s+CXgC/XNKkGdIM/zjdbEZqP+3lmFgdJ7jhGdg6asbyTNhPfE+IXphjXeVXQDDEN8jmSQB/s82Q+Uj0lXcKVX6YZXT6nmDJeguEmZLpZlQqj56h1U3hnHQr4TFTWdDtZqM=
+    template:
+        metadata:
+            name: terminal-secret
+            namespace: sh8t-el5msa
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: terminal
+    namespace: sh8t-el5msa
+    annotations:
+        reloader.stakater.com/auto: "true"
+spec:
+    replicas: 1
+    selector:
+        matchLabels:
+            app: terminal
+    template:
+        metadata:
+            labels:
+                app: terminal
+        spec:
+            serviceAccountName: terminal
+            containers:
+                - name: terminal
+                  image: zot.registry.svc.cluster.local:5000/sh8t-el5msa/terminal:latest
+                  imagePullPolicy: Always
+                  ports:
+                      - containerPort: 3002
+                        name: http
+                  env:
+                      - name: NODE_EXTRA_CA_CERTS
+                        value: "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+                      - name: LOG_FORMAT
+                        value: "json"
+                      - name: LOG_LEVEL
+                        value: "info"
+                      - name: TERMINAL_SECRET
+                        valueFrom:
+                            secretKeyRef:
+                                name: terminal-secret
+                                key: TERMINAL_SECRET
+                  livenessProbe:
+                      httpGet:
+                          path: /health
+                          port: http
+                      initialDelaySeconds: 2
+                      periodSeconds: 10
+                  readinessProbe:
+                      httpGet:
+                          path: /health
+                          port: http
+                      initialDelaySeconds: 5
+                      periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+    name: terminal
+    namespace: sh8t-el5msa
+spec:
+    selector:
+        app: terminal
+    ports:
+        - name: http
+          port: 80
+          targetPort: 3002
+          protocol: TCP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+    name: terminal
+    namespace: sh8t-el5msa
+spec:
+    hostnames:
+        - terminal.internal.sh8t-el5msa.opik.net
+    parentRefs:
+        - name: apps-gateway
+          namespace: gateway
+    rules:
+        - matches:
+              - path:
+                    type: PathPrefix
+                    value: /
+          backendRefs:
+              - name: terminal
+                port: 80

@@ -6,7 +6,7 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
 COPY . .
-RUN bun --bun run build
+RUN bun run build
 
 FROM oven/bun:1.2.15-alpine AS runtime
 

@@ -21,7 +21,7 @@ export const GET: RequestHandler = async ({ request, locals, platform }) => {
 		open(ws) {
 			const targetWs = new WebSocket(connectionUrl);
 			// @ts-expect-error
-			ws.data = { targetWs };
+			ws.data.targetWs = targetWs;
 
 			targetWs.addEventListener('message', (event) => {
 				if (ws.readyState === WebSocket.OPEN) {
