@@ -8,6 +8,7 @@
 	import ItiLogo from './iti-logo.svelte';
 	import {
 		BookOpen,
+		Database,
 		LayoutGrid,
 		LogOut,
 		Moon,
@@ -25,9 +26,14 @@
 
 	const sidebar = Sidebar.useSidebar();
 
-	const navItems = [
-		{ label: 'Projects', href: '/apps', icon: LayoutGrid },
-		{ label: 'New Project', href: '/apps/new', icon: PlusCircle },
+	const appNavItems = [
+		{ label: 'Apps', href: '/apps', icon: LayoutGrid },
+		{ label: 'New App', href: '/apps/new', icon: PlusCircle }
+	];
+
+	const databaseNavItems = [{ label: 'Databases', href: '/databases', icon: Database }];
+
+	const workspaceNavItems = [
 		{ label: 'Documentation', href: '/docs', icon: BookOpen },
 		{ label: 'Global Settings', href: '/settings', icon: Settings }
 	];
@@ -62,10 +68,50 @@
 	<Sidebar.Content class="px-2">
 		<Sidebar.Group>
 			<Sidebar.GroupLabel class="text-[11px] tracking-widest text-sidebar-foreground/50 uppercase">
+				Apps
+			</Sidebar.GroupLabel>
+			<Sidebar.Menu class="space-y-1">
+				{#each appNavItems as item (item.href)}
+					{@const Icon = item.icon}
+					<Sidebar.MenuItem>
+						<Sidebar.MenuButton isActive={isActiveRoute(item.href)} tooltipContent={item.label}>
+							{#snippet child({ props })}
+								<a {...props} href={resolve(item.href as any)}>
+									<Icon />
+									<span>{item.label}</span>
+								</a>
+							{/snippet}
+						</Sidebar.MenuButton>
+					</Sidebar.MenuItem>
+				{/each}
+			</Sidebar.Menu>
+		</Sidebar.Group>
+		<Sidebar.Group>
+			<Sidebar.GroupLabel class="text-[11px] tracking-widest text-sidebar-foreground/50 uppercase">
+				Databases
+			</Sidebar.GroupLabel>
+			<Sidebar.Menu class="space-y-1">
+				{#each databaseNavItems as item (item.href)}
+					{@const Icon = item.icon}
+					<Sidebar.MenuItem>
+						<Sidebar.MenuButton isActive={isActiveRoute(item.href)} tooltipContent={item.label}>
+							{#snippet child({ props })}
+								<a {...props} href={resolve(item.href as any)}>
+									<Icon />
+									<span>{item.label}</span>
+								</a>
+							{/snippet}
+						</Sidebar.MenuButton>
+					</Sidebar.MenuItem>
+				{/each}
+			</Sidebar.Menu>
+		</Sidebar.Group>
+		<Sidebar.Group>
+			<Sidebar.GroupLabel class="text-[11px] tracking-widest text-sidebar-foreground/50 uppercase">
 				Workspace
 			</Sidebar.GroupLabel>
 			<Sidebar.Menu class="space-y-1">
-				{#each navItems as item (item.href)}
+				{#each workspaceNavItems as item (item.href)}
 					{@const Icon = item.icon}
 					<Sidebar.MenuItem>
 						<Sidebar.MenuButton isActive={isActiveRoute(item.href)} tooltipContent={item.label}>

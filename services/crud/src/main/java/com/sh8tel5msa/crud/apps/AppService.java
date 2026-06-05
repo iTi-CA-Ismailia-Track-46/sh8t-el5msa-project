@@ -1,5 +1,7 @@
 package com.sh8tel5msa.crud.apps;
 
+import com.sh8tel5msa.crud.apps.appdatabase.AppDatabase;
+import com.sh8tel5msa.crud.apps.appdatabase.AppDatabaseRepository;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.auth.UserContext;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AppService {
 
     private final AppRepository appRepository;
+    private final AppDatabaseRepository appDatabaseRepository;
     private final UserService userService;
     private final UserContext userContext;
 
@@ -147,5 +150,12 @@ public class AppService {
 
     public void deleteAppFromDb(Integer appId) {
         appRepository.deleteById(appId);
+    }
+
+    public List<AppDatabase> getAppDatabases(Integer appId) {
+        return appDatabaseRepository.findAllByAppIdAndAppUserUsername(
+            appId,
+            userContext.getUsername()
+        );
     }
 }

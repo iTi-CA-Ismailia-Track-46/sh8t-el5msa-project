@@ -2,6 +2,9 @@ package com.sh8tel5msa.crud.apps.envvars;
 
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.common.BaseAuditableEntity;
+import com.sh8tel5msa.crud.common.security.PasswordEncryptionConverter;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -24,8 +27,12 @@ public class EnvVar extends BaseAuditableEntity {
     private Integer id;
 
     private String name;
-    // TODO: Add at-rest encryption
+
+    @Convert(converter = PasswordEncryptionConverter.class)
     private String value;
+
+    @Column(name = "is_secret", nullable = false)
+    private Boolean isSecret = false;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "app_id")

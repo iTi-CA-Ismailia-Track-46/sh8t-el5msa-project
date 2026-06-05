@@ -5,6 +5,7 @@ export interface ApiProblemDetail {
 	path?: string;
 	fieldErrors?: Record<string, string>;
 	installationUrl?: string;
+	correlationId?: string;
 }
 
 export interface AuthApiResponse<T> {

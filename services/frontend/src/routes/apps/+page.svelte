@@ -21,13 +21,13 @@
 <div class="mx-auto max-w-6xl space-y-6">
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<div>
-			<h1 class="text-3xl font-semibold text-foreground">Projects</h1>
+			<h1 class="text-3xl font-semibold text-foreground">Apps</h1>
 			<p class="mt-1 text-sm text-muted-foreground">Monitor deployments and runtime status.</p>
 		</div>
 		<a href={resolve('/apps/new')}>
 			<Button class="flex items-center gap-2">
 				<Plus class="h-4 w-4" />
-				New Project
+				New App
 			</Button>
 		</a>
 	</div>
@@ -45,10 +45,10 @@
 		</div>
 
 		{#if loadFailed}
-			<div class="px-4 py-8 text-sm text-muted-foreground">Unable to load projects right now.</div>
+			<div class="px-4 py-8 text-sm text-muted-foreground">Unable to load apps right now.</div>
 		{:else if apps.length === 0}
 			<div class="px-4 py-8 text-sm text-muted-foreground">
-				No projects yet. Create your first deployment to get started.
+				No apps yet. Create your first deployment to get started.
 			</div>
 		{:else}
 			<div class="divide-y divide-border/60">

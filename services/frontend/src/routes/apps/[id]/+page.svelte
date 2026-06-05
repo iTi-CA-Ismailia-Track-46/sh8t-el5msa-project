@@ -15,6 +15,7 @@
 	} from '$lib/components/ui/card';
 	import { Label } from '$lib/components/ui/label';
 	import { toast } from 'svelte-sonner';
+	import { showApiErrorToast } from '$lib/utils/toast';
 	import {
 		Check,
 		Copy,
@@ -28,6 +29,7 @@
 	import {
 		getStatusLabel,
 		getTriggerLabel,
+		getTriggerStyles,
 		getAppTypeLabel,
 		getStatusStyles
 	} from '$lib/utils/enum-mapper';
@@ -127,8 +129,7 @@
 				await goto(resolve('/login'));
 				return;
 			}
-			const message = err instanceof ApiError ? err.message : 'Redeploy failed';
-			toast.error(message);
+			showApiErrorToast(err, 'Redeploy failed');
 		} finally {
 			redeploying = false;
 		}
@@ -143,8 +144,7 @@
 				copiedKey = null;
 			}, 2000);
 		} catch (err) {
-			const message = err instanceof Error ? err.message : 'Failed to copy';
-			toast.error(message);
+			showApiErrorToast(err, 'Failed to copy');
 		}
 	};
 
@@ -317,9 +317,13 @@
 				<div class="space-y-2">
 					<Label class="text-xs text-muted-foreground">Triggered By</Label>
 					<div class="flex items-center gap-2">
-						<p class="text-sm font-medium">
+						<span
+							class={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getTriggerStyles(
+								details.deployment.triggeredBy
+							)}`}
+						>
 							{getTriggerLabel(details.deployment.triggeredBy)}
-						</p>
+						</span>
 					</div>
 				</div>
 				<div class="flex flex-wrap gap-2">

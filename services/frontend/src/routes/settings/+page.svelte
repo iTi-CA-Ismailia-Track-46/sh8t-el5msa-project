@@ -20,6 +20,7 @@
 	import { resolve } from '$app/paths';
 	import { AlertCircle, Plus, ExternalLink } from 'lucide-svelte';
 	import { createApiClient } from '$lib/api/client.js';
+	import { showApiErrorToast } from '$lib/utils/toast.js';
 
 	let { data } = $props();
 
@@ -70,8 +71,7 @@
 				await goto(resolve('/login'));
 				return;
 			}
-			const message = err instanceof Error ? err.message : 'Failed to remove GitHub installation';
-			toast.error(message);
+			showApiErrorToast(err, 'Failed to remove GitHub installation');
 		} finally {
 			removing = false;
 		}

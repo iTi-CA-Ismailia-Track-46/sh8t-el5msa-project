@@ -12,6 +12,7 @@ import com.sh8tel5msa.crud.common.pipeline.AppConfig.StaticConfig;
 import com.sh8tel5msa.crud.common.pipeline.DeployRequest;
 import com.sh8tel5msa.crud.common.pipeline.DeployStatus;
 import com.sh8tel5msa.crud.common.pipeline.PipelineService;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -60,14 +61,26 @@ public class DeploymentOrchestrator {
             );
         };
 
-        var envVars = app.getEnvVars().stream().map(appMapper::toDto).toList();
+        var nonSecretEnvVars = app
+            .getEnvVars()
+            .stream()
+            .filter(e -> !e.getIsSecret())
+            .map(appMapper::toDto)
+            .toList();
+
+        var fullEnvVars = app
+            .getEnvVars()
+            .stream()
+            .map(appMapper::toDto)
+            .toList();
+
         var deployRequest = new DeployRequest(
             app.getRepoUrl(),
             app.getBranch(),
             commitSha,
             app.getAppName(),
             app.getRootDirectory(),
-            envVars,
+            fullEnvVars,
             config
         );
 
@@ -93,7 +106,7 @@ public class DeploymentOrchestrator {
             case DeployStatus.Failed _ -> BuildStatus.FAILED;
         };
 
-        String envSnapshot = objectMapper.writeValueAsString(envVars);
+        String envSnapshot = objectMapper.writeValueAsString(nonSecretEnvVars);
         var deployment = deploymentService.createDeployment(
             app.getId(),
             commitSha,
@@ -136,6 +149,15 @@ public class DeploymentOrchestrator {
             new TypeReference<List<EnvVar>>() {}
         );
 
+        List<EnvVar> currentSecretVars = app
+            .getEnvVars()
+            .stream()
+            .filter(EnvVar::getIsSecret)
+            .toList();
+
+        List<EnvVar> fullEnvVars = new ArrayList<>(snapshotVars);
+        fullEnvVars.addAll(currentSecretVars);
+
         log.atInfo()
             .setMessage("Patching deployment image in Kubernetes cluster")
             .addKeyValue("action", "kube_patch_image")
@@ -147,7 +169,7 @@ public class DeploymentOrchestrator {
             "apps",
             app.getAppName(),
             targetDeployment.getImageTag(),
-            snapshotVars
+            fullEnvVars
         );
         log.atInfo()
             .setMessage("Deployment image patched in Kubernetes cluster")
@@ -180,7 +202,7 @@ public class DeploymentOrchestrator {
             .addKeyValue("action", "apply_env_snapshot")
             .addKeyValue("app_id", appId)
             .log();
-        appService.applyEnvVarSnapshot(app, snapshotVars);
+        appService.applyEnvVarSnapshot(app, fullEnvVars);
         log.atInfo()
             .setMessage("Environment variable snapshot applied for rollback")
             .addKeyValue("action", "apply_env_snapshot_success")
