@@ -377,16 +377,18 @@
 						<Terminal class="mr-2 h-4 w-4" />
 						Logs
 					</Button>
-					<Button
-						variant="outline"
-						size="sm"
-						class="flex-1"
-						onclick={onSsh}
-						disabled={isGettingSshUrl}
-					>
-						<Terminal class="mr-2 h-4 w-4" />
-						{isGettingSshUrl ? 'Connecting...' : 'SSH'}
-					</Button>
+					{#if details.app.appType !== 'STATIC'}
+						<Button
+							variant="outline"
+							size="sm"
+							class="flex-1"
+							onclick={onSsh}
+							disabled={isGettingSshUrl}
+						>
+							<Terminal class="mr-2 h-4 w-4" />
+							{isGettingSshUrl ? 'Connecting...' : 'SSH'}
+						</Button>
+					{/if}
 				</div>
 				<Button onclick={onRedeploy} disabled={redeploying} class="w-full">
 					<RotateCcw class="mr-2 h-4 w-4" />
