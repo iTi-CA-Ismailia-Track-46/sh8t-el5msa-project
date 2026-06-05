@@ -44,6 +44,22 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/databases': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['getAllDatabases'];
+		put?: never;
+		post: operations['createDatabase'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/apps': {
 		parameters: {
 			query?: never;
@@ -87,6 +103,22 @@ export interface paths {
 		 */
 		post: operations['redeployApp'];
 		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/apps/{appId}/databases/{dbId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['connectDbToApp'];
+		delete: operations['disconnectDbFromApp'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -300,6 +332,38 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/apps/{appId}/databases': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['getAppDatabases'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/databases/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		delete: operations['deleteDatabase'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/apps/{appId}/env/{key}': {
 		parameters: {
 			query?: never;
@@ -327,6 +391,7 @@ export interface components {
 		EnvVarDto: {
 			name: string;
 			value: string;
+			isSecret?: boolean;
 		};
 		/** @description Standard Problem Detail response */
 		ProblemDetailResponse: {
@@ -370,6 +435,25 @@ export interface components {
 		};
 		AddInstallationDto: {
 			installationId?: string;
+		};
+		CreateDatabaseDto: {
+			/** @enum {string} */
+			dbType?: 'POSTGRES' | 'MYSQL';
+			dbName: string;
+		};
+		DatabaseDto: {
+			/** Format: int32 */
+			id?: number;
+			/** @enum {string} */
+			dbType?: 'POSTGRES' | 'MYSQL';
+			dbName?: string;
+			username?: string;
+			password?: string;
+			host?: string;
+			/** Format: int32 */
+			port?: number;
+			/** Format: date-time */
+			createdAt?: string;
 		};
 		AppConfig: unknown;
 		CreateAppDto: {
@@ -451,12 +535,15 @@ export interface components {
 			/** @enum {string} */
 			status: 'BUILDING' | 'DEPLOYING' | 'SUCCESS' | 'FAILED';
 			/** @enum {string} */
-			triggeredBy: 'INITIAL' | 'MANUAL' | 'PUSH' | 'ROLLBACK';
+			triggeredBy: 'CONFIG_CHANGE' | 'INITIAL' | 'MANUAL' | 'PUSH' | 'ROLLBACK';
 			/** Format: date-time */
 			createdAt: string;
 			commitMessage?: string;
 			authorName?: string;
 			authorAvatarUrl?: string;
+		};
+		ConnectDbToAppDto: {
+			alias: string;
 		};
 		UpdateAppDto: {
 			branch?: string;
@@ -475,6 +562,20 @@ export interface components {
 			installationId?: string;
 			username?: string;
 			avatarUrl?: string;
+		};
+		DatabaseListItemDto: {
+			/** Format: int32 */
+			id?: number;
+			/** @enum {string} */
+			dbType?: 'POSTGRES' | 'MYSQL';
+			dbName?: string;
+			username?: string;
+			host?: string;
+			/** Format: int32 */
+			port?: number;
+			connectionUrl?: string;
+			/** Format: date-time */
+			createdAt?: string;
 		};
 		AppDetailsDto: {
 			app: components['schemas']['AppDto'];
@@ -511,6 +612,14 @@ export interface components {
 		AppStatusDto: {
 			app?: components['schemas']['AppInfo'];
 			deployment?: components['schemas']['DeploymentInfo'];
+		};
+		GetAppDatabasesDto: {
+			/** Format: int32 */
+			id?: number;
+			alias?: string;
+			dbName?: string;
+			/** @enum {string} */
+			dbType?: 'POSTGRES' | 'MYSQL';
 		};
 	};
 	responses: never;
@@ -665,6 +774,50 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	getAllDatabases: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DatabaseListItemDto'][];
+				};
+			};
+		};
+	};
+	createDatabase: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateDatabaseDto'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DatabaseDto'];
+				};
 			};
 		};
 	};
@@ -828,6 +981,52 @@ export interface operations {
 				content: {
 					'*/*': components['schemas']['ProblemDetailResponse'];
 				};
+			};
+		};
+	};
+	connectDbToApp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+				dbId: number;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ConnectDbToAppDto'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	disconnectDbFromApp: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+				dbId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};
@@ -1255,6 +1454,48 @@ export interface operations {
 				content: {
 					'*/*': components['schemas']['ProblemDetailResponse'];
 				};
+			};
+		};
+	};
+	getAppDatabases: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				appId: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['GetAppDatabasesDto'][];
+				};
+			};
+		};
+	};
+	deleteDatabase: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};

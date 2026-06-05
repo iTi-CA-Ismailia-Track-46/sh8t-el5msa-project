@@ -29,6 +29,7 @@
 		Terminal,
 		Trash2
 	} from 'lucide-svelte';
+	import { showApiErrorToast } from '$lib/utils/toast';
 
 	interface Props {
 		kind?: 'app' | 'deployment';
@@ -82,8 +83,7 @@
 				toast.error('Authentication required to view logs.');
 				return;
 			}
-			const message = err instanceof Error ? err.message : 'Failed to load logs';
-			toast.error(message);
+			showApiErrorToast(err, 'Failed to load logs');
 		} finally {
 			loading = false;
 		}

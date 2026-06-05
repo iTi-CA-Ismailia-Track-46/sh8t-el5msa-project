@@ -16,9 +16,15 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { toast } from 'svelte-sonner';
 	import { Check, Copy, Terminal, Undo2, User } from 'lucide-svelte';
-	import { getStatusLabel, getTriggerLabel, getStatusStyles } from '$lib/utils/enum-mapper';
+	import {
+		getStatusLabel,
+		getTriggerLabel,
+		getTriggerStyles,
+		getStatusStyles
+	} from '$lib/utils/enum-mapper';
 	import { getRelativeTime } from '$lib/utils/time';
 	import { createApiClient } from '$lib/api/client';
+	import { showApiErrorToast } from '$lib/utils/toast.js';
 
 	let { data } = $props();
 
@@ -43,8 +49,7 @@
 				await goto(resolve('/login'));
 				return;
 			}
-			const message = err instanceof ApiError ? err.message : 'Rollback failed';
-			toast.error(message);
+			showApiErrorToast(err, 'Rollback failed');
 		} finally {
 			rollingBackId = null;
 		}
@@ -59,8 +64,7 @@
 				copiedKey = null;
 			}, 2000);
 		} catch (err) {
-			const message = err instanceof Error ? err.message : 'Failed to copy';
-			toast.error(message);
+			showApiErrorToast(err, 'Failed to copy');
 		}
 	};
 </script>
@@ -152,8 +156,14 @@
 											<span class="text-sm text-muted-foreground">{dep.authorName || '—'}</span>
 										</div>
 									</td>
-									<td class="py-4 text-sm text-muted-foreground">
-										{getTriggerLabel(dep.triggeredBy)}
+									<td class="py-4">
+										<span
+											class={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getTriggerStyles(
+												dep.triggeredBy
+											)}`}
+										>
+											{getTriggerLabel(dep.triggeredBy)}
+										</span>
 									</td>
 									<td class="py-4 text-sm text-muted-foreground">
 										{getRelativeTime(dep.createdAt)}

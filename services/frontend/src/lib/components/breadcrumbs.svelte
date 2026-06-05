@@ -4,8 +4,10 @@
 	import * as Breadcrumb from '$lib/components/ui/breadcrumb';
 
 	const getLabel = (segment: string, index: number, segments: string[], appName?: string) => {
-		if (segment === 'apps') return 'Projects';
-		if (segment === 'new') return 'New Project';
+		if (segment === 'apps') return 'Apps';
+		if (segment === 'databases') return 'Databases';
+		const prevSegment = segments[index - 1];
+		if (segment === 'new' && prevSegment === 'apps') return 'New App';
 		if (segment === 'deployments') return 'Deployments';
 		if (segment === 'logs') return 'Logs';
 		if (segment === 'settings') return 'Settings';
@@ -16,7 +18,6 @@
 			return appName || `App ${appId}`;
 		}
 
-		const prevSegment = segments[index - 1];
 		if (prevSegment === 'deployments') {
 			return `Deployment ${segment}`;
 		}
