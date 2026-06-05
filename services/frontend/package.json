@@ -21,7 +21,6 @@
 		"@internationalized/date": "^3.12.0",
 		"@lucide/svelte": "^1.16.0",
 		"@radix-ui/react-icons": "^1.3.2",
-		"@sveltejs/adapter-node": "^5.3.2",
 		"@sveltejs/kit": "^2.57.0",
 		"@sveltejs/vite-plugin-svelte": "^7.0.0",
 		"@tailwindcss/vite": "^4.2.2",
@@ -59,6 +58,7 @@
 		"dayjs": "^1.11.20",
 		"mode-watcher": "^1.1.0",
 		"openapi-fetch": "^0.17.0",
+		"svelte-adapter-bun": "^1.0.1",
 		"svelte-sonner": "^1.1.1",
 		"zod": "^4.4.3"
 	}

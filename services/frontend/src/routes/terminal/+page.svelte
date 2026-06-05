@@ -45,7 +45,11 @@
 		}
 
 		try {
-			ws = new WebSocket(connectionUrl);
+			const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+			const host = window.location.host;
+			const proxyUrl = `${proto}//${host}/ws-terminal?target=${encodeURIComponent(connectionUrl)}`;
+
+			ws = new WebSocket(proxyUrl);
 
 			term = new Terminal({
 				theme: {
