@@ -1,5 +1,6 @@
 import type { Client } from 'openapi-fetch';
 import type { paths } from '$lib/types/generated';
+import type { AdapterPlatform } from '@eslym/sveltekit-adapter-bun';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
@@ -13,10 +14,7 @@ declare global {
 		// interface PageData {}
 		// interface PageState {}
 
-		interface Platform {
-			server?: Server;
-			request?: Request;
-		}
+		interface Platform extends AdapterPlatform {}
 	}
 }
 

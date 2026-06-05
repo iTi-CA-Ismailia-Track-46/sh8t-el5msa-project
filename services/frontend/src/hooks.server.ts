@@ -1,10 +1,8 @@
 import { createApiClient } from '$lib/api/client';
 import type { Handle } from '@sveltejs/kit';
-import type { WebSocketHandler } from 'bun';
 import { AUTH_API_BASE_URL, CRUD_API_BASE_URL } from '$lib/server/config';
 import type { AuthApiResponse, TokenPair } from '$lib/types/api';
 import { ACCESS_COOKIE, REFRESH_COOKIE, clearAuthCookies, setAuthCookies } from '$lib/auth/cookies';
-import { Buffer } from 'node:buffer';
 import { writeLog } from '$lib/server/logger';
 
 const EXPIRY_LEEWAY_SECONDS = 30;
@@ -16,7 +14,7 @@ const decodeJwtPayload = (token: string): { exp?: number } | null => {
 
 		const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
 		const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
-		const decoded = Buffer.from(padded, 'base64').toString('utf-8');
+		const decoded = atob(padded);
 
 		const parsed = JSON.parse(decoded);
 		if (!parsed.exp) {
@@ -126,60 +124,4 @@ export const handle: Handle = async ({ event, resolve }) => {
 		status: response.status
 	});
 	return response;
-};
-
-interface SocketData {
-	connectionUrl: string;
-	backendWs?: WebSocket;
-}
-
-export const websocket: WebSocketHandler<SocketData> = {
-	open(ws) {
-		console.log('Client socket opened');
-		const targetUrl = ws.data.connectionUrl;
-
-		try {
-			// Instantiate a backend terminal socket service connection
-			const backendWs = new WebSocket(targetUrl);
-			ws.data.backendWs = backendWs;
-
-			backendWs.addEventListener('open', () => {
-				console.log('Backend socket opened');
-			});
-
-			backendWs.addEventListener('message', (event) => {
-				// ws.readyState is handled automatically by Bun, but we verify it's open
-				ws.send(event.data);
-			});
-
-			backendWs.addEventListener('close', (event) => {
-				console.log('Backend socket closed', event.code, event.reason);
-				ws.close(event.code, event.reason);
-			});
-
-			backendWs.addEventListener('error', (err) => {
-				console.error('Backend socket error:', err);
-				ws.close(1011, 'Backend error');
-			});
-		} catch (err) {
-			console.error('Failed to initiate proxy backend handshake:', err);
-			ws.close(1011, 'Target initiation failed');
-		}
-	},
-
-	// Pipe incoming data from the user client to the target backend
-	message(ws, message) {
-		const backendWs = ws.data.backendWs;
-		if (backendWs && backendWs.readyState === WebSocket.OPEN) {
-			backendWs.send(message);
-		}
-	},
-
-	close(ws, code, reason) {
-		console.log('Client socket closed', code, reason);
-		const backendWs = ws.data.backendWs;
-		if (backendWs && backendWs.readyState < WebSocket.CLOSING) {
-			backendWs.close(code, reason);
-		}
-	}
 };

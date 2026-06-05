@@ -17,6 +17,7 @@
 	"devDependencies": {
 		"@eslint/compat": "^2.0.4",
 		"@eslint/js": "^10.0.1",
+		"@eslym/sveltekit-adapter-bun": "^2.1.3",
 		"@fontsource-variable/inter": "^5.2.8",
 		"@internationalized/date": "^3.12.0",
 		"@lucide/svelte": "^1.16.0",
@@ -59,7 +60,6 @@
 		"dayjs": "^1.11.20",
 		"mode-watcher": "^1.1.0",
 		"openapi-fetch": "^0.17.0",
-		"svelte-adapter-bun": "^1.0.1",
 		"svelte-sonner": "^1.1.1",
 		"zod": "^4.4.3"
 	}
