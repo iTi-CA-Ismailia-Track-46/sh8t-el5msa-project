@@ -3,15 +3,15 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "nodemon --watch src --ext ts --exec \"npx tsx\" src/terminal.ts"
+    "dev": "nodemon --watch src --ext ts --exec \"npx tsx\" src/terminal.ts",
+    "build": "tsc",
+    "start": "node dist/src/terminal.js"
   },
   "dependencies": {
     "@hono/node-server": "^2.0.4",
-    "@hono/node-ws": "^1.3.1",
     "@kubernetes/client-node": "^1.4.0",
-    "crypto": "^1.0.1",
     "dotenv": "^17.4.2",
-    "hono": "^4.12.22",
+    "hono": "^4.12.23",
     "http": "^0.0.1-security",
     "jsonwebtoken": "^9.0.3",
     "nanoid": "^5.1.11",
