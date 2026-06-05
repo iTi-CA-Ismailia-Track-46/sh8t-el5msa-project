@@ -8,7 +8,7 @@ import org.springframework.web.service.annotation.PostExchange;
 public interface TerminalService {
     @PostExchange("/token")
     GetConnectionUrlResponseDto getConnectionUrl(
-        // TODO: Add tracing @RequestHeader("x-correlation-id") String correlationId,
+        @RequestHeader("x-correlation-id") String correlationId,
         @RequestBody GetConnectionUrlRequestDto request
     );
 }
