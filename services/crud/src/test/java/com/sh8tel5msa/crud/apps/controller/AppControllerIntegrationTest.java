@@ -98,7 +98,7 @@ class AppControllerIntegrationTest {
             "main",
             AppType.SERVER,
             ".",
-            List.of(new EnvVarDto("KEY", "VALUE")),
+            List.of(new EnvVarDto("KEY", "VALUE", false)),
             new AppConfig.ServerConfig(8080, "Dockerfile")
         );
 

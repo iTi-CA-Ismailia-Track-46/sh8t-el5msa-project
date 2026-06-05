@@ -21,12 +21,15 @@
 	} from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import { SelectContent, SelectItem, SelectTrigger, Root } from '$lib/components/ui/select';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { toast } from 'svelte-sonner';
 	import { Check, Copy, Eye, EyeOff, Trash2 } from 'lucide-svelte';
 	import type { components } from '$lib/types/generated';
 	import { createApiClient } from '$lib/api/client';
+	import { connectAppDatabase, disconnectAppDatabase } from '$lib/api/databases';
 	import { invalidateAll } from '$app/navigation';
+	import { showApiErrorToast } from '$lib/utils/toast.js';
 
 	let { data } = $props();
 	const details = $derived(data.details);
@@ -34,6 +37,8 @@
 
 	let envVarsOverride = $state.raw<components['schemas']['EnvVarDto'][] | null>(null);
 	let envVars = $derived(envVarsOverride ?? data.envVars ?? []);
+	let appDatabases = $derived(data.appDatabases ?? []);
+	let databases = $derived(data.databases ?? []);
 	let updating = $state(false);
 	let updateError = $state<string | null>(null);
 
@@ -70,6 +75,11 @@
 	let newEnvVarValue = $state('');
 	let copiedKey = $state<string | null>(null);
 	let revealed = $state<Record<string, boolean>>({});
+	let connectingDatabase = $state(false);
+	let disconnectingDbId = $state<number | null>(null);
+	let selectedDatabaseId = $state<string>('');
+	let newDatabaseAlias = $state('');
+	let databaseError = $state<string | null>(null);
 
 	let confirmName = $state('');
 	let deleting = $state(false);
@@ -77,6 +87,12 @@
 	const appName = $derived(details?.app.appName || '');
 	const appType = $derived(details?.app.appType || null);
 	const canDelete = $derived(appName.length > 0 && confirmName === appName);
+	const connectedDbIds = $derived(
+		new Set(appDatabases.map((db) => db.id).filter((id): id is number => Boolean(id)))
+	);
+	const availableDatabases = $derived(
+		databases.filter((db) => db.id && !connectedDbIds.has(db.id))
+	);
 
 	const onAddEnvVar = async () => {
 		const appId = page.params.id;
@@ -102,10 +118,64 @@
 				await goto(resolve('/login'));
 				return;
 			}
-			const message = err instanceof ApiError ? err.message : 'Failed to save environment variable';
-			toast.error(message);
+			showApiErrorToast(err, 'Failed to save environment variable');
 		} finally {
 			savingEnvVar = false;
+		}
+	};
+
+	const onConnectDatabase = async () => {
+		databaseError = null;
+		const appId = page.params.id;
+		if (!appId) return;
+
+		const dbId = Number(selectedDatabaseId);
+		const alias = newDatabaseAlias.trim();
+
+		if (!dbId) {
+			databaseError = 'Select a database to connect';
+			return;
+		}
+		if (!alias) {
+			databaseError = 'Alias is required';
+			return;
+		}
+
+		connectingDatabase = true;
+		try {
+			await connectAppDatabase(api, appId, dbId, alias);
+			selectedDatabaseId = '';
+			newDatabaseAlias = '';
+			await invalidateAll();
+			toast.success('Database connected');
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
+			showApiErrorToast(err, 'Failed to connect database');
+		} finally {
+			connectingDatabase = false;
+		}
+	};
+
+	const onDisconnectDatabase = async (dbId: number) => {
+		const appId = page.params.id;
+		if (!appId) return;
+
+		disconnectingDbId = dbId;
+		try {
+			await disconnectAppDatabase(api, appId, dbId);
+			await invalidateAll();
+			toast.success('Database disconnected');
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
+			showApiErrorToast(err, 'Failed to disconnect database');
+		} finally {
+			disconnectingDbId = null;
 		}
 	};
 
@@ -123,9 +193,7 @@
 				await goto(resolve('/login'));
 				return;
 			}
-			const message =
-				err instanceof ApiError ? err.message : 'Failed to remove environment variable';
-			toast.error(message);
+			const message = showApiErrorToast(err, 'Failed to remove environment variable');
 		} finally {
 			deletingEnvVarName = null;
 		}
@@ -140,8 +208,7 @@
 				copiedKey = null;
 			}, 2000);
 		} catch (err) {
-			const message = err instanceof Error ? err.message : 'Failed to copy';
-			toast.error(message);
+			showApiErrorToast(err, 'Failed to copy');
 		}
 	};
 
@@ -220,8 +287,7 @@
 				await goto(resolve('/login'));
 				return;
 			}
-			const message = err instanceof ApiError ? err.message : 'Failed to update app';
-			toast.error(message);
+			showApiErrorToast(err, 'Failed to update app');
 		} finally {
 			updating = false;
 		}
@@ -247,8 +313,7 @@
 				await goto(resolve('/login'));
 				return;
 			}
-			const message = err instanceof ApiError ? err.message : 'Failed to delete app';
-			toast.error(message);
+			showApiErrorToast(err, 'Failed to delete app');
 		} finally {
 			deleting = false;
 		}
@@ -328,6 +393,104 @@
 				<Button onclick={onUpdate} disabled={updating}>
 					{updating ? 'Saving...' : 'Save changes'}
 				</Button>
+			</div>
+		</CardContent>
+	</Card>
+	<!-- Databases -->
+	<Card class="bg-card/70">
+		<CardHeader>
+			<CardTitle>Databases</CardTitle>
+			<CardDescription>Attach databases to this app and manage aliases.</CardDescription>
+		</CardHeader>
+		<CardContent class="space-y-4">
+			{#if appDatabases.length === 0}
+				<p class="text-sm text-muted-foreground">No databases connected yet.</p>
+			{:else}
+				<div class="overflow-hidden rounded-lg border border-border/60">
+					<div
+						class="grid grid-cols-[1fr_1fr_120px] gap-4 border-b border-border/60 bg-muted/40 px-4 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+					>
+						<span>Alias</span>
+						<span>Database</span>
+						<span class="text-right">Actions</span>
+					</div>
+					<div class="divide-y divide-border/60">
+						{#each appDatabases as db (db.id)}
+							<div class="grid grid-cols-[1fr_1fr_120px] gap-4 px-4 py-3">
+								<div>
+									<p class="text-sm font-medium text-foreground">{db.alias || '—'}</p>
+								</div>
+								<div class="text-sm text-muted-foreground">
+									{db.dbName || '—'}
+									{#if db.dbType}
+										<span
+											class="ml-2 rounded-full border border-border/60 bg-muted px-2 py-0.5 text-[10px] font-semibold"
+										>
+											{db.dbType}
+										</span>
+									{/if}
+								</div>
+								<div class="flex justify-end">
+									<Button
+										variant="ghost"
+										size="icon-xs"
+										onclick={() => db.id && onDisconnectDatabase(db.id)}
+										disabled={disconnectingDbId === db.id || connectingDatabase}
+										class="text-destructive hover:text-destructive"
+									>
+										<span class="sr-only">Disconnect</span>
+										<Trash2 class="h-4 w-4" />
+									</Button>
+								</div>
+							</div>
+						{/each}
+					</div>
+				</div>
+			{/if}
+
+			<div class="space-y-3 border-t border-border/60 pt-4">
+				<Label class="text-xs text-muted-foreground">Connect Database</Label>
+				{#if availableDatabases.length === 0}
+					<p class="text-sm text-muted-foreground">No available databases to connect.</p>
+				{:else}
+					<div class="grid gap-3 md:grid-cols-[1.2fr_1fr_auto]">
+						<Root type="single" bind:value={selectedDatabaseId}>
+							<SelectTrigger class="w-full">
+								<span>
+									{#if selectedDatabaseId}
+										{@const selected = databases.find((db) => String(db.id) === selectedDatabaseId)}
+										{selected?.dbName || 'Select database'}
+									{:else}
+										Select database
+									{/if}
+								</span>
+							</SelectTrigger>
+							<SelectContent class="max-h-64 w-(--bits-select-anchor-width) overflow-y-auto">
+								{#each availableDatabases as db (db.id)}
+									<SelectItem value={String(db.id)}>
+										<div class="flex items-center gap-2">
+											<span class="truncate">{db.dbName}</span>
+											{#if db.dbType}
+												<span class="text-[10px] text-muted-foreground">{db.dbType}</span>
+											{/if}
+										</div>
+									</SelectItem>
+								{/each}
+							</SelectContent>
+						</Root>
+						<Input
+							placeholder="Alias (e.g. MAIN_DB)"
+							bind:value={newDatabaseAlias}
+							disabled={connectingDatabase}
+						/>
+						<Button onclick={onConnectDatabase} disabled={connectingDatabase}>
+							{connectingDatabase ? 'Connecting...' : 'Connect'}
+						</Button>
+					</div>
+					{#if databaseError}
+						<p class="text-sm text-destructive">{databaseError}</p>
+					{/if}
+				{/if}
 			</div>
 		</CardContent>
 	</Card>
