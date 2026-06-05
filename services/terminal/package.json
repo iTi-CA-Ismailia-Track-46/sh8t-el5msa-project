@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-      "dev": "nodemon --watch src --ext ts --exec \"npx tsx\" src/terminal.ts",
+      "dev": "bun run --hot src/index.ts",
       "build": "tsc",
-      "start": "node dist/src/terminal.js"
+      "start": "bun run dist/src/index.js"
   },
   "dependencies": {
     "@kubernetes/client-node": "^1.4.0",
@@ -18,8 +18,6 @@
     "ws": "^8.21.0"
   },
   "devDependencies": {
-    "@types/jsonwebtoken": "^9.0.10",
-    "@types/ws": "^8.18.1",
-    "nodemon": "^3.1.14"
+    "@types/ws": "^8.18.1"
   }
 }

@@ -36,7 +36,7 @@ export const GET: RequestHandler = async ({ request, locals, platform }) => {
 			});
 
 			targetWs.addEventListener('error', () => {
-				if (ws.readyState === ws.OPEN) {
+				if (ws.readyState === WebSocket.OPEN) {
 					ws.close(1011, 'Proxy connection error');
 				}
 			});

@@ -6,7 +6,7 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
 COPY . .
-RUN bun build --compile --outfile server src/terminal.ts
+RUN bun build --compile --outfile server src/index.ts
 
 FROM debian:bookworm-slim
 

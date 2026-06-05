@@ -1,0 +1,70 @@
+import type { Handler } from "hono";
+import type { HonoEnv, Terminal } from "../util/types";
+import { upgradeWebSocket } from "hono/bun";
+import { sessionManager } from "../services/session";
+import {
+  attachTerminal,
+  resolvePodForDeployment,
+} from "../services/kubernetes";
+
+export const terminalHandler: Handler<HonoEnv> = upgradeWebSocket((c) => {
+  const log = c.get("log");
+  const deploymentName = c.get("deploymentName") || "";
+  const namespace = c.get("namespace") || "apps";
+  const containerName = c.get("containerName") || (undefined as any);
+  const entry = c.get("entry") || "/bin/bash";
+  const userId = c.get("userId") as string;
+
+  let terminal: Terminal;
+
+  return {
+    async onOpen(_event, ws) {
+      sessionManager.addConnection(userId, ws.raw);
+
+      log.info(
+        { userId, deploymentName, namespace, containerName, entry },
+        "Terminal session opening",
+      );
+
+      let podName: string;
+      let resolvedContainerName = containerName;
+
+      try {
+        const podInfo = await resolvePodForDeployment(
+          namespace,
+          deploymentName,
+        );
+
+        podName = podInfo.podName;
+        resolvedContainerName = podInfo.containerName;
+      } catch (err) {
+        log.error({ err, deploymentName }, "Failed to find pod for deployment");
+        ws.send(
+          `\r\nError finding pod for deployment ${deploymentName}: ${err instanceof Error ? err.message : String(err)}\r\n`,
+        );
+        ws.close();
+        return;
+      }
+
+      terminal = await attachTerminal(
+        namespace,
+        podName,
+        containerName,
+        entry,
+        ws,
+        userId,
+        log,
+      );
+    },
+    onMessage(event, ws) {
+      sessionManager.registerActivity(ws.raw);
+
+      const message = String(event.data).replace(/\n/g, "\r");
+      terminal.write(message);
+    },
+    onClose(_event, ws) {
+      sessionManager.removeSession(userId, ws.raw);
+      terminal.end();
+    },
+  };
+});
