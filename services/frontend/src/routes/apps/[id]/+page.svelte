@@ -31,6 +31,9 @@
 	import { getRelativeTime } from '$lib/utils/time';
 	import { createApiClient } from '$lib/api/client';
 	import type { components } from '$lib/types/generated.js';
+	import { invalidateAll, goto } from '$app/navigation';
+	import { onMount, onDestroy } from 'svelte';
+	import { resolve } from '$app/paths';
 
 	let { data } = $props();
 

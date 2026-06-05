@@ -227,7 +227,7 @@
 		{:else}
 			<!-- Dynamic XTerm rendering element -->
 			<div class="relative w-full overflow-hidden">
-				<div bind:this={terminalElement} class="h-[600px] min-h-[400px] w-full"></div>
+				<div bind:this={terminalElement} class="h-150 min-h-100 w-full"></div>
 			</div>
 		{/if}
 	</div>
