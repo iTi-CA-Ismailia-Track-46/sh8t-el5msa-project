@@ -4,3 +4,4 @@ services/auth/bin
 services/auth/.env
 .antigravitycli
 .env
+dist
