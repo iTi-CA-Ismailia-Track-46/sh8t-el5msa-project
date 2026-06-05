@@ -23,9 +23,11 @@ class SessionManager {
     const currentCount = this.userConnectionCounts.get(userId) || 0;
     this.userConnectionCounts.set(userId, currentCount + 1);
 
-    ws.on("pong", () => {
-      ws.isAlive = true;
-    });
+    if (typeof ws.on === "function") {
+      ws.on("pong", () => {
+        ws.isAlive = true;
+      });
+    }
   }
 
   public removeSession(userId: string, ws: ExtendedWebSocket) {

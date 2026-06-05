@@ -49,7 +49,7 @@ export const terminalHandler: Handler<HonoEnv> = upgradeWebSocket((c) => {
       terminal = await attachTerminal(
         namespace,
         podName,
-        containerName,
+        resolvedContainerName,
         entry,
         ws,
         userId,
@@ -60,11 +60,19 @@ export const terminalHandler: Handler<HonoEnv> = upgradeWebSocket((c) => {
       sessionManager.registerActivity(ws.raw);
 
       const message = String(event.data).replace(/\n/g, "\r");
-      terminal.write(message);
+
+      if (terminal) {
+        terminal.write(message);
+      } else {
+          log.warn("Message received before terminal was ready, dropping.");
+      }
     },
     onClose(_event, ws) {
       sessionManager.removeSession(userId, ws.raw);
-      terminal.end();
+
+      if (terminal) {
+        terminal.end();
+      }
     },
   };
 });

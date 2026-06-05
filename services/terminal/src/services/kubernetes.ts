@@ -128,8 +128,7 @@ export async function attachTerminal(
     }
   };
 
-  // Kick off the connection
-  runExec(entry);
+  await runExec(entry);
 
   return {
     write: (message: string) => {
