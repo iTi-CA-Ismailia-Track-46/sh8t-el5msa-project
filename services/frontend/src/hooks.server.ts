@@ -56,13 +56,21 @@ const refreshTokens = async (refreshToken: string) => {
 		});
 
 		if (!response.ok) {
-			writeLog('error', { message: 'Refresh token failed', status: response.status });
+			const body = await response.text();
+			writeLog('error', {
+				message: 'Refresh token failed',
+				status: response.status,
+				body
+			});
 			return null;
 		}
 
 		const data = (await response.json()) as AuthApiResponse<TokenPair>;
 		if (!data?.data?.accessToken || !data?.data?.refreshToken) {
-			writeLog('error', { message: 'Refresh token response was missing tokens', data });
+			writeLog('error', {
+				message: 'Refresh token response was missing tokens',
+				data: JSON.stringify(data)
+			});
 			return null;
 		}
 
@@ -71,14 +79,25 @@ const refreshTokens = async (refreshToken: string) => {
 	} catch (err) {
 		writeLog('error', {
 			message: 'Exception during token refresh',
-			error: err instanceof Error ? err.message : String(err)
+			error: err instanceof Error ? err.message : String(err),
+			stack: err instanceof Error ? err.stack : undefined
 		});
 		return null;
 	}
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
-	writeLog('info', { message: 'Handling request', path: event.url.pathname });
+	const headers: Record<string, string> = {};
+	event.request.headers.forEach((value, key) => {
+		headers[key] = value;
+	});
+
+	writeLog('info', {
+		message: 'Handling request',
+		path: event.url.pathname,
+		method: event.request.method,
+		headers
+	});
 	const accessToken = event.cookies.get(ACCESS_COOKIE);
 	const refreshToken = event.cookies.get(REFRESH_COOKIE);
 
