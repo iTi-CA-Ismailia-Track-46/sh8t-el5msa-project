@@ -22,6 +22,53 @@ pub trait BuildConfig {
     fn volumes(&self) -> Option<Vec<Volume>>;
     fn volume_mounts(&self) -> Option<Vec<VolumeMount>>;
     fn init_containers(&self) -> Option<Vec<Container>>;
+
+    fn repo_url(&self) -> &str;
+    fn reference(&self) -> &str;
+    fn github_token(&self) -> Option<String> {
+        None
+    }
+
+    fn git_clone_container(&self) -> Container {
+        let stripped_url = self
+            .repo_url()
+            .trim_start_matches("https://")
+            .trim_start_matches("git://");
+        let stripped_url = stripped_url.split("#").next().unwrap_or(stripped_url);
+
+        let mut args = vec![
+            "clone".to_string(),
+            "--revision".to_string(),
+            self.reference().to_string(),
+        ];
+
+        let mut env_vars = Vec::new();
+        if let Some(token) = self.github_token() {
+            env_vars.push(EnvVar {
+                name: "GITHUB_TOKEN".to_string(),
+                value: Some(token),
+                ..Default::default()
+            });
+
+            args.push(format!(
+                "https://x-access-token:$(GITHUB_TOKEN)@{}",
+                stripped_url
+            ));
+        } else {
+            args.push(format!("https://{}", stripped_url));
+        }
+
+        args.push("/workspace/src".to_string());
+
+        Container {
+            name: "git-clone".to_string(),
+            image: Some("alpine/git:latest".to_string()),
+            args: Some(args),
+            env: Some(env_vars),
+            volume_mounts: self.volume_mounts(),
+            ..Default::default()
+        }
+    }
 }
 
 impl<'a> BuildConfig for ServerBuildParams<'a> {
@@ -41,6 +88,18 @@ impl<'a> BuildConfig for ServerBuildParams<'a> {
         "martizih/kaniko:latest"
     }
 
+    fn repo_url(&self) -> &str {
+        self.repo_url
+    }
+
+    fn reference(&self) -> &str {
+        self.reference
+    }
+
+    fn github_token(&self) -> Option<String> {
+        Some(self.github_token.to_string())
+    }
+
     fn build_commands(&self) -> Option<Vec<String>> {
         None
     }
@@ -53,7 +112,7 @@ impl<'a> BuildConfig for ServerBuildParams<'a> {
         );
 
         Some(vec![
-            format!("--context={}", self.repo_url),
+            "--context=dir:///workspace/src".to_string(),
             format!("--context-sub-path={}", self.root_directory),
             format!("--dockerfile={}", self.dockerfile_path),
             format!("--destination={}", ref_dest),
@@ -72,31 +131,46 @@ impl<'a> BuildConfig for ServerBuildParams<'a> {
     }
 
     fn volumes(&self) -> Option<Vec<Volume>> {
-        Some(vec![Volume {
-            name: "kaniko-secret".to_string(),
-            secret: Some(SecretVolumeSource {
-                secret_name: Some("registry-creds".to_string()),
-                items: Some(vec![KeyToPath {
-                    key: "config.json".to_string(),
-                    path: "config.json".to_string(),
+        Some(vec![
+            Volume {
+                name: "kaniko-secret".to_string(),
+                secret: Some(SecretVolumeSource {
+                    secret_name: Some("registry-creds".to_string()),
+                    items: Some(vec![KeyToPath {
+                        key: "config.json".to_string(),
+                        path: "config.json".to_string(),
+                        ..Default::default()
+                    }]),
                     ..Default::default()
-                }]),
+                }),
+
                 ..Default::default()
-            }),
-            ..Default::default()
-        }])
+            },
+            Volume {
+                name: "workspace".to_string(),
+                empty_dir: Some(Default::default()),
+                ..Default::default()
+            },
+        ])
     }
 
     fn volume_mounts(&self) -> Option<Vec<VolumeMount>> {
-        Some(vec![VolumeMount {
-            name: "kaniko-secret".to_string(),
-            mount_path: "/kaniko/.docker".to_string(),
-            ..Default::default()
-        }])
+        Some(vec![
+            VolumeMount {
+                name: "kaniko-secret".to_string(),
+                mount_path: "/kaniko/.docker".to_string(),
+                ..Default::default()
+            },
+            VolumeMount {
+                name: "workspace".to_string(),
+                mount_path: "/workspace".to_string(),
+                ..Default::default()
+            },
+        ])
     }
 
     fn init_containers(&self) -> Option<Vec<Container>> {
-        None
+        Some(vec![self.git_clone_container()])
     }
 }
 
@@ -115,6 +189,18 @@ impl<'a> BuildConfig for StaticBuildParams<'a> {
 
     fn image(&self) -> &str {
         "rustfs/rc:v0.1.20"
+    }
+
+    fn repo_url(&self) -> &str {
+        self.repo_url
+    }
+
+    fn reference(&self) -> &str {
+        self.reference
+    }
+
+    fn github_token(&self) -> Option<String> {
+        Some(self.github_token.to_string())
     }
 
     fn build_commands(&self) -> Option<Vec<String>> {
@@ -170,20 +256,6 @@ impl<'a> BuildConfig for StaticBuildParams<'a> {
     }
 
     fn init_containers(&self) -> Option<Vec<Container>> {
-        let git_cloner = Container {
-            name: "git-clone".to_string(),
-            image: Some("alpine/git:latest".to_string()),
-            args: Some(vec![
-                "clone".to_string(),
-                "--revision".to_string(),
-                self.reference.to_string(),
-                self.repo_url.to_string(),
-                "/workspace/src".to_string(),
-            ]),
-            volume_mounts: self.volume_mounts(),
-            ..Default::default()
-        };
-
         let node_builder = Container {
             name: "node-builder".to_string(),
             image: Some("node:20-alpine".to_string()),
@@ -204,7 +276,7 @@ impl<'a> BuildConfig for StaticBuildParams<'a> {
             ..Default::default()
         };
 
-        Some(vec![git_cloner, node_builder])
+        Some(vec![self.git_clone_container(), node_builder])
     }
 }
 
