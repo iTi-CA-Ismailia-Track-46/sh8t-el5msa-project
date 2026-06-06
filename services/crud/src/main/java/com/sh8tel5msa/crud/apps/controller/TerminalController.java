@@ -3,6 +3,7 @@ package com.sh8tel5msa.crud.apps.controller;
 import com.sh8tel5msa.crud.apps.AppService;
 import com.sh8tel5msa.crud.apps.dto.GetTerminalDto;
 import com.sh8tel5msa.crud.common.auth.UserContext;
+import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import com.sh8tel5msa.crud.common.terminal.GetConnectionUrlRequestDto;
 import com.sh8tel5msa.crud.common.terminal.TerminalService;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,7 @@ public class TerminalController {
         var app = appService.getApp(appId);
 
         var resp = terminalService.getConnectionUrl(
+            CorrelationIdContext.getOrCreate(),
             new GetConnectionUrlRequestDto(
                 userContext.getUsername(),
                 app.getAppName(),
