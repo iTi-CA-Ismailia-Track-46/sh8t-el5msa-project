@@ -9,7 +9,8 @@ const config = {
 	kit: {
 		adapter: adapter(),
 		csrf: {
-			checkOrigin: false
+			// TODO: Check what origin should I allow
+			trustedOrigins: ['*']
 		}
 	}
 };

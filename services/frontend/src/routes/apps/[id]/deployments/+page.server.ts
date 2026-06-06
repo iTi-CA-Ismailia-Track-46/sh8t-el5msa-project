@@ -30,7 +30,7 @@ export const load: PageServerLoad = async (event) => {
 		writeLog('info', {
 			message: 'Successfully loaded deployments',
 			appId,
-			appName: details?.appName,
+			appName: details?.app.appName,
 			deploymentsCount: deploymentsPage?.content?.length,
 			totalPages: deploymentsPage?.totalPages
 		});
