@@ -1,7 +1,6 @@
 cd "$(dirname "$0")"
 
-# helm upgrade --install eg oci://docker.io/envoyproxy/gateway-helm --version v1.8.1 -n envoy-gateway-system --create-namespace --wait
-
+helm upgrade --install eg oci://docker.io/envoyproxy/gateway-helm --version v1.8.1 -n envoy-gateway-system --create-namespace --wait
 
 # Create envoy proxy
 kubectl apply -f ./envoy-proxy.yml
