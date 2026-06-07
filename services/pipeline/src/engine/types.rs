@@ -13,6 +13,7 @@ pub struct StaticBuildParams<'a> {
     pub minio_server_url: &'a str,
     pub minio_access_key: &'a str,
     pub minio_secret_key: &'a str,
+    pub github_token: &'a str,
 }
 
 pub struct ServerBuildParams<'a> {
@@ -26,6 +27,7 @@ pub struct ServerBuildParams<'a> {
     pub root_directory: &'a str,
     pub dockerfile_path: &'a str,
     pub max_build_seconds: u16,
+    pub github_token: &'a str,
 }
 
 pub struct DeployParams<'a> {

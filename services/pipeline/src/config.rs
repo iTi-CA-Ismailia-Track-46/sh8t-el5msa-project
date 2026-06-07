@@ -9,8 +9,10 @@ pub struct Config {
     pub max_build_seconds: u16,
     /// NOTE: Subject to change (by using namespace for each app)
     pub apps_namespace: String,
-    /// Used to contact CRUD API
+    /// Used to contact CRUD API, must include the full URL path
     pub update_deployment_url: String,
+    /// Used to get GitHub Token from GitHub API, must include the full URL path
+    pub github_token_url: String,
     pub base_domain_name: String,
     pub minio_server_url: String,
     pub minio_access_key: String,

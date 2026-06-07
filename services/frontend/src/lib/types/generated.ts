@@ -1448,28 +1448,6 @@ export interface operations {
 			};
 		};
 	};
-	getConnectionUrl: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path: {
-				appId: number;
-			};
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description OK */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['GetTerminalDto'];
-				};
-			};
-		};
-	};
 	getAppLogs: {
 		parameters: {
 			query: {
