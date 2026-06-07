@@ -4,7 +4,7 @@ metadata:
   name: github
   namespace: sh8t-el5msa
   annotations:
-    reloader.stakater.com/auto: "true"
+    reloader.stakater.com/auto: 'true'
 spec:
   replicas: 1
   selector:
