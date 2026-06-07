@@ -35,9 +35,21 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
+		/**
+		 * Get GitHub App installation
+		 * @description Retrieves details about the user's GitHub App installation.
+		 */
 		get: operations['getInstallation'];
 		put?: never;
+		/**
+		 * Add GitHub App installation
+		 * @description Connects a GitHub App installation to the user's account.
+		 */
 		post: operations['addInstallationToUser'];
+		/**
+		 * Remove GitHub App installation
+		 * @description Disconnects the GitHub App installation from the user's account.
+		 */
 		delete: operations['removeInstallationFromUser'];
 		options?: never;
 		head?: never;
@@ -51,8 +63,16 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
+		/**
+		 * List all databases
+		 * @description Retrieves a list of all databases belonging to the authenticated user.
+		 */
 		get: operations['getAllDatabases'];
 		put?: never;
+		/**
+		 * Create a new database
+		 * @description Provisions a new database for the user.
+		 */
 		post: operations['createDatabase'];
 		delete?: never;
 		options?: never;
@@ -117,7 +137,15 @@ export interface paths {
 		};
 		get?: never;
 		put?: never;
+		/**
+		 * Connect database to application
+		 * @description Creates a connection between a database and an application.
+		 */
 		post: operations['connectDbToApp'];
+		/**
+		 * Disconnect database from application
+		 * @description Removes a database connection from an application.
+		 */
 		delete: operations['disconnectDbFromApp'];
 		options?: never;
 		head?: never;
@@ -207,6 +235,10 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
+		/**
+		 * List all repositories
+		 * @description Retrieves a list of all repositories accessible by the GitHub App installation.
+		 */
 		get: operations['getRepos'];
 		put?: never;
 		post?: never;
@@ -223,6 +255,10 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
+		/**
+		 * Get terminal connection URL
+		 * @description Retrieves a WebSocket URL for connecting to the application's terminal.
+		 */
 		get: operations['getConnectionUrl'];
 		put?: never;
 		post?: never;
@@ -339,6 +375,10 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
+		/**
+		 * List application databases
+		 * @description Retrieves a list of all databases connected to a specific application.
+		 */
 		get: operations['getAppDatabases'];
 		put?: never;
 		post?: never;
@@ -358,6 +398,10 @@ export interface paths {
 		get?: never;
 		put?: never;
 		post?: never;
+		/**
+		 * Delete a database
+		 * @description Permanently deletes a database and its associated resources.
+		 */
 		delete: operations['deleteDatabase'];
 		options?: never;
 		head?: never;
@@ -436,6 +480,26 @@ export interface components {
 		AddInstallationDto: {
 			installationId?: string;
 		};
+		/** @description Error response when GitHub validation fails */
+		GitHubValidationErrorResponse: {
+			/** @example about:blank */
+			type?: string;
+			/** @example Bad Request */
+			title?: string;
+			/**
+			 * Format: int32
+			 * @example 400
+			 */
+			status?: number;
+			/** @example GitHub validation failed */
+			detail?: string;
+			/** @example /apps */
+			path?: string;
+			/** @example 550e8400-e29b-41d4-a716-446655440000 */
+			correlationId?: string;
+			/** @example https://github.com/apps/my-app/installations/new */
+			installationUrl?: string;
+		};
 		CreateDatabaseDto: {
 			/** @enum {string} */
 			dbType?: 'POSTGRES' | 'MYSQL';
@@ -506,26 +570,6 @@ export interface components {
 			status?: 'BUILDING' | 'DEPLOYING' | 'SUCCESS' | 'FAILED';
 			/** Format: date-time */
 			createdAt?: string;
-		};
-		/** @description Error response when GitHub validation fails */
-		GitHubValidationErrorResponse: {
-			/** @example about:blank */
-			type?: string;
-			/** @example Bad Request */
-			title?: string;
-			/**
-			 * Format: int32
-			 * @example 400
-			 */
-			status?: number;
-			/** @example GitHub validation failed */
-			detail?: string;
-			/** @example /apps */
-			path?: string;
-			/** @example 550e8400-e29b-41d4-a716-446655440000 */
-			correlationId?: string;
-			/** @example https://github.com/apps/my-app/installations/new */
-			installationUrl?: string;
 		};
 		DeploymentDto: {
 			/** Format: int32 */
@@ -726,7 +770,7 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
+			/** @description Successfully retrieved installation */
 			200: {
 				headers: {
 					[name: string]: unknown;
@@ -734,6 +778,13 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['GetInstallationDto'];
 				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};
@@ -750,8 +801,24 @@ export interface operations {
 			};
 		};
 		responses: {
-			/** @description OK */
-			200: {
+			/** @description Successfully added installation */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description GitHub App not installed */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitHubValidationErrorResponse'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -768,8 +835,15 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
-			200: {
+			/** @description Successfully removed installation */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Unauthorized */
+			401: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -786,7 +860,7 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
+			/** @description Successfully retrieved databases */
 			200: {
 				headers: {
 					[name: string]: unknown;
@@ -794,6 +868,13 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['DatabaseListItemDto'][];
 				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};
@@ -810,13 +891,38 @@ export interface operations {
 			};
 		};
 		responses: {
-			/** @description OK */
-			200: {
+			/** @description Database successfully created */
+			201: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
 					'application/json': components['schemas']['DatabaseDto'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Database with this name already exists */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+			/** @description Validation failed for request fields */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ValidationErrorResponse'];
 				};
 			};
 		};
@@ -1000,12 +1106,46 @@ export interface operations {
 			};
 		};
 		responses: {
-			/** @description OK */
+			/** @description Database successfully connected */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application or database not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+			/** @description Database with this alias already connected to the app */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['ProblemDetailResponse'];
+				};
+			};
+			/** @description Validation failed for request fields */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['ValidationErrorResponse'];
+				};
 			};
 		};
 	};
@@ -1021,12 +1161,28 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
-			200: {
+			/** @description Database successfully disconnected */
+			204: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application or database connection not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['ProblemDetailResponse'];
+				};
 			};
 		};
 	};
@@ -1227,7 +1383,7 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
+			/** @description Successfully retrieved repositories */
 			200: {
 				headers: {
 					[name: string]: unknown;
@@ -1235,6 +1391,22 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['GetRepositoriesItemDto'][];
 				};
+			};
+			/** @description GitHub App not installed */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitHubValidationErrorResponse'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};
@@ -1249,13 +1421,29 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
+			/** @description Successfully retrieved connection URL */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
 					'application/json': components['schemas']['GetTerminalDto'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
 				};
 			};
 		};
@@ -1468,13 +1656,29 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
+			/** @description Successfully retrieved application databases */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
 					'*/*': components['schemas']['GetAppDatabasesDto'][];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Application not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'*/*': components['schemas']['ProblemDetailResponse'];
 				};
 			};
 		};
@@ -1490,12 +1694,28 @@ export interface operations {
 		};
 		requestBody?: never;
 		responses: {
-			/** @description OK */
-			200: {
+			/** @description Database successfully deleted */
+			204: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Database not found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetailResponse'];
+				};
 			};
 		};
 	};
