@@ -146,7 +146,9 @@
 		isGettingSshUrl = true;
 		try {
 			const { connectionUrl } = await getAppSshUrl(api, appId);
-			const terminalUrl = resolve(`/terminal?connectionUrl=${encodeURIComponent(connectionUrl)}`);
+			const terminalUrl = resolve(
+				`/terminal?connectionUrl=${encodeURIComponent(connectionUrl)}&appId=${appId}`
+			);
 			window.open(terminalUrl, '_blank', 'noopener,noreferrer');
 		} catch (err) {
 			const message = err instanceof ApiError ? err.message : 'Failed to get SSH URL';

@@ -20,8 +20,17 @@ export const GET: RequestHandler = async ({ request, locals, platform }) => {
 	return platform.markForUpgrade(new Response('WebSocket upgrade failed.', { status: 500 }), {
 		open(ws) {
 			const targetWs = new WebSocket(connectionUrl);
+			const pingInterval = setInterval(() => {
+				if (ws.readyState === 1) {
+					// 1 is OPEN
+					ws.ping();
+				}
+			}, 20000); // 20 seconds
+
 			// @ts-expect-error
 			ws.data.targetWs = targetWs;
+			// @ts-expect-error
+			ws.data.pingInterval = pingInterval;
 
 			targetWs.addEventListener('message', (event) => {
 				if (ws.readyState === WebSocket.OPEN) {
@@ -50,7 +59,9 @@ export const GET: RequestHandler = async ({ request, locals, platform }) => {
 		},
 		close(ws, code, reason) {
 			// @ts-expect-error
-			const { targetWs } = ws.data;
+			const { targetWs, pingInterval } = ws.data;
+			if (pingInterval) clearInterval(pingInterval);
+
 			if (
 				targetWs &&
 				targetWs.readyState !== targetWs.CLOSED &&

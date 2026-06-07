@@ -6,11 +6,15 @@
 	import { FitAddon } from '@xterm/addon-fit';
 	import { Terminal as TerminalIcon, ShieldAlert, Wifi, WifiOff, RefreshCw } from 'lucide-svelte';
 	import '@xterm/xterm/css/xterm.css';
+	import { getAppSshUrl } from '$lib/api/apps';
+	import { createApiClient } from '$lib/api/client';
 
-	const connectionUrl = $derived(page.url.searchParams.get('connectionUrl') || '');
+	const initialConnectionUrl = $derived(page.url.searchParams.get('connectionUrl') || '');
+	const appId = $derived(page.url.searchParams.get('appId') || '');
 
 	let status = $state<'connecting' | 'connected' | 'disconnected' | 'error'>('connecting');
 	let errorMessage = $state('');
+	let currentConnectionUrl = $derived(initialConnectionUrl);
 
 	let terminalElement = $state<HTMLDivElement | null>(null);
 	let term: Terminal | null = null;
@@ -27,15 +31,31 @@
 		}
 	};
 
-	function connect() {
-		if (!connectionUrl) {
+	async function connect() {
+		status = 'connecting';
+		errorMessage = '';
+
+		// If we have an appId, always try to get a fresh connection URL to avoid "Token already used"
+		if (appId) {
+			try {
+				const api = createApiClient(fetch);
+				const { connectionUrl } = await getAppSshUrl(api, appId);
+				currentConnectionUrl = connectionUrl;
+			} catch (err: any) {
+				console.error('Failed to get fresh SSH URL:', err);
+				status = 'error';
+				errorMessage = err.message || 'Failed to refresh terminal token.';
+				return;
+			}
+		}
+
+		const targetUrl = currentConnectionUrl || initialConnectionUrl;
+
+		if (!targetUrl) {
 			status = 'error';
 			errorMessage = 'Missing connection URL parameter in URL query string.';
 			return;
 		}
-
-		status = 'connecting';
-		errorMessage = '';
 
 		// Cleanup existing session if any
 		if (ws) ws.close();
@@ -47,7 +67,7 @@
 		try {
 			const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 			const host = window.location.host;
-			const proxyUrl = `${proto}//${host}/ws-terminal?target=${encodeURIComponent(connectionUrl)}`;
+			const proxyUrl = `${proto}//${host}/ws-terminal?target=${encodeURIComponent(targetUrl)}`;
 
 			ws = new WebSocket(proxyUrl);
 
@@ -107,11 +127,13 @@
 				errorMessage = 'Could not establish connection to terminal gateway backend.';
 			};
 
-			ws.onclose = () => {
+			ws.onclose = (event) => {
 				if (status !== 'error') {
 					status = 'disconnected';
 				}
-				term?.write('\r\n\r\n\x1b[33m[Session closed by remote server]\x1b[0m\r\n');
+				term?.write(
+					`\r\n\r\n\x1b[33m[Session closed: ${event.code} ${event.reason || 'No reason provided'}]\x1b[0m\r\n`
+				);
 			};
 		} catch (err: any) {
 			console.error('Terminal initialization failed:', err);
@@ -190,7 +212,7 @@
 				<button
 					onclick={connect}
 					class="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
-					disabled={!connectionUrl}
+					disabled={!initialConnectionUrl && !appId}
 				>
 					<RefreshCw class="h-3 w-3" />
 					Reconnect
@@ -201,7 +223,7 @@
 
 	<!-- Terminal Canvas Container -->
 	<div class="rounded-xl border border-border/60 bg-[#09090b] p-5 shadow-lg backdrop-blur">
-		{#if !connectionUrl}
+		{#if !initialConnectionUrl && !appId}
 			<div class="flex flex-col items-center justify-center space-y-4 py-20 text-center">
 				<ShieldAlert class="h-12 w-12 text-rose-500" />
 				<div class="space-y-1">
