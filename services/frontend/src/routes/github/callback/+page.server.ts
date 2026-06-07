@@ -3,6 +3,7 @@ import type { PageServerLoad } from './$types';
 import { addInstallationToUser } from '$lib/api/github';
 import { requireAuth } from '$lib/auth/guards';
 import { writeLog } from '$lib/server/logger';
+import { ApiError } from '$lib/api/error';
 
 export const load: PageServerLoad = async (event) => {
 	const installationId = event.url.searchParams.get('installation_id');
@@ -11,7 +12,7 @@ export const load: PageServerLoad = async (event) => {
 		installationId,
 		pathname: event.url.pathname
 	});
-	const token = requireAuth(event);
+	requireAuth(event);
 
 	if (!installationId) {
 		writeLog('warn', { message: 'GitHub callback missing installation_id' });
