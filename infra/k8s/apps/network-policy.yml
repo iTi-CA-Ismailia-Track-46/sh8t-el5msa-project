@@ -9,10 +9,16 @@ spec:
     - Ingress
     - Egress
   ingress:
+    # Allow internal gateway access
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: gateway
+    # Allow apps namespace access
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: apps
   egress:
     # Allow internal gateway access
     - to:
