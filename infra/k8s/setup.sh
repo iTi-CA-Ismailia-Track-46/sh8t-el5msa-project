@@ -15,6 +15,9 @@ bash ./sealed-secrets/setup.sh
 # Setup Gateway API with Nginx gateway
 bash ./gateway/setup.sh
 
+# Setup apps (assumes Kubectl is installed)
+kubectl apply -f ./apps
+
 # Setup kaniko namespaces (assumes Kubectl is installed)
 kubectl apply -f ./kaniko
 

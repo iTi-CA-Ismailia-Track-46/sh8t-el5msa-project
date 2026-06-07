@@ -1,4 +1,4 @@
-FROM oven/bun:1.2.15-alpine AS builder
+FROM oven/bun:1.3-slim AS builder
 
 WORKDIR /app
 
@@ -8,7 +8,7 @@ RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build
 
-FROM oven/bun:1.2.15-alpine AS runtime
+FROM oven/bun:1.3-slim AS runtime
 
 WORKDIR /app
 

@@ -1,9 +1,6 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
-	import { goto, invalidateAll } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { redeployApp, getAppStatus } from '$lib/api/apps';
+	import { redeployApp, getAppStatus, getAppSshUrl } from '$lib/api/apps';
 	import { ApiError } from '$lib/api/error';
 	import { Button } from '$lib/components/ui/button';
 	import {
@@ -36,6 +33,9 @@
 	import { getRelativeTime } from '$lib/utils/time';
 	import { createApiClient } from '$lib/api/client';
 	import type { components } from '$lib/types/generated.js';
+	import { invalidateAll, goto } from '$app/navigation';
+	import { onMount, onDestroy } from 'svelte';
+	import { resolve } from '$app/paths';
 
 	let { data } = $props();
 
@@ -57,6 +57,7 @@
 	const api = createApiClient(fetch);
 
 	let redeploying = $state(false);
+	let isGettingSshUrl = $state(false);
 	let copiedKey = $state<string | null>(null);
 	let pollingIntervalId: ReturnType<typeof setInterval>;
 
@@ -132,6 +133,26 @@
 			showApiErrorToast(err, 'Redeploy failed');
 		} finally {
 			redeploying = false;
+		}
+	};
+
+	const onSsh = async () => {
+		const appId = page.params.id;
+		if (!appId) {
+			toast.error('Missing app id');
+			return;
+		}
+
+		isGettingSshUrl = true;
+		try {
+			const { connectionUrl } = await getAppSshUrl(api, appId);
+			const terminalUrl = resolve(`/terminal?connectionUrl=${encodeURIComponent(connectionUrl)}`);
+			window.open(terminalUrl, '_blank', 'noopener,noreferrer');
+		} catch (err) {
+			const message = err instanceof ApiError ? err.message : 'Failed to get SSH URL';
+			toast.error(message);
+		} finally {
+			isGettingSshUrl = false;
 		}
 	};
 
@@ -356,6 +377,18 @@
 						<Terminal class="mr-2 h-4 w-4" />
 						Logs
 					</Button>
+					{#if details.app.appType !== 'STATIC'}
+						<Button
+							variant="outline"
+							size="sm"
+							class="flex-1"
+							onclick={onSsh}
+							disabled={isGettingSshUrl}
+						>
+							<Terminal class="mr-2 h-4 w-4" />
+							{isGettingSshUrl ? 'Connecting...' : 'SSH'}
+						</Button>
+					{/if}
 				</div>
 				<Button onclick={onRedeploy} disabled={redeploying} class="w-full">
 					<RotateCcw class="mr-2 h-4 w-4" />

@@ -2,8 +2,8 @@ package com.sh8tel5msa.crud.common.config;
 
 import com.sh8tel5msa.crud.common.loki.LokiQueryService;
 import com.sh8tel5msa.crud.common.pipeline.PipelineService;
+import com.sh8tel5msa.crud.common.terminal.TerminalService;
 import com.sh8tel5msa.crud.github.GitHubService;
-
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.service.registry.HttpServiceGroup.ClientType;
 import org.springframework.web.service.registry.ImportHttpServices;
@@ -17,5 +17,6 @@ import org.springframework.web.service.registry.ImportHttpServices;
     value = LokiQueryService.class
 )
 @ImportHttpServices(GitHubService.class)
+@ImportHttpServices(TerminalService.class)
 @Configuration
 public class HttpClientConfig {}

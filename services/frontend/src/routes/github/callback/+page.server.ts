@@ -6,18 +6,28 @@ import { writeLog } from '$lib/server/logger';
 
 export const load: PageServerLoad = async (event) => {
 	const installationId = event.url.searchParams.get('installation_id');
+	writeLog('info', {
+		message: 'GitHub callback received',
+		installationId,
+		pathname: event.url.pathname
+	});
 	const token = requireAuth(event);
 
 	if (!installationId) {
+		writeLog('warn', { message: 'GitHub callback missing installation_id' });
 		throw redirect(302, '/apps');
 	}
 
 	try {
 		await addInstallationToUser(event.locals.api, installationId);
+		writeLog('info', { message: 'Successfully registered GitHub installation', installationId });
 	} catch (err) {
 		writeLog('error', {
 			message: 'Failed to register GitHub installation',
-			error: err instanceof Error ? err.message : String(err)
+			installationId,
+			error: err instanceof Error ? err.message : String(err),
+			status: err instanceof ApiError ? err.status : undefined,
+			detail: err instanceof ApiError ? JSON.stringify(err.detail) : undefined
 		});
 	}
 

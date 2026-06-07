@@ -3,7 +3,6 @@ import type { Handle } from '@sveltejs/kit';
 import { AUTH_API_BASE_URL, CRUD_API_BASE_URL } from '$lib/server/config';
 import type { AuthApiResponse, TokenPair } from '$lib/types/api';
 import { ACCESS_COOKIE, REFRESH_COOKIE, clearAuthCookies, setAuthCookies } from '$lib/auth/cookies';
-import { Buffer } from 'node:buffer';
 import { writeLog } from '$lib/server/logger';
 
 const EXPIRY_LEEWAY_SECONDS = 30;
@@ -15,7 +14,7 @@ const decodeJwtPayload = (token: string): { exp?: number } | null => {
 
 		const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
 		const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
-		const decoded = Buffer.from(padded, 'base64').toString('utf-8');
+		const decoded = atob(padded);
 
 		const parsed = JSON.parse(decoded);
 		if (!parsed.exp) {
@@ -57,13 +56,21 @@ const refreshTokens = async (refreshToken: string) => {
 		});
 
 		if (!response.ok) {
-			writeLog('error', { message: 'Refresh token failed', status: response.status });
+			const body = await response.text();
+			writeLog('error', {
+				message: 'Refresh token failed',
+				status: response.status,
+				body
+			});
 			return null;
 		}
 
 		const data = (await response.json()) as AuthApiResponse<TokenPair>;
 		if (!data?.data?.accessToken || !data?.data?.refreshToken) {
-			writeLog('error', { message: 'Refresh token response was missing tokens', data });
+			writeLog('error', {
+				message: 'Refresh token response was missing tokens',
+				data: JSON.stringify(data)
+			});
 			return null;
 		}
 
@@ -72,14 +79,25 @@ const refreshTokens = async (refreshToken: string) => {
 	} catch (err) {
 		writeLog('error', {
 			message: 'Exception during token refresh',
-			error: err instanceof Error ? err.message : String(err)
+			error: err instanceof Error ? err.message : String(err),
+			stack: err instanceof Error ? err.stack : undefined
 		});
 		return null;
 	}
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
-	writeLog('info', { message: 'Handling request', path: event.url.pathname });
+	const headers: Record<string, string> = {};
+	event.request.headers.forEach((value, key) => {
+		headers[key] = value;
+	});
+
+	writeLog('info', {
+		message: 'Handling request',
+		path: event.url.pathname,
+		method: event.request.method,
+		headers
+	});
 	const accessToken = event.cookies.get(ACCESS_COOKIE);
 	const refreshToken = event.cookies.get(REFRESH_COOKIE);
 
