@@ -11,6 +11,7 @@ import (
 )
 
 func main() {
+	u.InitLogger()
 	config := u.NewConfig()
 	handlers := InitializeAPI(config)
 

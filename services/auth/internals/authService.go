@@ -98,12 +98,10 @@ func (a *AuthService) Login(dto *LoginDTO) error {
 	// fmt.Print(string(someData))
 
 	if err != nil {
-		log.Error(err.Error())
+		log.Error("Failed to reach auth server", "error", err)
 		return AuthServerError
 	}
 	defer resp.Body.Close()
-	// html, _ := io.ReadAll(resp.Body)
-	// fmt.Print(string(html))
 
 	if resp.StatusCode >= 300 && resp.StatusCode <= 399 {
 		location := resp.Header.Get("Location")
@@ -111,29 +109,24 @@ func (a *AuthService) Login(dto *LoginDTO) error {
 			return nil
 		}
 	}
+	log.Warn("Invalid credentials", "statusCode", resp.StatusCode)
 	return CredentialsAreNotValidError
 }
 
-// Get Security Data
-// ASP send some security data with the request like __VIEWSTATE, __EVENTVALIDATION and others
-// So we will get the initial login page get those values from the HTML (this is ASP MVC) t
 func (a *AuthService) getSecurityData(httpClient *http.Client) (*utils.SecurityLoginData, error) {
-	// Query the url
 	res, err := httpClient.Get(a.config.AuthURL)
 	if err != nil {
-		log.Error(AuthServerError.Error(), "Error: ", err.Error())
+		log.Error("Failed to fetch initial auth page", "error", err)
 		return nil, AuthServerError
 	}
 	defer res.Body.Close()
 	if res.StatusCode != 200 {
-		log.Error("Can't reach the auth server:", "Status code: ", res.StatusCode, "Status: ", res.Status)
+		log.Error("Auth server returned non-200 status", "statusCode", res.StatusCode, "status", res.Status)
 		return nil, AuthServerError
 	}
-	// Parse the body
 	doc, err := goquery.NewDocumentFromReader(res.Body)
 	if err != nil {
-		log.Error("Error at parse the body", "Error:", err.Error())
-
+		log.Error("Failed to parse auth page body", "error", err)
 		return nil, AuthServerError
 	}
 	// Get each Id and value if not default to the default value

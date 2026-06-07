@@ -23,8 +23,8 @@ func handleNotFound(res http.ResponseWriter, req *http.Request) {
 func InitializeAPI(cfg *u.Config) *chi.Mux {
 	router := chi.NewRouter()
 
-	router.Use(middleware.Logger)
-	router.Use(middleware.RequestID)
+	router.Use(middlewares.CorrelationIDMiddleware)
+	router.Use(middlewares.StructuredLogger)
 	router.Use(middleware.RealIP)
 	router.Use(middleware.Recoverer)
 
