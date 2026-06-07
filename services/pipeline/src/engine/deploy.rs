@@ -189,5 +189,5 @@ pub async fn create_http_route(
         )
         .await?;
 
-    Ok(format!("http://{deploy_url}"))
+    Ok(format!("https://{deploy_url}"))
 }

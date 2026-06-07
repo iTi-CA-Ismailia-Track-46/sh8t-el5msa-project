@@ -45,7 +45,7 @@ data:
         }
       }
 
-      // 2. Fallback regex to capture log level for non-JSON or standard text streams (like Kaniko/App text)
+      // 2. Fallback regex to capture log level for non-JSON or standard text streams
       stage.regex {
         expression = `(?i)^"?((?P<level>TRACE|DEBUG|INFO|WARN|ERROR|FATAL))(\[\d+\])?`
       }
@@ -437,6 +437,98 @@ data:
 
     prometheus.scrape "kube_state_metrics" {
       targets         = discovery.relabel.ksm.output
+      forward_to      = [prometheus.remote_write.victoriametrics.receiver]
+      scrape_interval = "30s"
+    }
+
+    // --- Metrics Group 6: Envoy Gateway & Envoy Proxies ---
+    discovery.kubernetes "envoy_system_pods" {
+      role = "pod"
+      namespaces {
+        names = ["envoy-gateway-system"]
+      }
+    }
+
+    // 6a. Envoy Gateway Control Plane (/metrics)
+    discovery.relabel "envoy_gateway_cp" {
+      targets = discovery.kubernetes.envoy_system_pods.targets
+      // Match the control plane pod exactly
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+        action        = "keep"
+        regex         = "envoy-gateway"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_phase"]
+        action        = "keep"
+        regex         = "Running"
+      }
+      // Force port 19001
+      rule {
+        source_labels = ["__address__"]
+        action        = "replace"
+        regex         = "([^:]+)(?::\\d+)?"
+        replacement   = "$1:19001"
+        target_label  = "__address__"
+      }
+      rule {
+        target_label = "__metrics_path__"
+        replacement  = "/metrics"
+      }
+      rule {
+        target_label = "cluster"
+        replacement  = "sh8t-el5msa-cluster"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
+      }
+    }
+
+    prometheus.scrape "envoy_gateway_cp" {
+      targets         = discovery.relabel.envoy_gateway_cp.output
+      forward_to      = [prometheus.remote_write.victoriametrics.receiver]
+      scrape_interval = "30s"
+    }
+
+    // 6b. Envoy Proxy Data Plane (/stats/prometheus)
+    discovery.relabel "envoy_gateway_dp" {
+      targets = discovery.kubernetes.envoy_system_pods.targets
+      // Drop the control plane so we only keep the proxy dataplanes
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+        action        = "drop"
+        regex         = "envoy-gateway"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_phase"]
+        action        = "keep"
+        regex         = "Running"
+      }
+      // Force port 19001
+      rule {
+        source_labels = ["__address__"]
+        action        = "replace"
+        regex         = "([^:]+)(?::\\d+)?"
+        replacement   = "$1:19001"
+        target_label  = "__address__"
+      }
+      rule {
+        target_label = "__metrics_path__"
+        replacement  = "/stats/prometheus"
+      }
+      rule {
+        target_label = "cluster"
+        replacement  = "sh8t-el5msa-cluster"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
+      }
+    }
+
+    prometheus.scrape "envoy_gateway_dp" {
+      targets         = discovery.relabel.envoy_gateway_dp.output
       forward_to      = [prometheus.remote_write.victoriametrics.receiver]
       scrape_interval = "30s"
     }

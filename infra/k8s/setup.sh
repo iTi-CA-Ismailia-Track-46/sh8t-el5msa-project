@@ -12,7 +12,7 @@ bash ./cert-manager/setup_baremetal.sh
 # Setup sealed-secrets
 bash ./sealed-secrets/setup.sh
 
-# Setup Gateway API with Nginx gateway
+# Setup Gateway API with Envoy Gateway
 bash ./gateway/setup.sh
 
 # Setup apps (assumes Kubectl is installed)

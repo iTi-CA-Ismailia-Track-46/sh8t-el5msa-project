@@ -1,8 +1,16 @@
 cd "$(dirname "$0")"
 
-# Install and setup NGINX Gateway Fabric
-kubectl kustomize "https://github.com/nginx/nginx-gateway-fabric/config/crd/gateway-api/standard" | kubectl apply -f -
-helm upgrade --install ngf oci://ghcr.io/nginx/charts/nginx-gateway-fabric --create-namespace --wait -n nginx-gateway -f config.yml
+# helm upgrade --install eg oci://docker.io/envoyproxy/gateway-helm --version v1.8.1 -n envoy-gateway-system --create-namespace --wait
+
+
+# Create envoy proxy
+kubectl apply -f ./envoy-proxy.yml
+
+# Create reference grant
+kubectl apply -f ./ref-grant.yml
+
+# Create gateway class
+kubectl apply -f ./gw-class.yml
 
 # Create gateway
 kubectl apply -f ./gateway.yml
