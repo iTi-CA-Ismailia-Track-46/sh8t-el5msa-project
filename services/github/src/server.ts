@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { Hono } from "hono";
-import { serve } from "@hono/node-server"
+import { serve } from "@hono/node-server";
 import { App } from "@octokit/app";
 import { Octokit } from "@octokit/core";
 import { Webhooks } from "@octokit/webhooks";
@@ -197,11 +197,11 @@ app.use(async (c, next) => {
   );
 });
 
-app.get("/health", c => {
-  return c.json({ status: "ok", service: SERVICE_NAME})
-})
+app.get("/health", (c) => {
+  return c.json({ status: "ok", service: SERVICE_NAME });
+});
 
-app.post("/webhook/github", async c => {
+app.post("/webhook/github", async (c) => {
   const log = c.get("log");
   const deliveryId = c.req.header("x-github-delivery");
   const signature = c.req.header("x-hub-signature-256");
@@ -227,7 +227,7 @@ app.post("/webhook/github", async c => {
   }
 });
 
-app.post("/internal/github/verify", async c => {
+app.post("/internal/github/verify", async (c) => {
   const log = c.get("log");
   const body = await c.req.json();
   const { repoUrl, branch = "main" } = body;
@@ -240,7 +240,10 @@ app.post("/internal/github/verify", async c => {
   const repoMatch = repoUrl.match(/github\.com\/([^\/]+)\/([^\/\.]+)/);
   if (!repoMatch) {
     log.warn({ repoUrl }, "Invalid GitHub repository URL");
-    return c.json({ error: "Invalid GitHub repository URL", success: false }, 400);
+    return c.json(
+      { error: "Invalid GitHub repository URL", success: false },
+      400,
+    );
   }
 
   const [, owner, repo] = repoMatch;
@@ -290,91 +293,106 @@ app.post("/internal/github/verify", async c => {
         { repoFullName },
         "No installation found with access to repository",
       );
-      return c.json({
-        error:
-          "GitHub App is not installed on this repository or repository does not exist",
-        success: false,
-      }, 403);
+      return c.json(
+        {
+          error:
+            "GitHub App is not installed on this repository or repository does not exist",
+          success: false,
+        },
+        403,
+      );
     }
 
     log.error(
       { err, repoFullName, branch },
       "Unexpected error during repository verification",
     );
-    return c.json({
-      error: "Failed to verify repository access",
-      success: false,
-    }, 500);
+    return c.json(
+      {
+        error: "Failed to verify repository access",
+        success: false,
+      },
+      500,
+    );
   }
 });
 
-app.get(
-  "/internal/github/repositories",
-  async c => {
-    const log = c.get("log");
-    const installationId = c.req.query("installationId");;
+app.get("/internal/github/repositories", async (c) => {
+  const log = c.get("log");
+  const installationId = c.req.query("installationId");
 
-    if (!installationId) {
-      log.warn("Missing installationId in get repositories request");
-      return c.json({ error: "installationId query parameter is required" }, 400);
-    }
+  if (!installationId) {
+    log.warn("Missing installationId in get repositories request");
+    return c.json({ error: "installationId query parameter is required" }, 400);
+  }
 
-    log.info({ installationId }, "Fetching repositories for installationId");
+  log.info({ installationId }, "Fetching repositories for installationId");
 
-    log.info({ installationId, parsed: Number(installationId) }, "Parsed installationId");
+  log.info(
+    { installationId, parsed: Number(installationId) },
+    "Parsed installationId",
+  );
 
-    try {
+  try {
+    const installationOctokit = await githubApp.getInstallationOctokit(
+      Number(installationId),
+    );
 
-      const installationOctokit = await githubApp.getInstallationOctokit(
-        Number(installationId),
-      );
+    const repos = await installationOctokit.paginate(
+      "GET /installation/repositories",
+      { per_page: 100 },
+      (repsonse) =>
+        repsonse.data.map((repo) => ({
+          repoUrl: normalizeRepoUrl(repo.clone_url),
+          branch: repo.default_branch,
+          pushedAt: repo.pushed_at,
+        })),
+    );
 
-      const repos = await installationOctokit.paginate(
-        "GET /installation/repositories",
-        { per_page: 100 },
-        (repsonse) =>
-          repsonse.data
-            .filter(repo => !repo.private)
-            .map(repo => ({
-              repoUrl: normalizeRepoUrl(repo.clone_url),
-              branch: repo.default_branch,
-              pushedAt: repo.pushed_at,
-            })),
-      );
+    repos.sort(
+      (a, b) =>
+        new Date(b.pushedAt || "").getTime() -
+        new Date(a.pushedAt || "").getTime(),
+    );
 
-      repos.sort(
-        (a, b) =>
-          new Date(b.pushedAt || "").getTime() -
-          new Date(a.pushedAt || "").getTime(),
-      );
-
-      log.info(
-        { installationId, repoCount: repos.length },
-        "Repositories fetched successfully",
-      );
-      return c.json({ success: true, repositories: repos });
-    } catch (err: any) {
-      log.error({ err, status: err.status, message: err.message }, "Error fetching repositories");
-      // 401 happens if a user uninstalled their GitHub app (and old installationId is still in db)
-      // so it should be handled as 403 to show GitHub installation prompt to UI / CRUD service
-      if (err.status == 401 || err.status === 404) {
-        log.warn({ installationId }, "No installation found for installationId");
-        return c.json({
+    log.info(
+      { installationId, repoCount: repos.length },
+      "Repositories fetched successfully",
+    );
+    return c.json({ success: true, repositories: repos });
+  } catch (err: any) {
+    log.error(
+      { err, status: err.status, message: err.message },
+      "Error fetching repositories",
+    );
+    // 401 happens if a user uninstalled their GitHub app (and old installationId is still in db)
+    // so it should be handled as 403 to show GitHub installation prompt to UI / CRUD service
+    if (err.status == 401 || err.status === 404) {
+      log.warn({ installationId }, "No installation found for installationId");
+      return c.json(
+        {
           error: "GitHub App is not installed for this user or organization",
           success: false,
-        }, 403);
-      }
+        },
+        403,
+      );
+    }
 
-      log.error({ err, installationId }, "Unexpected error fetching repositories");
-      return c.json({
+    log.error(
+      { err, installationId },
+      "Unexpected error fetching repositories",
+    );
+    return c.json(
+      {
         error: "Failed to fetch repositories",
         success: false,
-      }, 500);
-    }
-  },
-);
+      },
+      500,
+    );
+  }
+});
 
-app.get("/internal/github/user", async c => {
+app.get("/internal/github/user", async (c) => {
   const log = c.get("log");
   const installationId = c.req.query("installationId");
 
@@ -393,7 +411,10 @@ app.get("/internal/github/user", async c => {
 
     if (!installation.account) {
       log.warn({ installationId }, "Installation has no associated account");
-      return c.json({ error: "Installation account not found", success: false }, 404);
+      return c.json(
+        { error: "Installation account not found", success: false },
+        404,
+      );
     }
 
     const { account } = installation;
@@ -425,6 +446,83 @@ app.get("/internal/github/user", async c => {
 
     log.error({ err, installationId }, "Unexpected error fetching user data");
     return c.json({ error: "Failed to fetch user data", success: false }, 500);
+  }
+});
+
+app.post("/internal/github/token", async (c) => {
+  const log = c.get("log");
+  const body = await c.req.json();
+  const { repoUrl } = body;
+
+  if (!repoUrl) {
+    log.warn("Missing repoUrl in token request");
+    return c.json({ error: "repoUrl is required" }, 400);
+  }
+
+  // Extract owner and repo from the URL
+  const repoMatch = repoUrl.match(/github\.com\/([^\/]+)\/([^\/\.]+)/);
+  if (!repoMatch) {
+    log.warn({ repoUrl }, "Invalid GitHub repository URL");
+    return c.json(
+      { error: "Invalid GitHub repository URL", success: false },
+      400,
+    );
+  }
+
+  const [, owner, repo] = repoMatch;
+  const repoFullName = `${owner}/${repo}`;
+  log.info({ repoFullName }, "Generating scoped installation token");
+
+  try {
+    const { data: installation } = await githubApp.octokit.request(
+      "GET /repos/{owner}/{repo}/installation",
+      { owner, repo },
+    );
+
+    const { data: tokenData } = await githubApp.octokit.request(
+      "POST /app/installations/{installation_id}/access_tokens",
+      {
+        installation_id: installation.id,
+        repositories: [repo],
+      },
+    );
+
+    log.info(
+      { installationId: installation.id, repoFullName },
+      "Successfully generated scoped installation token",
+    );
+
+    return c.json({
+      success: true,
+      token: tokenData.token,
+      expiresAt: tokenData.expires_at,
+    });
+  } catch (err: any) {
+    if (err.status === 404) {
+      log.warn(
+        { repoFullName },
+        "No installation found with access to repository",
+      );
+      return c.json(
+        {
+          error: "GitHub App is not installed on this repository",
+          success: false,
+        },
+        403,
+      );
+    }
+
+    log.error(
+      { err, repoFullName },
+      "Unexpected error generating installation token",
+    );
+    return c.json(
+      {
+        error: "Failed to generate installation token",
+        success: false,
+      },
+      500,
+    );
   }
 });
 

@@ -1,37 +1,13 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { getApps } from '$lib/api/apps';
-	import { redirectIfAnonymous } from '$lib/auth/guards';
-	import { getAccessToken } from '$lib/auth/token';
 	import { Button } from '$lib/components/ui/button';
-	import { Skeleton } from '$lib/components/ui/skeleton';
-	import { toast } from 'svelte-sonner';
 	import { Plus } from 'lucide-svelte';
-	import type { components } from '$lib/types/generated';
 	import { getRelativeTime } from '$lib/utils/time';
 
-	let apps = $state<components['schemas']['AppDto'][]>([]);
-	let loading = $state(true);
-	let loadFailed = $state(false);
+	let { data } = $props();
 
-	onMount(async () => {
-		const allowed = await redirectIfAnonymous();
-		if (!allowed) return;
-
-		const token = getAccessToken();
-		if (!token) return;
-
-		try {
-			apps = await getApps(token);
-		} catch (err) {
-			const message = err instanceof Error ? err.message : 'Failed to load apps';
-			toast.error(message);
-			loadFailed = true;
-		} finally {
-			loading = false;
-		}
-	});
+	const apps = $derived(data.apps ?? []);
+	const loadFailed = $derived(Boolean(data.loadFailed));
 
 	const getStatusDot = (status: string) => {
 		const lower = status?.toLowerCase() || '';
@@ -45,13 +21,13 @@
 <div class="mx-auto max-w-6xl space-y-6">
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<div>
-			<h1 class="text-3xl font-semibold text-foreground">Projects</h1>
+			<h1 class="text-3xl font-semibold text-foreground">Apps</h1>
 			<p class="mt-1 text-sm text-muted-foreground">Monitor deployments and runtime status.</p>
 		</div>
 		<a href={resolve('/apps/new')}>
 			<Button class="flex items-center gap-2">
 				<Plus class="h-4 w-4" />
-				New Project
+				New App
 			</Button>
 		</a>
 	</div>
@@ -68,22 +44,11 @@
 			<span class="text-center">Last Updated</span>
 		</div>
 
-		{#if loading}
-			<div class="divide-y divide-border/60">
-				{#each Array.from({ length: 5 }) as _, i (i)}
-					<div class="grid grid-cols-[2fr_1fr_1fr_1fr] gap-4 px-4 py-4">
-						<Skeleton class="h-4 w-40" />
-						<div class="flex justify-center"><Skeleton class="h-4 w-24" /></div>
-						<div class="flex justify-center"><Skeleton class="h-4 w-20" /></div>
-						<div class="flex justify-center"><Skeleton class="h-4 w-28" /></div>
-					</div>
-				{/each}
-			</div>
-		{:else if loadFailed}
-			<div class="px-4 py-8 text-sm text-muted-foreground">Unable to load projects right now.</div>
+		{#if loadFailed}
+			<div class="px-4 py-8 text-sm text-muted-foreground">Unable to load apps right now.</div>
 		{:else if apps.length === 0}
 			<div class="px-4 py-8 text-sm text-muted-foreground">
-				No projects yet. Create your first deployment to get started.
+				No apps yet. Create your first deployment to get started.
 			</div>
 		{:else}
 			<div class="divide-y divide-border/60">

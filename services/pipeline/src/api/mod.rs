@@ -1,4 +1,4 @@
-use crate::{clients::CrudApiClient, config::Config};
+use crate::{clients::{CrudApiClient, GitHubApiClient}, config::Config};
 use axum::{
     Router,
     extract::Request,
@@ -47,6 +47,7 @@ pub struct Context {
     pub config: Config,
     pub kube_client: kube::Client,
     pub crud_api_client: CrudApiClient,
+    pub github_api_client: GitHubApiClient
 }
 
 impl Context {
@@ -56,6 +57,10 @@ impl Context {
             crud_api_client: CrudApiClient::new(
                 reqwest::Client::new(),
                 &config.update_deployment_url,
+            ),
+            github_api_client: GitHubApiClient::new(
+                reqwest::Client::new(),
+                &config.github_token_url,
             ),
             config,
         })

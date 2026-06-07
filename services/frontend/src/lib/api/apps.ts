@@ -1,16 +1,15 @@
-import type { components } from '$lib/types/generated';
-import { createApiClient } from './client';
+import type { components, paths } from '$lib/types/generated';
+import type { Client } from 'openapi-fetch';
 import { ApiError } from './error';
 
-export const getApps = async (token: string): Promise<components['schemas']['AppDto'][]> => {
-	const client = createApiClient(token);
-	const { data, error, response } = await client.GET('/apps');
-	if (error) throw new ApiError(response.status, error as any);
+export const getApps = async (api: Client<paths>): Promise<components['schemas']['AppDto'][]> => {
+	const { data, error, response } = await api.GET('/apps');
+	if (error) throw new ApiError(response.status, error);
 	return data || [];
 };
 
 export const createApp = async (
-	token: string,
+	api: Client<paths>,
 	payload: {
 		appName: string;
 		repoUrl: string;
@@ -24,8 +23,6 @@ export const createApp = async (
 		envVars: { name: string; value: string }[];
 	}
 ): Promise<components['schemas']['AppCreatedDto']> => {
-	const client = createApiClient(token);
-
 	const appConfig =
 		payload.appType === 'SERVER'
 			? ({
@@ -46,99 +43,95 @@ export const createApp = async (
 		envVars: payload.envVars,
 		appConfig
 	};
-	const { data, error, response } = await client.POST('/apps', {
+	const { data, error, response } = await api.POST('/apps', {
 		body: createAppDto
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data as NonNullable<typeof data>;
 };
 
 export const getAppDetails = async (
-	token: string,
+	api: Client<paths>,
 	appId: string
 ): Promise<components['schemas']['AppDetailsDto']> => {
-	const client = createApiClient(token);
-	const { data, error, response } = await client.GET('/apps/{appId}', {
+	const { data, error, response } = await api.GET('/apps/{appId}', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data as NonNullable<typeof data>;
 };
 
 export const redeployApp = async (
-	token: string,
+	api: Client<paths>,
 	appId: string
 ): Promise<components['schemas']['DeploymentDto']> => {
-	const client = createApiClient(token);
-	const { data, error, response } = await client.POST('/apps/{appId}/deployments', {
+	const { data, error, response } = await api.POST('/apps/{appId}/deployments', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data as NonNullable<typeof data>;
 };
 
-export const deleteApp = async (token: string, appId: string): Promise<void> => {
-	const client = createApiClient(token);
-	const { error, response } = await client.DELETE('/apps/{appId}', {
+export const deleteApp = async (api: Client<paths>, appId: string): Promise<void> => {
+	const { error, response } = await api.DELETE('/apps/{appId}', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 };
 
 export const updateApp = async (
-	token: string,
+	api: Client<paths>,
 	appId: string,
 	payload: components['schemas']['UpdateAppDto']
 ): Promise<components['schemas']['AppDto']> => {
-	const client = createApiClient(token);
-	const { data, error, response } = await client.PATCH('/apps/{appId}', {
+	const { data, error, response } = await api.PATCH('/apps/{appId}', {
 		params: { path: { appId: parseInt(appId) } },
 		body: payload
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data as NonNullable<typeof data>;
 };
 
 export const getAppEnvVars = async (
-	token: string,
+	api: Client<paths>,
 	appId: string
 ): Promise<components['schemas']['EnvVarDto'][]> => {
-	const client = createApiClient(token);
-	const { data, error, response } = await client.GET('/apps/{appId}/env', {
+	const { data, error, response } = await api.GET('/apps/{appId}/env', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data || [];
 };
 
 export const setAppEnvVar = async (
-	token: string,
+	api: Client<paths>,
 	appId: string,
 	payload: { name: string; value: string }
 ): Promise<void> => {
-	const client = createApiClient(token);
-	const { error, response } = await client.PUT('/apps/{appId}/env', {
+	const { error, response } = await api.PUT('/apps/{appId}/env', {
 		params: { path: { appId: parseInt(appId) } },
 		body: payload
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 };
 
-export const deleteAppEnvVar = async (token: string, appId: string, key: string): Promise<void> => {
-	const client = createApiClient(token);
-	const { error, response } = await client.DELETE('/apps/{appId}/env/{key}', {
+export const deleteAppEnvVar = async (
+	api: Client<paths>,
+	appId: string,
+	key: string
+): Promise<void> => {
+	const { error, response } = await api.DELETE('/apps/{appId}/env/{key}', {
 		params: { path: { appId: parseInt(appId), key } }
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 };
 export const getAppDeployments = async (
-	token: string,
+	api: Client<paths>,
 	appId: string,
 	page: number = 0,
 	size: number = 10
 ) => {
-	const client = createApiClient(token);
-	const { data, error, response } = await client.GET('/apps/{appId}/deployments', {
+	const { data, error, response } = await api.GET('/apps/{appId}/deployments', {
 		params: {
 			path: { appId: parseInt(appId) },
 			// OpenAPI client does not support deeply nested objects
@@ -146,25 +139,24 @@ export const getAppDeployments = async (
 			query: { page, size, sort: 'createdAt,desc' } as any
 		}
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data as NonNullable<typeof data>;
 };
 
 export const getAppLogs = async (
-	token: string,
+	api: Client<paths>,
 	appId: string,
 	tail: number = 100,
 	sinceSeconds: number = 3600
 ): Promise<string[]> => {
-	const client = createApiClient(token);
-	const { data, error, response } = await client.GET('/apps/{appId}/logs', {
+	const { data, error, response } = await api.GET('/apps/{appId}/logs', {
 		params: {
 			path: { appId: parseInt(appId) },
 			query: { tail, sinceSeconds }
 		}
 	});
 
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	if (!data) return [];
 
 	return data;
@@ -175,43 +167,37 @@ export const getAppLogsStreamUrl = (appId: string): string => {
 };
 
 export const getDeploymentLogs = async (
-	token: string,
+	api: Client<paths>,
 	appId: string,
 	deploymentId: string
 ): Promise<string[]> => {
-	const client = createApiClient(token);
-	const { data, error, response } = await client.GET(
-		'/apps/{appId}/deployments/{deploymentId}/logs',
-		{
-			params: {
-				path: { appId: parseInt(appId), deploymentId: parseInt(deploymentId) }
-			}
+	const { data, error, response } = await api.GET('/apps/{appId}/deployments/{deploymentId}/logs', {
+		params: {
+			path: { appId: parseInt(appId), deploymentId: parseInt(deploymentId) }
 		}
-	);
+	});
 
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data || [];
 };
 
 export const getAppStatus = async (
-	token: string,
+	api: Client<paths>,
 	appId: string
 ): Promise<components['schemas']['AppStatusDto']> => {
-	const client = createApiClient(token);
-	const { data, error, response } = await client.GET('/apps/{appId}/deployments/status', {
+	const { data, error, response } = await api.GET('/apps/{appId}/deployments/status', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data as NonNullable<typeof data>;
 };
 
 export const rollbackDeployment = async (
-	token: string,
+	api: Client<paths>,
 	appId: string,
 	deploymentId: string
 ): Promise<components['schemas']['DeploymentDto']> => {
-	const client = createApiClient(token);
-	const { data, error } = await client.PATCH('/apps/{appId}/deployments/{deploymentId}/rollback', {
+	const { data, error } = await api.PATCH('/apps/{appId}/deployments/{deploymentId}/rollback', {
 		params: {
 			path: { appId: parseInt(appId), deploymentId: parseInt(deploymentId) }
 		}
@@ -223,4 +209,15 @@ export const rollbackDeployment = async (
 
 export const getDeploymentLogsStreamUrl = (appId: string, deploymentId: string): string => {
 	return `/api/apps/${appId}/deployments/${deploymentId}/logs/stream`;
+};
+
+export const getAppSshUrl = async (
+	api: Client<paths>,
+	appId: string
+): Promise<{ connectionUrl: string }> => {
+	const { data, error, response } = await api.GET('/apps/{appId}/terminal' as any, {
+		params: { path: { appId: parseInt(appId) } }
+	});
+	if (error) throw new ApiError(response.status, error as any);
+	return data as NonNullable<typeof data>;
 };

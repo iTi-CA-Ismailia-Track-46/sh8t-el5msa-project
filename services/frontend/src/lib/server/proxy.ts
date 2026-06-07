@@ -1,19 +1,22 @@
+import { ACCESS_COOKIE } from '$lib/auth/cookies';
 import { getOrCreateCorrelationId, logHttp, setCorrelationHeaders } from '$lib/server/logger';
+import type { RequestEvent } from '@sveltejs/kit';
 
 export const proxyJson = async (
-	request: Request,
+	event: RequestEvent,
 	url: string,
 	method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'
 ): Promise<Response> => {
+	const { request, locals } = event;
 	const correlationId = getOrCreateCorrelationId(request);
 	const startedAt = Date.now();
 	const headers = new Headers();
-	const authHeader = request.headers.get('authorization');
-	const cookieHeader = request.headers.get('cookie');
 
-	if (authHeader) {
-		headers.set('authorization', authHeader);
+	if (locals.token) {
+		headers.set('authorization', `Bearer ${locals.token}`);
 	}
+
+	const cookieHeader = request.headers.get('cookie');
 	if (cookieHeader) {
 		headers.set('cookie', cookieHeader);
 	}

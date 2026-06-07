@@ -64,6 +64,10 @@ pub async fn deploy_handler(
     let plain_repo_url = req.git_url.clone();
     let root_directory = req.root_directory.clone();
     let deploy_params: DeploymentTaskParams = req.into();
+    let github_token = context
+        .github_api_client
+        .get_token(&plain_repo_url, &correlation_id)
+        .await?;
 
     let job_name = match app_config {
         AppTypeDto::Server(ref config) => {
@@ -76,6 +80,7 @@ pub async fn deploy_handler(
                 repo_url: &deploy_params.repo_url,
                 root_directory: &root_directory,
                 dockerfile_path: &config.dockerfile_path,
+                github_token: &github_token,
             };
 
             let job_name = engine::create_build_job(&context.kube_client, &build_params)
@@ -112,6 +117,7 @@ pub async fn deploy_handler(
                 minio_server_url: &context.config.minio_server_url,
                 minio_access_key: &context.config.minio_access_key,
                 minio_secret_key: &context.config.minio_secret_key,
+                github_token: &github_token,
             };
 
             let job_name = engine::create_build_job(&context.kube_client, &build_params)

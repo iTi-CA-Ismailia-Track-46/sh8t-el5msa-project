@@ -1,11 +1,9 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
+	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { getAppDeployments, getAppDetails, rollbackDeployment } from '$lib/api/apps';
+	import { rollbackDeployment } from '$lib/api/apps';
 	import { ApiError } from '$lib/api/error';
-	import { getAccessToken } from '$lib/auth/token';
 	import { Button } from '$lib/components/ui/button';
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import {
@@ -18,80 +16,43 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { toast } from 'svelte-sonner';
 	import { Check, Copy, Terminal, Undo2, User } from 'lucide-svelte';
-	import type { components } from '$lib/types/generated';
-	import { getStatusLabel, getTriggerLabel } from '$lib/utils/enum-mapper';
+	import {
+		getStatusLabel,
+		getTriggerLabel,
+		getTriggerStyles,
+		getStatusStyles
+	} from '$lib/utils/enum-mapper';
 	import { getRelativeTime } from '$lib/utils/time';
+	import { createApiClient } from '$lib/api/client';
+	import { showApiErrorToast } from '$lib/utils/toast.js';
 
+	let { data } = $props();
+
+	const api = createApiClient(fetch);
 	const appId = $derived(page.params.id as string);
-	let appDetails = $state<components['schemas']['AppDetailsDto'] | null>(null);
-	let deploymentsPage = $state<components['schemas']['PaginatedResponseDeploymentDto'] | null>(
-		null
-	);
-	let loading = $state(true);
-	let currentPage = $state(0);
+
+	let appDetails = $derived(data.appDetails ?? null);
+	let deploymentsPage = $derived(data.deploymentsPage ?? null);
+	let currentPage = $derived(data.pageNumber ?? 1);
 	let copiedKey = $state<string | null>(null);
 	let rollingBackId = $state<number | null>(null);
 	let deploymentIdToRollback = $state<number | null>(null);
 
-	const loadData = async (pageToLoad: number) => {
-		const token = getAccessToken();
-		if (!token) {
-			await goto(resolve('/login'));
-			return;
-		}
-
-		if (!appId) {
-			toast.error('App ID is required');
-			loading = false;
-			return;
-		}
-
-		loading = true;
-		try {
-			const [details, deps] = await Promise.all([
-				getAppDetails(token, appId),
-				getAppDeployments(token, appId, pageToLoad)
-			]);
-			appDetails = details;
-			console.log(deps);
-			deploymentsPage = deps;
-			currentPage = pageToLoad;
-		} catch (err) {
-			const message = err instanceof ApiError ? err.message : 'Failed to load deployments';
-			toast.error(message);
-		} finally {
-			loading = false;
-		}
-	};
-
 	const onRollback = async (deploymentId: number) => {
-		const token = getAccessToken();
-		if (!token) return;
-
 		rollingBackId = deploymentId;
 		try {
-			await rollbackDeployment(token, appId, deploymentId.toString());
+			await rollbackDeployment(api, appId, deploymentId.toString());
 			toast.success('Rollback triggered successfully');
-			await loadData(currentPage);
+			await invalidate(page.url.toString());
 		} catch (err) {
-			const message = err instanceof ApiError ? err.message : 'Rollback failed';
-			toast.error(message);
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
+			showApiErrorToast(err, 'Rollback failed');
 		} finally {
 			rollingBackId = null;
 		}
-	};
-
-	onMount(() => {
-		loadData(0);
-	});
-
-	const getStatusColor = (status: string) => {
-		const lower = status?.toLowerCase() || '';
-		if (lower.includes('success'))
-			return 'text-emerald-600 bg-emerald-500/10 border-emerald-500/20';
-		if (lower.includes('failed') || lower.includes('error'))
-			return 'text-rose-600 bg-rose-500/10 border-rose-500/20';
-		return 'text-blue-600 bg-blue-500/10 border-blue-500/20';
 	};
 
 	const copyToClipboard = async (text: string, key: string) => {
@@ -103,8 +64,7 @@
 				copiedKey = null;
 			}, 2000);
 		} catch (err) {
-			const message = err instanceof Error ? err.message : 'Failed to copy';
-			toast.error(message);
+			showApiErrorToast(err, 'Failed to copy');
 		}
 	};
 </script>
@@ -121,7 +81,7 @@
 			<CardDescription>Review build status, commit details, and logs.</CardDescription>
 		</CardHeader>
 		<CardContent>
-			{#if loading && !deploymentsPage}
+			{#if !deploymentsPage}
 				<div class="space-y-3">
 					{#each Array.from({ length: 4 }) as _, i (i)}
 						<Skeleton class="h-10 w-full" />
@@ -146,7 +106,7 @@
 								<tr class="transition hover:bg-muted/40">
 									<td class="py-4 pl-2">
 										<span
-											class={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStatusColor(
+											class={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStatusStyles(
 												dep.status
 											)}`}
 										>
@@ -196,8 +156,14 @@
 											<span class="text-sm text-muted-foreground">{dep.authorName || '—'}</span>
 										</div>
 									</td>
-									<td class="py-4 text-sm text-muted-foreground">
-										{getTriggerLabel(dep.triggeredBy)}
+									<td class="py-4">
+										<span
+											class={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getTriggerStyles(
+												dep.triggeredBy
+											)}`}
+										>
+											{getTriggerLabel(dep.triggeredBy)}
+										</span>
 									</td>
 									<td class="py-4 text-sm text-muted-foreground">
 										{getRelativeTime(dep.createdAt)}
@@ -243,22 +209,22 @@
 							variant="outline"
 							size="sm"
 							disabled={deploymentsPage.isFirst}
-							onclick={() => loadData(currentPage - 1)}
+							href={deploymentsPage.isFirst ? undefined : `?page=${currentPage - 1}`}
 						>
 							Previous
 						</Button>
 						<div class="flex items-center gap-1">
 							{#each Array.from({ length: deploymentsPage.totalPages }, (_, i) => i) as p (p)}
-								{#if Math.abs(p - currentPage) < 3 || p === 0 || p === deploymentsPage.totalPages - 1}
+								{#if Math.abs(p - (currentPage - 1)) < 3 || p === 0 || p === deploymentsPage.totalPages - 1}
 									<Button
-										variant={p === currentPage ? 'default' : 'ghost'}
+										variant={p + 1 === currentPage ? 'default' : 'ghost'}
 										size="sm"
 										class="h-8 w-8 p-0"
-										onclick={() => loadData(p)}
+										href={`?page=${p + 1}`}
 									>
 										{p + 1}
 									</Button>
-								{:else if Math.abs(p - currentPage) === 3}
+								{:else if Math.abs(p - (currentPage - 1)) === 3}
 									<span class="px-1 text-muted-foreground">...</span>
 								{/if}
 							{/each}
@@ -267,7 +233,7 @@
 							variant="outline"
 							size="sm"
 							disabled={deploymentsPage.isLast}
-							onclick={() => loadData(currentPage + 1)}
+							href={deploymentsPage.isLast ? undefined : `?page=${currentPage + 1}`}
 						>
 							Next
 						</Button>

@@ -2,13 +2,13 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { mode, setMode } from 'mode-watcher';
-	import { authUser } from '$lib/auth/user.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Sidebar from '$lib/components/ui/sidebar';
 	import ItiLogo from './iti-logo.svelte';
 	import {
 		BookOpen,
+		Database,
 		LayoutGrid,
 		LogOut,
 		Moon,
@@ -26,9 +26,14 @@
 
 	const sidebar = Sidebar.useSidebar();
 
-	const navItems = [
-		{ label: 'Projects', href: '/apps', icon: LayoutGrid },
-		{ label: 'New Project', href: '/apps/new', icon: PlusCircle },
+	const appNavItems = [
+		{ label: 'Apps', href: '/apps', icon: LayoutGrid },
+		{ label: 'New App', href: '/apps/new', icon: PlusCircle }
+	];
+
+	const databaseNavItems = [{ label: 'Databases', href: '/databases', icon: Database }];
+
+	const workspaceNavItems = [
 		{ label: 'Documentation', href: '/docs', icon: BookOpen },
 		{ label: 'Global Settings', href: '/settings', icon: Settings }
 	];
@@ -63,10 +68,50 @@
 	<Sidebar.Content class="px-2">
 		<Sidebar.Group>
 			<Sidebar.GroupLabel class="text-[11px] tracking-widest text-sidebar-foreground/50 uppercase">
+				Apps
+			</Sidebar.GroupLabel>
+			<Sidebar.Menu class="space-y-1">
+				{#each appNavItems as item (item.href)}
+					{@const Icon = item.icon}
+					<Sidebar.MenuItem>
+						<Sidebar.MenuButton isActive={isActiveRoute(item.href)} tooltipContent={item.label}>
+							{#snippet child({ props })}
+								<a {...props} href={resolve(item.href as any)}>
+									<Icon />
+									<span>{item.label}</span>
+								</a>
+							{/snippet}
+						</Sidebar.MenuButton>
+					</Sidebar.MenuItem>
+				{/each}
+			</Sidebar.Menu>
+		</Sidebar.Group>
+		<Sidebar.Group>
+			<Sidebar.GroupLabel class="text-[11px] tracking-widest text-sidebar-foreground/50 uppercase">
+				Databases
+			</Sidebar.GroupLabel>
+			<Sidebar.Menu class="space-y-1">
+				{#each databaseNavItems as item (item.href)}
+					{@const Icon = item.icon}
+					<Sidebar.MenuItem>
+						<Sidebar.MenuButton isActive={isActiveRoute(item.href)} tooltipContent={item.label}>
+							{#snippet child({ props })}
+								<a {...props} href={resolve(item.href as any)}>
+									<Icon />
+									<span>{item.label}</span>
+								</a>
+							{/snippet}
+						</Sidebar.MenuButton>
+					</Sidebar.MenuItem>
+				{/each}
+			</Sidebar.Menu>
+		</Sidebar.Group>
+		<Sidebar.Group>
+			<Sidebar.GroupLabel class="text-[11px] tracking-widest text-sidebar-foreground/50 uppercase">
 				Workspace
 			</Sidebar.GroupLabel>
 			<Sidebar.Menu class="space-y-1">
-				{#each navItems as item (item.href)}
+				{#each workspaceNavItems as item (item.href)}
 					{@const Icon = item.icon}
 					<Sidebar.MenuItem>
 						<Sidebar.MenuButton isActive={isActiveRoute(item.href)} tooltipContent={item.label}>
@@ -128,7 +173,7 @@
 					<Button {...props} variant="ghost" class="h-9 w-full justify-between gap-2 px-2">
 						<span class="flex items-center gap-2">
 							<UserCircle class="h-4 w-4" />
-							{#if sidebar.open}{authUser.user?.userName || 'Account'}{/if}
+							{#if sidebar.open}{page.data.user?.userName || 'Account'}{/if}
 						</span>
 						{#if sidebar.open}
 							<span class="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
@@ -142,7 +187,7 @@
 				<DropdownMenu.Label>
 					<div class="flex flex-col">
 						<span class="text-xs text-muted-foreground">Logged in as</span>
-						<span class="truncate text-sm font-semibold">{authUser.user?.userName || 'User'}</span>
+						<span class="truncate text-sm font-semibold">{page.data.user?.userName || 'User'}</span>
 					</div>
 				</DropdownMenu.Label>
 				<DropdownMenu.Separator />

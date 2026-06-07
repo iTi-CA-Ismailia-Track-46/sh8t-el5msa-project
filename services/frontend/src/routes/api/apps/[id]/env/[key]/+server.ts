@@ -2,9 +2,9 @@ import { CRUD_API_BASE_URL } from '$lib/server/config';
 import { proxyJson } from '$lib/server/proxy';
 import type { RequestHandler } from './$types';
 
-export const DELETE: RequestHandler = async ({ request, params }) =>
+export const DELETE: RequestHandler = async (event) =>
 	proxyJson(
-		request,
-		`${CRUD_API_BASE_URL}/apps/${params.id}/env/${encodeURIComponent(params.key)}`,
+		event,
+		`${CRUD_API_BASE_URL}/apps/${event.params.id}/env/${encodeURIComponent(event.params.key)}`,
 		'DELETE'
 	);

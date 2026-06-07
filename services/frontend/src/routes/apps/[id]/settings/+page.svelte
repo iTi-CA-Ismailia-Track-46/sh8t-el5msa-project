@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -11,8 +10,6 @@
 		updateApp
 	} from '$lib/api/apps';
 	import { ApiError } from '$lib/api/error';
-	import { getAccessToken } from '$lib/auth/token';
-	import { getAppContext } from '$lib/contexts/app-context';
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import { Button } from '$lib/components/ui/button';
 	import {
@@ -24,61 +21,83 @@
 	} from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import { SelectContent, SelectItem, SelectTrigger, Root } from '$lib/components/ui/select';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { toast } from 'svelte-sonner';
 	import { Check, Copy, Eye, EyeOff, Trash2 } from 'lucide-svelte';
-	import { writable } from 'svelte/store';
 	import type { components } from '$lib/types/generated';
+	import { createApiClient } from '$lib/api/client';
+	import { connectAppDatabase, disconnectAppDatabase } from '$lib/api/databases';
+	import { invalidateAll } from '$app/navigation';
+	import { showApiErrorToast } from '$lib/utils/toast.js';
 
-	const appContext = getAppContext();
-	const detailsStore = appContext?.details ?? writable(null);
+	let { data } = $props();
+	const details = $derived(data.details);
+	const api = createApiClient(fetch);
 
-	let envVars = $state<components['schemas']['EnvVarDto'][]>([]);
+	let envVarsOverride = $state.raw<components['schemas']['EnvVarDto'][] | null>(null);
+	let envVars = $derived(envVarsOverride ?? data.envVars ?? []);
+	let appDatabases = $derived(data.appDatabases ?? []);
+	let databases = $derived(data.databases ?? []);
 	let updating = $state(false);
 	let updateError = $state<string | null>(null);
 
-	let branch = $state('');
-	let rootDirectory = $state('');
-	let port = $state('');
-	let dockerfilePath = $state('');
-	let buildCommand = $state('');
-	let outDir = $state('');
-	let envLoading = $state(true);
+	const app = $derived(details?.app);
+	const isServerApp = $derived(app?.appType === 'SERVER');
+	const isStaticApp = $derived(app?.appType === 'STATIC');
+
+	let branch = $derived(app?.branch || '');
+	let rootDirectory = $derived(app?.rootDirectory || '');
+	let port = $derived(
+		isServerApp && app?.appConfig && 'port' in app.appConfig
+			? (app.appConfig.port?.toString() ?? '')
+			: ''
+	);
+	let dockerfilePath = $derived(
+		isServerApp && app?.appConfig && 'dockerfilePath' in app.appConfig
+			? (app.appConfig.dockerfilePath ?? '')
+			: ''
+	);
+	let buildCommand = $derived(
+		isStaticApp && app?.appConfig && 'buildCommand' in app.appConfig
+			? (app.appConfig.buildCommand ?? '')
+			: ''
+	);
+	let outDir = $derived(
+		isStaticApp && app?.appConfig && 'outputDir' in app.appConfig
+			? (app.appConfig.outputDir ?? '')
+			: ''
+	);
+
 	let savingEnvVar = $state(false);
 	let deletingEnvVarName = $state<string | null>(null);
 	let newEnvVarName = $state('');
 	let newEnvVarValue = $state('');
 	let copiedKey = $state<string | null>(null);
 	let revealed = $state<Record<string, boolean>>({});
+	let connectingDatabase = $state(false);
+	let disconnectingDbId = $state<number | null>(null);
+	let selectedDatabaseId = $state<string>('');
+	let newDatabaseAlias = $state('');
+	let databaseError = $state<string | null>(null);
 
 	let confirmName = $state('');
 	let deleting = $state(false);
 
-	const appName = $derived($detailsStore?.app.appName || '');
-	const appType = $derived($detailsStore?.app.appType || null);
+	const appName = $derived(details?.app.appName || '');
+	const appType = $derived(details?.app.appType || null);
 	const canDelete = $derived(appName.length > 0 && confirmName === appName);
-
-	const loadEnvVars = async () => {
-		const token = getAccessToken();
-		const appId = page.params.id;
-		if (!token || !appId) return;
-
-		envLoading = true;
-		try {
-			envVars = await getAppEnvVars(token, appId);
-		} catch (err) {
-			const message = err instanceof Error ? err.message : 'Failed to load environment variables';
-			toast.error(message);
-		} finally {
-			envLoading = false;
-		}
-	};
+	const connectedDbIds = $derived(
+		new Set(appDatabases.map((db) => db.id).filter((id): id is number => Boolean(id)))
+	);
+	const availableDatabases = $derived(
+		databases.filter((db) => db.id && !connectedDbIds.has(db.id))
+	);
 
 	const onAddEnvVar = async () => {
-		const token = getAccessToken();
 		const appId = page.params.id;
 		const name = newEnvVarName.trim();
-		if (!token || !appId) return;
+		if (!appId) return;
 		if (!name) {
 			toast.error('Environment variable name is required');
 			return;
@@ -86,36 +105,95 @@
 
 		savingEnvVar = true;
 		try {
-			await setAppEnvVar(token, appId, {
+			await setAppEnvVar(api, appId, {
 				name,
 				value: newEnvVarValue
 			});
 			newEnvVarName = '';
 			newEnvVarValue = '';
-			await loadEnvVars();
+			await invalidateAll();
 			toast.success('Environment variable saved');
 		} catch (err) {
-			const message = err instanceof ApiError ? err.message : 'Failed to save environment variable';
-			toast.error(message);
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
+			showApiErrorToast(err, 'Failed to save environment variable');
 		} finally {
 			savingEnvVar = false;
 		}
 	};
 
-	const onDeleteEnvVar = async (name: string) => {
-		const token = getAccessToken();
+	const onConnectDatabase = async () => {
+		databaseError = null;
 		const appId = page.params.id;
-		if (!token || !appId) return;
+		if (!appId) return;
+
+		const dbId = Number(selectedDatabaseId);
+		const alias = newDatabaseAlias.trim();
+
+		if (!dbId) {
+			databaseError = 'Select a database to connect';
+			return;
+		}
+		if (!alias) {
+			databaseError = 'Alias is required';
+			return;
+		}
+
+		connectingDatabase = true;
+		try {
+			await connectAppDatabase(api, appId, dbId, alias);
+			selectedDatabaseId = '';
+			newDatabaseAlias = '';
+			await invalidateAll();
+			toast.success('Database connected');
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
+			showApiErrorToast(err, 'Failed to connect database');
+		} finally {
+			connectingDatabase = false;
+		}
+	};
+
+	const onDisconnectDatabase = async (dbId: number) => {
+		const appId = page.params.id;
+		if (!appId) return;
+
+		disconnectingDbId = dbId;
+		try {
+			await disconnectAppDatabase(api, appId, dbId);
+			await invalidateAll();
+			toast.success('Database disconnected');
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
+			showApiErrorToast(err, 'Failed to disconnect database');
+		} finally {
+			disconnectingDbId = null;
+		}
+	};
+
+	const onDeleteEnvVar = async (name: string) => {
+		const appId = page.params.id;
+		if (!appId) return;
 
 		deletingEnvVarName = name;
 		try {
-			await deleteAppEnvVar(token, appId, name);
-			await loadEnvVars();
+			await deleteAppEnvVar(api, appId, name);
+			await invalidateAll();
 			toast.success('Environment variable removed');
 		} catch (err) {
-			const message =
-				err instanceof ApiError ? err.message : 'Failed to remove environment variable';
-			toast.error(message);
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
+			const message = showApiErrorToast(err, 'Failed to remove environment variable');
 		} finally {
 			deletingEnvVarName = null;
 		}
@@ -130,8 +208,7 @@
 				copiedKey = null;
 			}, 2000);
 		} catch (err) {
-			const message = err instanceof Error ? err.message : 'Failed to copy';
-			toast.error(message);
+			showApiErrorToast(err, 'Failed to copy');
 		}
 	};
 
@@ -139,30 +216,8 @@
 		revealed = { ...revealed, [name]: !revealed[name] };
 	};
 
-	const syncFormFromDetails = () => {
-		const app = $detailsStore?.app;
-		if (!app) return;
-
-		branch = app.branch || '';
-		rootDirectory = app.rootDirectory || '';
-
-		if (app.appType === 'SERVER' && 'port' in app.appConfig) {
-			port = app.appConfig.port?.toString() ?? '';
-			dockerfilePath = app.appConfig.dockerfilePath ?? '';
-			buildCommand = '';
-			outDir = '';
-		}
-
-		if (app.appType === 'STATIC' && 'buildCommand' in app.appConfig) {
-			buildCommand = app.appConfig.buildCommand ?? '';
-			outDir = app.appConfig.outputDir ?? '';
-			port = '';
-			dockerfilePath = '';
-		}
-	};
-
 	const buildUpdatePayload = () => {
-		const app = $detailsStore?.app;
+		const app = details?.app;
 		if (!app) return null;
 
 		const payload: components['schemas']['UpdateAppDto'] = {};
@@ -211,13 +266,7 @@
 
 	const onUpdate = async () => {
 		updateError = null;
-		const token = getAccessToken();
 		const appId = page.params.id;
-
-		if (!token) {
-			await goto(resolve('/login'));
-			return;
-		}
 
 		if (!appId) return;
 
@@ -230,28 +279,22 @@
 
 		updating = true;
 		try {
-			const updated = await updateApp(token, appId, payload);
-			if ($detailsStore) {
-				detailsStore.set({ ...$detailsStore, app: updated });
-			}
-			syncFormFromDetails();
+			await updateApp(api, appId, payload);
+			await invalidateAll();
 			toast.success('Application updated');
 		} catch (err) {
-			const message = err instanceof ApiError ? err.message : 'Failed to update app';
-			toast.error(message);
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
+			showApiErrorToast(err, 'Failed to update app');
 		} finally {
 			updating = false;
 		}
 	};
 
 	const onDelete = async () => {
-		const token = getAccessToken();
 		const appId = page.params.id;
-
-		if (!token) {
-			await goto(resolve('/login'));
-			return;
-		}
 
 		if (!appId) return;
 
@@ -262,24 +305,19 @@
 
 		deleting = true;
 		try {
-			await deleteApp(token, appId);
+			await deleteApp(api, appId);
 			toast.success('Application deleted');
 			await goto(resolve('/apps'));
 		} catch (err) {
-			const message = err instanceof ApiError ? err.message : 'Failed to delete app';
-			toast.error(message);
+			if (err instanceof ApiError && err.status === 401) {
+				await goto(resolve('/login'));
+				return;
+			}
+			showApiErrorToast(err, 'Failed to delete app');
 		} finally {
 			deleting = false;
 		}
 	};
-
-	$effect(() => {
-		syncFormFromDetails();
-	});
-
-	onMount(() => {
-		loadEnvVars();
-	});
 </script>
 
 <div class="mx-auto max-w-4xl space-y-6">
@@ -358,6 +396,104 @@
 			</div>
 		</CardContent>
 	</Card>
+	<!-- Databases -->
+	<Card class="bg-card/70">
+		<CardHeader>
+			<CardTitle>Databases</CardTitle>
+			<CardDescription>Attach databases to this app and manage aliases.</CardDescription>
+		</CardHeader>
+		<CardContent class="space-y-4">
+			{#if appDatabases.length === 0}
+				<p class="text-sm text-muted-foreground">No databases connected yet.</p>
+			{:else}
+				<div class="overflow-hidden rounded-lg border border-border/60">
+					<div
+						class="grid grid-cols-[1fr_1fr_120px] gap-4 border-b border-border/60 bg-muted/40 px-4 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+					>
+						<span>Alias</span>
+						<span>Database</span>
+						<span class="text-right">Actions</span>
+					</div>
+					<div class="divide-y divide-border/60">
+						{#each appDatabases as db (db.id)}
+							<div class="grid grid-cols-[1fr_1fr_120px] gap-4 px-4 py-3">
+								<div>
+									<p class="text-sm font-medium text-foreground">{db.alias || '—'}</p>
+								</div>
+								<div class="text-sm text-muted-foreground">
+									{db.dbName || '—'}
+									{#if db.dbType}
+										<span
+											class="ml-2 rounded-full border border-border/60 bg-muted px-2 py-0.5 text-[10px] font-semibold"
+										>
+											{db.dbType}
+										</span>
+									{/if}
+								</div>
+								<div class="flex justify-end">
+									<Button
+										variant="ghost"
+										size="icon-xs"
+										onclick={() => db.id && onDisconnectDatabase(db.id)}
+										disabled={disconnectingDbId === db.id || connectingDatabase}
+										class="text-destructive hover:text-destructive"
+									>
+										<span class="sr-only">Disconnect</span>
+										<Trash2 class="h-4 w-4" />
+									</Button>
+								</div>
+							</div>
+						{/each}
+					</div>
+				</div>
+			{/if}
+
+			<div class="space-y-3 border-t border-border/60 pt-4">
+				<Label class="text-xs text-muted-foreground">Connect Database</Label>
+				{#if availableDatabases.length === 0}
+					<p class="text-sm text-muted-foreground">No available databases to connect.</p>
+				{:else}
+					<div class="grid gap-3 md:grid-cols-[1.2fr_1fr_auto]">
+						<Root type="single" bind:value={selectedDatabaseId}>
+							<SelectTrigger class="w-full">
+								<span>
+									{#if selectedDatabaseId}
+										{@const selected = databases.find((db) => String(db.id) === selectedDatabaseId)}
+										{selected?.dbName || 'Select database'}
+									{:else}
+										Select database
+									{/if}
+								</span>
+							</SelectTrigger>
+							<SelectContent class="max-h-64 w-(--bits-select-anchor-width) overflow-y-auto">
+								{#each availableDatabases as db (db.id)}
+									<SelectItem value={String(db.id)}>
+										<div class="flex items-center gap-2">
+											<span class="truncate">{db.dbName}</span>
+											{#if db.dbType}
+												<span class="text-[10px] text-muted-foreground">{db.dbType}</span>
+											{/if}
+										</div>
+									</SelectItem>
+								{/each}
+							</SelectContent>
+						</Root>
+						<Input
+							placeholder="Alias (e.g. MAIN_DB)"
+							bind:value={newDatabaseAlias}
+							disabled={connectingDatabase}
+						/>
+						<Button onclick={onConnectDatabase} disabled={connectingDatabase}>
+							{connectingDatabase ? 'Connecting...' : 'Connect'}
+						</Button>
+					</div>
+					{#if databaseError}
+						<p class="text-sm text-destructive">{databaseError}</p>
+					{/if}
+				{/if}
+			</div>
+		</CardContent>
+	</Card>
 	<!-- Environment Variables -->
 	<Card class="bg-card/70">
 		<CardHeader>
@@ -365,13 +501,7 @@
 			<CardDescription>Manage build and runtime environment settings.</CardDescription>
 		</CardHeader>
 		<CardContent class="space-y-4">
-			{#if envLoading}
-				<div class="space-y-2">
-					{#each Array.from({ length: 3 }) as _, i (i)}
-						<Skeleton class="h-10 w-full" />
-					{/each}
-				</div>
-			{:else if envVars.length === 0}
+			{#if envVars.length === 0}
 				<p class="text-sm text-muted-foreground">No environment variables configured.</p>
 			{:else}
 				<div class="overflow-hidden rounded-lg border border-border/60">
@@ -383,7 +513,7 @@
 						<span class="text-right">Actions</span>
 					</div>
 					<div class="divide-y divide-border/60">
-						{#each envVars as envVar (envVar.name)}
+						{#each envVars as envVar, i (envVar.name + i)}
 							<div class="grid grid-cols-[1.5fr_2fr_80px] gap-4 px-4 py-3">
 								<code class="text-sm font-medium text-foreground">{envVar.name}</code>
 								<div class="flex items-center gap-2">

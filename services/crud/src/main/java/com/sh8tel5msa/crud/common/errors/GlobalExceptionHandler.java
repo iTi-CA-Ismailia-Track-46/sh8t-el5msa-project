@@ -138,6 +138,27 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(problem, HttpStatus.CONFLICT);
     }
 
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ProblemDetail> handleIllegalStateException(
+        IllegalStateException ex,
+        HttpServletRequest request
+    ) {
+        log.atWarn()
+            .setMessage("Returning error response")
+            .addKeyValue("action", "error_response")
+            .addKeyValue("status", HttpStatus.CONFLICT.value())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("error_message", ex.getMessage())
+            .log();
+        var problem = buildProblemDetail(
+            HttpStatus.CONFLICT,
+            ex.getMessage(),
+            request
+        );
+
+        return new ResponseEntity<>(problem, HttpStatus.CONFLICT);
+    }
+
     @ExceptionHandler(GitHubValidationException.class)
     public ResponseEntity<ProblemDetail> handleGitHubValidationException(
         GitHubValidationException ex,

@@ -2,43 +2,23 @@
 	import './layout.css';
 	import favicon from '$lib/assets/favicon.svg';
 	import '../app.css';
-	import { clearAccessToken, getAccessToken } from '$lib/auth/token';
-	import { authUser } from '$lib/auth/user.svelte';
-	import { verifyToken } from '$lib/api/auth';
-	import { afterNavigate, goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { onMount } from 'svelte';
-	import { ModeWatcher, mode } from 'mode-watcher';
+	import { mode, ModeWatcher } from 'mode-watcher';
 	import { Toaster } from 'svelte-sonner';
 	import AppSidebar from '$lib/components/app-sidebar.svelte';
 	import Breadcrumbs from '$lib/components/breadcrumbs.svelte';
 	import * as Sidebar from '$lib/components/ui/sidebar';
+	import { resolve } from '$app/paths';
 
-	let { children } = $props();
-	let isLoggedIn = $state(false);
+	let { children, data } = $props();
+	const user = $derived(data?.user ?? null);
+	const isLoggedIn = $derived(Boolean(user));
 	let sidebarOpen = $state(true);
 	const isAuthRoute = $derived(page.url.pathname.startsWith('/login'));
 
-	onMount(async () => {
-		const token = getAccessToken();
-		isLoggedIn = Boolean(token);
-
-		if (isLoggedIn && token) {
-			try {
-				const response = await verifyToken(token);
-				authUser.setUser({ userName: response.data.userName });
-			} catch (err) {
-				console.error('Session verification failed:', err);
-				logout();
-			}
-		}
-	});
-
 	const logout = async () => {
-		clearAccessToken();
-		authUser.setUser(null);
-		isLoggedIn = false;
+		await fetch('/api/auth/logout', { method: 'POST' });
 		await goto(resolve('/login'));
 	};
 </script>

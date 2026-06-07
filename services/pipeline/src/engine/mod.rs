@@ -217,7 +217,7 @@ pub async fn orchestrate_static_pipeline(
     }
 
     let static_url = format!(
-        "http://{}.{}",
+        "https://{}.{}",
         params.app_name, context.config.base_domain_name
     );
     info!(%static_url, "static app built successfully");
