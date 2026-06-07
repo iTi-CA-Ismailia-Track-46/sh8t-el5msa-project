@@ -9,6 +9,10 @@ spec:
     - Ingress
     - Egress
   ingress:
+    - from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: elasti
     # ALLOW ENVOY GATEWAY SYSTEM SYSTEM TRAFFIC
     - from:
         - namespaceSelector:
