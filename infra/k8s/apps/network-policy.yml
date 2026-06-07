@@ -32,7 +32,7 @@ spec:
           protocol: UDP
     - to:
         - ipBlock:
-            cidr: 0.0.0.0
+            cidr: 0.0.0.0/0
             except:
               - 10.0.0.0/8
               - 172.16.0.0/12
