@@ -141,6 +141,21 @@ public class KubeService {
             .inNamespace(namespace)
             .withName(appName)
             .delete();
+
+
+        ResourceDefinitionContext elastiServiceContext =
+            new ResourceDefinitionContext.Builder()
+                .withGroup("elasti.truefoundry.com")
+                .withVersion("v1alpha1")
+                .withPlural("elastiservices")
+                .withNamespaced(true)
+                .build();
+
+        kubernetesClient
+            .genericKubernetesResources(elastiServiceContext)
+            .inNamespace(namespace)
+            .withName(appName + "-elasti")
+            .delete();
     }
 
     public void createMysqlDatabase(
