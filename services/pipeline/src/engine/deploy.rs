@@ -6,8 +6,8 @@ use gateway_api::httproutes::{
 };
 use k8s_openapi::api::apps::v1::{Deployment, DeploymentSpec};
 use k8s_openapi::api::core::v1::{
-    Container, ContainerPort, EnvVar as K8sEnvVar, PodSpec, PodTemplateSpec, Service, ServicePort,
-    ServiceSpec,
+    Capabilities, Container, ContainerPort, EnvVar as K8sEnvVar, PodSpec, PodTemplateSpec,
+    SeccompProfile, SecurityContext, Service, ServicePort, ServiceSpec,
 };
 use k8s_openapi::apimachinery::pkg::apis::meta::v1::LabelSelector;
 use k8s_openapi::apimachinery::pkg::util::intstr::IntOrString;
@@ -64,6 +64,8 @@ pub async fn create_deployment<'a>(
                     ..Default::default()
                 }),
                 spec: Some(PodSpec {
+                    automount_service_account_token: Some(false),
+                    runtime_class_name: Some("gvisor".to_string()),
                     containers: vec![Container {
                         name: app_name.to_string(),
                         image: Some(image_name.to_string()),
@@ -73,6 +75,19 @@ pub async fn create_deployment<'a>(
                         }]),
                         image_pull_policy: Some("Always".to_string()),
                         env: Some(env),
+                        security_context: Some(SecurityContext {
+                            allow_privilege_escalation: Some(false),
+                            capabilities: Some(Capabilities {
+                                drop: Some(vec!["ALL".to_string()]),
+
+                                ..Default::default()
+                            }),
+                            seccomp_profile: Some(SeccompProfile {
+                                type_: "RuntimeDefault".to_string(),
+                                ..Default::default()
+                            }),
+                            ..Default::default()
+                        }),
                         ..Default::default()
                     }],
                     ..Default::default()
