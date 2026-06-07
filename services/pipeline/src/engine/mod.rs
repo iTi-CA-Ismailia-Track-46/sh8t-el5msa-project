@@ -1,6 +1,6 @@
 use crate::api::Context;
 use crate::api::dtos::{AppTypeDto, BuildStatusDto};
-use crate::engine::deploy::{create_deployment, create_http_route};
+use crate::engine::deploy::{create_deployment, create_elasti_service, create_http_route};
 use crate::engine::types::{DeployParams, DeploymentTaskParams};
 use crate::engine::watch::{wait_for_deployment, wait_for_job};
 use tracing::{error, info, info_span, instrument};
@@ -134,6 +134,15 @@ pub async fn orchestrate_server_pipeline(
                         image = %image_name,
                         "updating build status to deploying"
                     );
+
+                    create_elasti_service(
+                        &context.kube_client,
+                        &params.app_name,
+                        &context.config.apps_namespace,
+                    )
+                    .await
+                    .map_err(|_| "couldn't create elasti service")?;
+
                     context
                         .crud_api_client
                         .update_status(
