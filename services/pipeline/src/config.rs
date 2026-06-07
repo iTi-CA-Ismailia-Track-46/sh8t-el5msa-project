@@ -18,6 +18,7 @@ pub struct Config {
     pub minio_access_key: String,
     pub minio_secret_key: String,
     pub deployment_wait_timeout: u64,
+    pub elastiservice_prom_url: String,
 }
 
 impl Config {

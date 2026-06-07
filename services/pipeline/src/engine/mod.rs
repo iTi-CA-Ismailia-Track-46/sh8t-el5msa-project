@@ -135,13 +135,25 @@ pub async fn orchestrate_server_pipeline(
                         "updating build status to deploying"
                     );
 
-                    create_elasti_service(
+                    match create_elasti_service(
                         &context.kube_client,
                         &params.app_name,
                         &context.config.apps_namespace,
+                        &context.config.elastiservice_prom_url,
                     )
                     .await
-                    .map_err(|_| "couldn't create elasti service")?;
+                    {
+                        Ok(_) => info!("ElastiService created successfully"),
+                        Err(e) => {
+                            error!(
+                                error = %e,
+                                app_name = %params.app_name,
+                                namespace = %context.config.apps_namespace,
+                                "failed to create ElastiService"
+                            );
+                            return Err(format!("couldn't create elasti service: {}", e));
+                        }
+                    };
 
                     context
                         .crud_api_client

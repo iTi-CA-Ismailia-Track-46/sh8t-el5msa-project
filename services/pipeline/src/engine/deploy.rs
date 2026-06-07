@@ -2,7 +2,9 @@ use crate::engine::types::{DeployParams, EnvVar};
 use anyhow::Ok;
 use gateway_api::httproutes::{
     HTTPRoute, HttpRouteParentRefs, HttpRouteRules, HttpRouteRulesBackendRefs,
-    HttpRouteRulesMatches, HttpRouteRulesMatchesPath, HttpRouteRulesMatchesPathType, HttpRouteSpec,
+    HttpRouteRulesFilters, HttpRouteRulesFiltersUrlRewrite, HttpRouteRulesMatches,
+    HttpRouteRulesMatchesPath, HttpRouteRulesMatchesPathType, HttpRouteRulesTimeouts,
+    HttpRouteSpec,
 };
 use k8s_openapi::api::apps::v1::{Deployment, DeploymentSpec};
 use k8s_openapi::api::core::v1::{
@@ -169,6 +171,18 @@ pub async fn create_http_route(
                     }),
                     ..Default::default()
                 }]),
+                timeouts: Some(HttpRouteRulesTimeouts {
+                    request: Some("2m".to_string()),
+                    backend_request: Some("2m".to_string()),
+                }),
+                filters: Some(vec![HttpRouteRulesFilters {
+                    r#type: gateway_api::httproutes::HttpRouteRulesFiltersType::UrlRewrite,
+                    url_rewrite: Some(HttpRouteRulesFiltersUrlRewrite {
+                        hostname: Some(format!("{app_name}.{app_namespace}.svc.cluster.local")),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                }]),
                 backend_refs: Some(vec![HttpRouteRulesBackendRefs {
                     name: app_name.to_string(),
                     port: Some(80),
@@ -197,6 +211,7 @@ pub async fn create_elasti_service(
     client: &Client,
     app_name: &str,
     app_namespace: &str,
+    elastiservice_prom_url: &str,
 ) -> anyhow::Result<()> {
     let elasti_service_name = format!("{}-elasti", app_name);
 
@@ -215,7 +230,7 @@ pub async fn create_elasti_service(
         "spec": {
             "service": app_name,
             "minTargetReplicas": 1,
-            "cooldownPeriod": 300,
+            "cooldownPeriod": 60,
             "scaleTargetRef": {
                 "apiVersion": "apps/v1",
                 "kind": "Deployment",
@@ -225,8 +240,7 @@ pub async fn create_elasti_service(
                 {
                     "type": "prometheus",
                     "metadata": {
-                        // TODO: Move info config
-                        "serverAddress": "http://victoriametrics.observability.svc.cluster.local:8428",
+                        "serverAddress": elastiservice_prom_url,
                         "query": query,
                         "threshold": "1",
                         "uptimeFilter": "job=\"integrations/self\"",
