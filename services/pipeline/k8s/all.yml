@@ -43,6 +43,9 @@ rules:
   - apiGroups: ["gateway.networking.k8s.io"]
     resources: ["httproutes"]
     verbs: ["create", "get", "list", "watch", "patch", "update"]
+  - apiGroups: ["elasti.truefoundry.com"]
+    resources: ["elastiservices"]
+    verbs: ["create", "get", "list", "watch", "patch", "update"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -75,6 +78,7 @@ data:
   GITHUB_TOKEN_URL: "http://github.sh8t-el5msa.svc.cluster.local/internal/github/token"
   BASE_DOMAIN_NAME: "sh8t-el5msa.opik.net"
   MINIO_SERVER_URL: "http://rustfs-svc.storage.svc.cluster.local:9000"
+  ELASTISERVICE_PROM_URL: "http://victoriametrics.observability.svc.cluster.local:8428"
 ---
 apiVersion: bitnami.com/v1alpha1
 kind: SealedSecret

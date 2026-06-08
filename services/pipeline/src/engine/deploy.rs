@@ -2,7 +2,9 @@ use crate::engine::types::{DeployParams, EnvVar};
 use anyhow::Ok;
 use gateway_api::httproutes::{
     HTTPRoute, HttpRouteParentRefs, HttpRouteRules, HttpRouteRulesBackendRefs,
-    HttpRouteRulesMatches, HttpRouteRulesMatchesPath, HttpRouteRulesMatchesPathType, HttpRouteSpec,
+    HttpRouteRulesFilters, HttpRouteRulesFiltersUrlRewrite, HttpRouteRulesMatches,
+    HttpRouteRulesMatchesPath, HttpRouteRulesMatchesPathType, HttpRouteRulesTimeouts,
+    HttpRouteSpec,
 };
 use k8s_openapi::api::apps::v1::{Deployment, DeploymentSpec};
 use k8s_openapi::api::core::v1::{
@@ -11,8 +13,9 @@ use k8s_openapi::api::core::v1::{
 };
 use k8s_openapi::apimachinery::pkg::apis::meta::v1::LabelSelector;
 use k8s_openapi::apimachinery::pkg::util::intstr::IntOrString;
-use kube::api::ObjectMeta;
+use kube::api::{ApiResource, DynamicObject, GroupVersionKind, ObjectMeta, Patch, PatchParams};
 use kube::{Api, Client};
+use serde_json::json;
 use std::collections::BTreeMap;
 
 pub async fn create_deployment<'a>(
@@ -168,6 +171,18 @@ pub async fn create_http_route(
                     }),
                     ..Default::default()
                 }]),
+                timeouts: Some(HttpRouteRulesTimeouts {
+                    request: Some("2m".to_string()),
+                    backend_request: Some("2m".to_string()),
+                }),
+                filters: Some(vec![HttpRouteRulesFilters {
+                    r#type: gateway_api::httproutes::HttpRouteRulesFiltersType::UrlRewrite,
+                    url_rewrite: Some(HttpRouteRulesFiltersUrlRewrite {
+                        hostname: Some(format!("{app_name}.{app_namespace}.svc.cluster.local")),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                }]),
                 backend_refs: Some(vec![HttpRouteRulesBackendRefs {
                     name: app_name.to_string(),
                     port: Some(80),
@@ -189,5 +204,66 @@ pub async fn create_http_route(
         )
         .await?;
 
-    Ok(format!("http://{deploy_url}"))
+    Ok(format!("https://{deploy_url}"))
+}
+
+pub async fn create_elasti_service(
+    client: &Client,
+    app_name: &str,
+    app_namespace: &str,
+    elastiservice_prom_url: &str,
+) -> anyhow::Result<()> {
+    let elasti_service_name = format!("{}-elasti", app_name);
+
+    let query = format!(
+        "sum(envoy_cluster_upstream_rq_active{{envoy_cluster_name=\"httproute/{}/{}/rule/0\"}})",
+        app_namespace, app_name
+    );
+
+    let elasti_service_json = json!({
+        "apiVersion": "elasti.truefoundry.com/v1alpha1",
+        "kind": "ElastiService",
+        "metadata": {
+            "name": elasti_service_name,
+            "namespace": app_namespace,
+        },
+        "spec": {
+            "service": app_name,
+            "minTargetReplicas": 1,
+            "cooldownPeriod": 60,
+            "scaleTargetRef": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": app_name,
+            },
+            "triggers": [
+                {
+                    "type": "prometheus",
+                    "metadata": {
+                        "serverAddress": elastiservice_prom_url,
+                        "query": query,
+                        "threshold": "1",
+                        "uptimeFilter": "job=\"integrations/self\"",
+                    },
+                },
+            ],
+        },
+    });
+
+    let elasti_service: DynamicObject = serde_json::from_value(elasti_service_json)?;
+
+    let gvk = GroupVersionKind::gvk("elasti.truefoundry.com", "v1alpha1", "ElastiService");
+    let api_resource = ApiResource::from_gvk(&gvk);
+
+    let api: Api<DynamicObject> =
+        Api::namespaced_with(client.clone(), app_namespace, &api_resource);
+
+    api.patch(
+        &elasti_service_name,
+        &PatchParams::apply("pipeline-service"),
+        &Patch::Apply(elasti_service),
+    )
+    .await?;
+
+    Ok(())
 }

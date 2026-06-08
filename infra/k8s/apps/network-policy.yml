@@ -9,7 +9,16 @@ spec:
     - Ingress
     - Egress
   ingress:
-    # Allow internal gateway access
+    - from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: elasti
+    # ALLOW ENVOY GATEWAY SYSTEM SYSTEM TRAFFIC
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+    # Allow internal gateway access (if needed for other components)
     - from:
         - namespaceSelector:
             matchLabels:
@@ -20,6 +29,11 @@ spec:
             matchLabels:
               kubernetes.io/metadata.name: apps
   egress:
+    # ALLOW ENVOY GATEWAY SYSTEM SYSTEM TRAFFIC
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
     # Allow internal gateway access
     - to:
         - namespaceSelector:
