@@ -20,7 +20,11 @@
     #   role: sealed-secrets
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/sealed-secrets"
-    - name: (Infra) Setup reloader
-      role: reloader
+    # - name: (Infra) Setup reloader
+    #   role: reloader
+    #   vars:
+    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/reloader"
+    - name: (Infra) Setup gVisor
+      role: gvisor
       vars:
-        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/reloader"
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/gvisor"

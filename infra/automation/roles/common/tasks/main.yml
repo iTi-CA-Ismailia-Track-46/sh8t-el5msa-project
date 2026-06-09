@@ -8,6 +8,8 @@
     - btop
     - htop
     - tree
+    - gpg             # gVisor
+    - ca-certificates # >
   
 - name: clone sh8t-el5msa project
   git:

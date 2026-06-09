@@ -1,0 +1,73 @@
+- name: Setup gVisor signed-by APT repository (Deb822 format)
+  deb822_repository:
+    name: gvisor
+    state: present
+    types: [deb]
+    uris: "https://storage.googleapis.com/gvisor/releases"
+    suites: [release]
+    components: [main]
+    architectures: "{{ ansible_architecture if ansible_architecture != 'x86_64' else 'amd64' }}"
+    signed_by: "https://gvisor.dev/archive.key"
+  become: true
+
+- name: Install gVisor (runsc)
+  apt:
+    name: runsc
+    state: present
+    update_cache: true
+  become: true
+
+- name: Get containerd version
+  command: containerd --version
+  register: containerd_version_raw
+  changed_when: false
+
+- name: Set containerd major version fact
+  set_fact:
+    containerd_major_version: "{{ (containerd_version_raw.stdout | regex_findall('v?(\\d+)\\.\\d+\\.\\d+') | first) | default('1') | int }}"
+
+- name: Backup containerd configuration file
+  copy:
+    src: /etc/containerd/config.toml
+    dest: /etc/containerd/config.toml.bak
+    remote_src: true
+    mode: '0644'
+  become: true
+
+- name: Configure gVisor block for containerd v2
+  blockinfile:
+    path: /etc/containerd/config.toml
+    marker: "# {mark} ANSIBLE MANAGED GVISOR BLOCK"
+    block: |
+      [plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runsc]
+        runtime_type = "io.containerd.runsc.v1"
+      [plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runsc.options]
+        TypeUrl = "io.containerd.runsc.v1.options"
+  become: true
+  when: containerd_major_version | int >= 2
+  register: containerd_config_v2
+
+- name: Configure gVisor block for containerd v1
+  blockinfile:
+    path: /etc/containerd/config.toml
+    marker: "# {mark} ANSIBLE MANAGED GVISOR BLOCK"
+    block: |
+      [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runsc]
+        runtime_type = "io.containerd.runsc.v1"
+      [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runsc.options]
+        TypeUrl = "io.containerd.runsc.v1.options"
+  become: true
+  when: containerd_major_version | int < 2
+  register: containerd_config_v1
+
+- name: Restart containerd
+  systemd:
+    name: containerd
+    state: restarted
+  become: true
+  when: containerd_config_v2.changed or containerd_config_v1.changed
+
+- name: Apply Kubernetes RuntimeClass configuration
+  kubernetes.core.k8s:
+    state: present
+    src: "{{ work_dir }}/runtimeClass.yml"
