@@ -2,4 +2,5 @@
   find:
     paths: "{{ search_dir }}"
     patterns: "*.yml"
+    excludes: "helm.yml"
   register: manifests

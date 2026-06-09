@@ -15,7 +15,7 @@
   git:
     repo: "https://{{ vault_git_token }}@github.com/iTi-CA-Ismailia-Track-46/sh8t-el5msa-project.git"
     dest: /tmp/sh8t-el5msa-project
-    version: master
+    version: feat/automation
   no_log: true
 
 - name: Create namespaces
@@ -33,3 +33,4 @@
     - registry
     - build-pipeline
     - apps
+    - storage

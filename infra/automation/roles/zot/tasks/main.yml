@@ -15,4 +15,4 @@
     chart_ref: project-zot/zot
     release_namespace: registry
     create_namespace: true
-    values_files: "{{ work_dir }}/config.yml"
+    values_files: "{{ work_dir }}/helm.yml"

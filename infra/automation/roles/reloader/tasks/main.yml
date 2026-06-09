@@ -14,4 +14,4 @@
     name: reloader
     chart_ref: stakater/reloader
     release_namespace: kube-system
-    values_files: "{{ work_dir }}/config.yml"
+    values_files: "{{ work_dir }}/helm.yml"

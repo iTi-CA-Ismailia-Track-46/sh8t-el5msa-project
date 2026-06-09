@@ -1,0 +1,29 @@
+- name: Add Stakater Helm repository
+  kubernetes.core.helm_repository:
+    name: rustfs
+    repo_url: "https://rustfs.github.io/helm/"
+
+- name: Update Helm repositories
+  kubernetes.core.helm_repository:
+    name: rustfs
+    repo_url: "https://rustfs.github.io/helm/"
+    force_update: true
+
+- name: Install Rustfs Helm chart
+  kubernetes.core.helm:
+    name: rustfs
+    chart_ref: rustfs/rustfs
+    release_namespace: storage
+    create_namespace: true
+    values_files: "{{ work_dir }}/helm.yml"
+
+- name: Get all Rustfs manifests
+  include_tasks: "{{ playbook_dir }}/shared/find-manifests.yml"
+  vars:
+    search_dir: "{{ work_dir }}"
+
+- name: Apply all Rustfs manifests
+  kubernetes.core.k8s:
+    state: present
+    src: "{{ item.path }}"
+  loop: "{{ manifests.files }}"
