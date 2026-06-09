@@ -1,4 +1,4 @@
-- name: OCP Post installation tasks
+- name: Setup sh8t-el5msa platform
   hosts: servers
   become: yes
   gather_facts: yes
@@ -16,7 +16,11 @@
     #   role: cert-manager 
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/cert-manager"
-    - name: (Infra) Setup Sealed Secrets
-      role: sealed-secrets
+    # - name: (Infra) Setup Sealed Secrets
+    #   role: sealed-secrets
+    #   vars:
+    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/sealed-secrets"
+    - name: (Infra) Setup reloader
+      role: reloader
       vars:
-        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/sealed-secrets"
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/reloader"
