@@ -23,5 +23,6 @@ public record DeployRequest(
     @NotNull
     @Valid
     AppConfig appConfig,
+    @NotNull
     DeployStrategy strategy
 ) {}

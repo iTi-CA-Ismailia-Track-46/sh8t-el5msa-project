@@ -72,7 +72,6 @@ pub struct DeployRequestDto {
     /// Environment variables to inject
     pub env_vars: Vec<EnvVarDto>,
     /// Strategy used to build Apps
-    #[serde(default)]
     pub strategy: DeployStrategyDto,
 }
 
