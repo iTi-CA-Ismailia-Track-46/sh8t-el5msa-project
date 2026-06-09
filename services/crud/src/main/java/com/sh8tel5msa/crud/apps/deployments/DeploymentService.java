@@ -45,8 +45,6 @@ public class DeploymentService {
             .log();
         var deployment = new Deployment();
         var appRef = appRepository.getReferenceById(appId);
-        appRef.setCurrentJobName(jobName);
-        appRef.setCurrentSha(commitSha);
 
         deployment.setCommitSha(commitSha);
         deployment.setJobName(jobName);
@@ -97,7 +95,6 @@ public class DeploymentService {
             case DeployStatus.Running(String url) -> {
                 app.setStatus(AppStatus.RUNNING);
                 app.setUrl(url);
-                app.setCurrentSha(commitSha);
 
                 deployment.setStatus(BuildStatus.SUCCESS);
                 deployment.setImageTag(imageTag);

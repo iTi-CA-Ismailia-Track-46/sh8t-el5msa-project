@@ -64,14 +64,6 @@ public class App extends BaseAuditableEntity {
     @Column(nullable = false)
     private AppStatus status = AppStatus.PENDING;
 
-    /** last kaniko job name, for status polling  */
-    @Column(name = "current_job_name")
-    private String currentJobName;
-
-    /** last successfully built commit sha*/
-    @Column(name = "current_sha")
-    private String currentSha;
-
     /** assigned gateway URL */
     private String url;
 

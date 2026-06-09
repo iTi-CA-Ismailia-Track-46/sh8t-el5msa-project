@@ -1,19 +1,15 @@
 use crate::{
     api::{
         Context,
-        dtos::{AppTypeDto, BuildStatusDto, DeployRequestDto, DeployResponseDto},
+        dtos::{DeployRequestDto, DeployResponseDto},
         errors::{AppError, ErrorResponseDto},
     },
-    engine::{
-        self,
-        types::{DeploymentTaskParams, ServerBuildParams, StaticBuildParams},
-    },
+    engine,
 };
 use axum::{
-    Json,
     body::Bytes,
     extract::{Extension, State},
-    response::{self},
+    response::{self, Json},
 };
 use tracing::{error, info};
 
@@ -22,7 +18,7 @@ use tracing::{error, info};
     path = "/deploy",
     request_body = DeployRequestDto,
     responses(
-        (status = 200, description = "Build job created", body = DeployResponseDto),
+        (status = 200, description = "Build job created or deployment updated", body = DeployResponseDto),
         (status = 422, description = "Invalid request body", body = ErrorResponseDto),
         (status = 502, description = "Build job creation failed", body = ErrorResponseDto),
         (status = 500, description = "Internal server error", body = ErrorResponseDto)
@@ -57,105 +53,12 @@ pub async fn deploy_handler(
         app_name = %req.app_name,
         git_branch = %req.git_branch,
         git_url = %req.git_url,
-        "received deploy request"
+        "delegating deploy request to engine"
     );
 
-    let app_config = req.app_config.clone();
-    let plain_repo_url = req.git_url.clone();
-    let root_directory = req.root_directory.clone();
-    let deploy_params: DeploymentTaskParams = req.into();
-    let github_token = context
-        .github_api_client
-        .get_token(&plain_repo_url, &correlation_id)
-        .await?;
+    let response = engine::handle_deployment_request(context, req, correlation_id.clone()).await?;
 
-    let job_name = match app_config {
-        AppTypeDto::Server(ref config) => {
-            let build_params = ServerBuildParams {
-                app_name: &deploy_params.app_name,
-                build_namespace: &context.config.build_namespace,
-                image_registry: &context.config.registry_url,
-                max_build_seconds: context.config.max_build_seconds,
-                reference: &deploy_params.reference,
-                repo_url: &deploy_params.repo_url,
-                root_directory: &root_directory,
-                dockerfile_path: &config.dockerfile_path,
-                github_token: &github_token,
-            };
-
-            let job_name = engine::create_build_job(&context.kube_client, &build_params)
-                .await
-                .map_err(|e| {
-                    error!(
-                        error = %e,
-                        app_name = %deploy_params.app_name,
-                        reference = %deploy_params.reference,
-                        "failed to create kaniko build job"
-                    );
-                    AppError::KubeError("Failed to create kaniko job".to_string())
-                })?;
-
-            info!(
-                job_name = %job_name,
-                app_name = %deploy_params.app_name,
-                "server app build job created; spawning background pipeline"
-            );
-
-            job_name
-        }
-        AppTypeDto::Static(ref config) => {
-            let build_params = StaticBuildParams {
-                app_name: &deploy_params.app_name,
-                build_namespace: &context.config.build_namespace,
-                max_build_seconds: context.config.max_build_seconds,
-                reference: &deploy_params.reference,
-                repo_url: &plain_repo_url,
-                root_directory: &root_directory,
-                build_command: &config.build_command,
-                dist_folder: &config.output_dir,
-                env_vars: &deploy_params.env_vars,
-                minio_server_url: &context.config.minio_server_url,
-                minio_access_key: &context.config.minio_access_key,
-                minio_secret_key: &context.config.minio_secret_key,
-                github_token: &github_token,
-            };
-
-            let job_name = engine::create_build_job(&context.kube_client, &build_params)
-                .await
-                .map_err(|e| {
-                    error!(
-                        error = %e,
-                        app_name = %deploy_params.app_name,
-                        reference = %deploy_params.reference,
-                        "failed to create static build job"
-                    );
-                    AppError::KubeError("Failed to create static build job".to_string())
-                })?;
-
-            info!(
-                job_name = %job_name,
-                app_name = %deploy_params.app_name,
-                "static app build job created; spawning background pipeline"
-            );
-
-            job_name
-        }
-    };
-
-    engine::spawn_pipeline(
-        context.clone(),
-        job_name.clone(),
-        deploy_params,
-        app_config,
-        correlation_id,
-    );
-
-    info!(job_name = %job_name, "responding to deploy request");
-
-    Ok(Json(DeployResponseDto {
-        job_name,
-        status: BuildStatusDto::Building,
-    }))
+    Ok(Json(response))
 }
 
 #[utoipa::path(

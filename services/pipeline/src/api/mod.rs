@@ -1,4 +1,7 @@
-use crate::{clients::{CrudApiClient, GitHubApiClient}, config::Config};
+use crate::{
+    clients::{CrudApiClient, GitHubApiClient, RegistryApiClient},
+    config::Config,
+};
 use axum::{
     Router,
     extract::Request,
@@ -14,7 +17,7 @@ use utoipa_scalar::{Scalar, Servable};
 use uuid::Uuid;
 
 pub mod dtos;
-mod errors;
+pub mod errors;
 mod handlers;
 
 #[derive(OpenApi)]
@@ -47,7 +50,8 @@ pub struct Context {
     pub config: Config,
     pub kube_client: kube::Client,
     pub crud_api_client: CrudApiClient,
-    pub github_api_client: GitHubApiClient
+    pub github_api_client: GitHubApiClient,
+    pub registry_api_client: RegistryApiClient,
 }
 
 impl Context {
@@ -62,6 +66,10 @@ impl Context {
                 reqwest::Client::new(),
                 &config.github_token_url,
             ),
+            registry_api_client: RegistryApiClient::new(
+                &config.registry_url,
+                &config.registry_ca_path,
+            )?,
             config,
         })
     }
