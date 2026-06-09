@@ -61,7 +61,6 @@ public class DataSeeder implements CommandLineRunner {
         serverApp.setPort(3000);
         serverApp.setStatus(AppStatus.RUNNING);
         serverApp.setUrl("http://my-mock-server-app.sh8t-el5msa.opik.net");
-        serverApp.setCurrentSha("a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2");
         appRepository.save(serverApp);
 
         var staticApp = new App();
@@ -74,7 +73,6 @@ public class DataSeeder implements CommandLineRunner {
         staticApp.setOutDir("out");
         staticApp.setStatus(AppStatus.RUNNING);
         staticApp.setUrl("http://my-mock-static-app.sh8t-el5msa.opik.net");
-        staticApp.setCurrentSha("a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2");
         appRepository.save(staticApp);
 
         // 3. Create Deployments
