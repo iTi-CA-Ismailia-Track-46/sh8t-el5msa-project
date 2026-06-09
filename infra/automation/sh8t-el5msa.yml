@@ -36,7 +36,11 @@
     #   role: gateway
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/gateway"
-    - name: (Infra) Setup local-path provisioner
-      role: local-path
+    # - name: (Infra) Setup local-path provisioner
+    #   role: local-path
+    #   vars:
+    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/zot"
+    - name: (Infra) Setup zot
+      role: zot
       vars:
         work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/zot"

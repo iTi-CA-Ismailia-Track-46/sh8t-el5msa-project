@@ -1,0 +1,18 @@
+- name: Add Stakater Helm repository
+  kubernetes.core.helm_repository:
+    name: project-zot
+    repo_url: "http://zotregistry.dev/helm-charts"
+
+- name: Update Helm repositories
+  kubernetes.core.helm_repository:
+    name: project-zot
+    repo_url: "http://zotregistry.dev/helm-charts"
+    force_update: true
+
+- name: Install Zot Helm chart
+  kubernetes.core.helm:
+    name: zot
+    chart_ref: project-zot/zot
+    release_namespace: registry
+    create_namespace: true
+    values_files: "{{ work_dir }}/config.yml"
