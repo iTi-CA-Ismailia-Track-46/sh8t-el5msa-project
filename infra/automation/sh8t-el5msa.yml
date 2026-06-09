@@ -7,8 +7,8 @@
       kubeconfig: /home/ubuntu/.kube/config
     group/kubernetes.core.helm:
       kubeconfig: /home/ubuntu/.kube/config
-  vars_files:
-    - vars/vault.yml
+  # vars_files:
+  #   - vars/vault.yml
   roles:
     # - name: Basic server setup
     #   role: common
@@ -64,7 +64,11 @@
     #   role: databases
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/databases"
-    - name: (Infra) Setup observability
-      role: observability
+    # - name: (Infra) Setup observability
+    #   role: observability
+    #   vars:
+    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/observability"
+    - name: (Infra) Setup apps
+      role: apps
       vars:
-        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/observability"
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/apps"
