@@ -3,14 +3,16 @@ package com.sh8tel5msa.crud.apps.deployments;
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.apps.AppMapper;
 import com.sh8tel5msa.crud.apps.AppService;
+import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
-import com.sh8tel5msa.crud.common.kube.KubeService;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig.ServerConfig;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig.StaticConfig;
 import com.sh8tel5msa.crud.common.pipeline.DeployRequest;
+import com.sh8tel5msa.crud.common.pipeline.DeployResponse;
 import com.sh8tel5msa.crud.common.pipeline.DeployStatus;
+import com.sh8tel5msa.crud.common.pipeline.DeployStrategy;
 import com.sh8tel5msa.crud.common.pipeline.PipelineService;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,11 +28,10 @@ import tools.jackson.databind.ObjectMapper;
 public class DeploymentOrchestrator {
 
     // Must use as we communicate with external services
-    private final KubeService kubeService;
     private final AppMapper appMapper;
     private final PipelineService pipelineService;
     private final DeploymentService deploymentService;
-    private ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private final AppService appService;
 
     public Deployment startDeployment(
@@ -50,17 +51,6 @@ public class DeploymentOrchestrator {
             .addKeyValue("commit_sha", commitSha)
             .log();
 
-        AppConfig config = switch (app.getAppType()) {
-            case SERVER -> new ServerConfig(
-                app.getPort(),
-                app.getDockerfilePath()
-            );
-            case STATIC -> new StaticConfig(
-                app.getBuildCommand(),
-                app.getOutDir()
-            );
-        };
-
         var nonSecretEnvVars = app
             .getEnvVars()
             .stream()
@@ -74,20 +64,8 @@ public class DeploymentOrchestrator {
             .map(appMapper::toDto)
             .toList();
 
-        var deployRequest = new DeployRequest(
-            app.getRepoUrl(),
-            app.getBranch(),
-            commitSha,
-            app.getAppName(),
-            app.getRootDirectory(),
-            fullEnvVars,
-            config
-        );
+        var resp = requestDeployment(app, commitSha, fullEnvVars, null);
 
-        var resp = pipelineService.deploy(
-            CorrelationIdContext.getOrCreate(),
-            deployRequest
-        );
         log.atInfo()
             .setMessage("Pipeline deploy accepted")
             .addKeyValue("action", "pipeline_deploy_accepted")
@@ -99,20 +77,13 @@ public class DeploymentOrchestrator {
             )
             .log();
 
-        var initialStatus = switch (resp.status()) {
-            case DeployStatus.Building _ -> BuildStatus.BUILDING;
-            case DeployStatus.Deploying _ -> BuildStatus.DEPLOYING;
-            case DeployStatus.Running _ -> BuildStatus.SUCCESS;
-            case DeployStatus.Failed _ -> BuildStatus.FAILED;
-        };
-
         String envSnapshot = objectMapper.writeValueAsString(nonSecretEnvVars);
         var deployment = deploymentService.createDeployment(
             app.getId(),
             commitSha,
             resp.jobName(),
             null,
-            initialStatus,
+            mapToBuildStatus(resp.status()),
             envSnapshot,
             triggerType,
             commitMessage,
@@ -158,38 +129,49 @@ public class DeploymentOrchestrator {
         List<EnvVar> fullEnvVars = new ArrayList<>(snapshotVars);
         fullEnvVars.addAll(currentSecretVars);
 
+        List<EnvVarDto> fullEnvVarsDto = fullEnvVars
+            .stream()
+            .map(appMapper::toDto)
+            .toList();
+
         log.atInfo()
-            .setMessage("Patching deployment image in Kubernetes cluster")
+            .setMessage(
+                "Patching deployment image in Kubernetes cluster (Rollback)"
+            )
             .addKeyValue("action", "kube_patch_image")
             .addKeyValue("app_id", appId)
             .addKeyValue("app_name", app.getAppName())
             .addKeyValue("image_tag", targetDeployment.getImageTag())
             .log();
-        kubeService.patchDeploymentImageInCluster(
-            "apps",
-            app.getAppName(),
-            targetDeployment.getImageTag(),
-            fullEnvVars
+
+        var resp = requestDeployment(
+            app,
+            targetDeployment.getCommitSha(),
+            fullEnvVarsDto,
+            DeployStrategy.PREFER_FAST_PATH
         );
+
         log.atInfo()
             .setMessage("Deployment image patched in Kubernetes cluster")
             .addKeyValue("action", "kube_patch_image_success")
             .addKeyValue("app_id", appId)
             .addKeyValue("app_name", app.getAppName())
+            .addKeyValue("job_name", resp.jobName())
             .log();
 
         Deployment deployment = deploymentService.createDeployment(
             appId,
             targetDeployment.getCommitSha(),
-            null,
+            resp.jobName(),
             targetDeployment.getImageTag(),
-            BuildStatus.SUCCESS, // Rollback deployments are considered successful in terms of triggering
+            mapToBuildStatus(resp.status()),
             targetDeployment.getEnvSnapshot(),
             TriggerType.ROLLBACK,
             targetDeployment.getCommitMessage(),
             targetDeployment.getAuthorName(),
             targetDeployment.getAuthorAvatarUrl()
         );
+
         log.atInfo()
             .setMessage("New deployment record created for rollback")
             .addKeyValue("action", "create_rollback_deployment_record")
@@ -202,7 +184,9 @@ public class DeploymentOrchestrator {
             .addKeyValue("action", "apply_env_snapshot")
             .addKeyValue("app_id", appId)
             .log();
+
         appService.applyEnvVarSnapshot(app, fullEnvVars);
+
         log.atInfo()
             .setMessage("Environment variable snapshot applied for rollback")
             .addKeyValue("action", "apply_env_snapshot_success")
@@ -218,5 +202,48 @@ public class DeploymentOrchestrator {
             .addKeyValue("deployment_id", deployment.getId())
             .log();
         return deployment;
+    }
+
+    private DeployResponse requestDeployment(
+        App app,
+        String commitSha,
+        List<EnvVarDto> envVars,
+        DeployStrategy strategy
+    ) {
+        AppConfig config = switch (app.getAppType()) {
+            case SERVER -> new ServerConfig(
+                app.getPort(),
+                app.getDockerfilePath()
+            );
+            case STATIC -> new StaticConfig(
+                app.getBuildCommand(),
+                app.getOutDir()
+            );
+        };
+
+        var deployRequest = new DeployRequest(
+            app.getRepoUrl(),
+            app.getBranch(),
+            commitSha,
+            app.getAppName(),
+            app.getRootDirectory(),
+            envVars,
+            config,
+            strategy
+        );
+
+        return pipelineService.deploy(
+            CorrelationIdContext.getOrCreate(),
+            deployRequest
+        );
+    }
+
+    private BuildStatus mapToBuildStatus(DeployStatus status) {
+        return switch (status) {
+            case DeployStatus.Building _ -> BuildStatus.BUILDING;
+            case DeployStatus.Deploying _ -> BuildStatus.DEPLOYING;
+            case DeployStatus.Running _ -> BuildStatus.SUCCESS;
+            case DeployStatus.Failed _ -> BuildStatus.FAILED;
+        };
     }
 }

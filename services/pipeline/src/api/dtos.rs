@@ -44,6 +44,16 @@ impl From<EnvVarDto> for engine::types::EnvVar {
     }
 }
 
+#[derive(Deserialize, Clone, Debug, Default, ToSchema)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum DeployStrategyDto {
+    /// Default. Always spins up Kaniko/Static Builder to build from scratch.
+    #[default]
+    ForceBuild,
+    /// Checks registry first. If image exists, updates K8s directly. If not, falls back to ForceBuild.
+    PreferFastPath,
+}
+
 #[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DeployRequestDto {
@@ -61,6 +71,9 @@ pub struct DeployRequestDto {
     pub app_config: AppTypeDto,
     /// Environment variables to inject
     pub env_vars: Vec<EnvVarDto>,
+    /// Strategy used to build Apps
+    #[serde(default)]
+    pub strategy: DeployStrategyDto,
 }
 
 impl From<DeployRequestDto> for engine::types::DeploymentTaskParams {
@@ -101,7 +114,7 @@ impl From<DeployRequestDto> for engine::types::DeploymentTaskParams {
 #[derive(Serialize, ToSchema)]
 pub struct DeployResponseDto {
     /// Kubernetes job name for tracking build progress
-    pub job_name: String,
+    pub job_name: Option<String>,
     /// Current build status
     pub status: BuildStatusDto,
 }

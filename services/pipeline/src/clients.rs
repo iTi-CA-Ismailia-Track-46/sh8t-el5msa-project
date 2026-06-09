@@ -1,3 +1,5 @@
+use anyhow::anyhow;
+use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use tracing::{error, info};
 
@@ -152,4 +154,64 @@ struct GetTokenResponse {
     // success: bool,
     token: String,
     // expires_at: String,
+}
+
+#[derive(Clone)]
+pub struct RegistryApiClient {
+    client: reqwest::Client,
+    base_url: String,
+}
+
+impl RegistryApiClient {
+    pub fn new(client: reqwest::Client, base_url: &str) -> Self {
+        RegistryApiClient {
+            client,
+            base_url: base_url.to_string(),
+        }
+    }
+
+    pub async fn image_exists(&self, image: &str) -> anyhow::Result<bool> {
+        info!(
+            url = %self.base_url,
+            image = %image,
+            "checking if image exists in registry"
+        );
+
+        let (repository, tag) = image.split_once(':').ok_or(anyhow!("image tag invalid"))?;
+
+        let full_url = format!(
+            "https://{}/v2/{}/manifests/{}",
+            // NOTE: Expected to have URL without http / https scheme
+            self.base_url,
+            repository,
+            tag
+        );
+
+        let resp = self.client.head(full_url).send().await?;
+
+        if !resp.status().is_success() {
+            let status = resp.status();
+
+            if matches!(status, StatusCode::NOT_FOUND) {
+                return Ok(false);
+            }
+
+            error!(
+                %status,
+                image = %image,
+                "failed get repo token in github-api"
+            );
+            return Err(anyhow::anyhow!(
+                "Registry API returned an error: {}",
+                status,
+            ));
+        }
+
+        info!(
+            image= %image,
+            "successfully retrieved token from github-api"
+        );
+
+        Ok(true)
+    }
 }
