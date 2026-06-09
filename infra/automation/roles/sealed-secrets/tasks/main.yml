@@ -54,4 +54,4 @@
   become: true
 
 - name: Install Kubeseal CLI
-  include_tasks: "{{ role_path }}/tasks/kubeseal.yml"
+  include_tasks: "{{ role_path }}/tasks/install-kubeseal.yml"

@@ -12,7 +12,7 @@
   vars:
     secret: "{{ secret_item.secret_value }}"
     namespace: sh8t-el5msa
-    name: auth-service-secret
+    sealed_secret_name: auth-service-secret
     output_var: "{{ secret_item.output_name }}"
   loop:
     - secret_value: "{{ vault_jwt_secret }}"
@@ -27,7 +27,7 @@
     state: present
     template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
   vars:
-    name: auth-service-secret
+    sealed_secret_name: auth-service-secret
     secret_namespace: sh8t-el5msa
     encrypted_data:
       JWT_SECRET: "{{ sealed_jwt_secret.stdout }}"
