@@ -4,11 +4,13 @@
   gather_facts: yes
   module_defaults:
     group/kubernetes.core.k8s:
-      kubeconfig: "{{ kubeconfig }}"
+      kubeconfig: /home/ubuntu/.kube/config
+  vars_files:
+    - vars/vault.yml
   roles:
     - name: Basic server setup
       role: common
     - name: (Infra) Setup Cert-manager
       role: cert-manager 
       vars:
-        work_dir: "{{ sh8t_el5msa_dir }}/infra/cert-manager"
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/cert-manager"

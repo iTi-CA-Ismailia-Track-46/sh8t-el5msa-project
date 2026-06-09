@@ -32,12 +32,17 @@
   loop_control:
     loop_var: root_certificates
 
+- name: Find certificates on the remote machine
+  find:
+    paths: "{{ work_dir }}/certs"
+    patterns: "*.yml"
+  register: remote_certs
+
 - name: Create certificates from directory
   kubernetes.core.k8s:
     state: present
-    src: "{{ item }}"
-  with_fileglob:
-    - "{{ work_dir }}/certs/*.yml"
+    src: "{{ item.path }}"
+  loop: "{{ remote_certs.files }}"
 
 - name: Wait for iti-ca certificate to be Ready
   kubernetes.core.k8s_info:
@@ -56,7 +61,7 @@
     api_version: cert-manager.io/v1
     kind: Certificate
     name: zot-tls
-    namespace: registry
+    namespace: sh8t-el5msa
     wait: yes
     wait_condition:
       type: Ready
@@ -76,7 +81,7 @@
     api_version: v1
     kind: Secret
     name: zot-tls-secret
-    namespace: registry
+    namespace: sh8t-el5msa
   register: zot_tls_secret
 
 - name: Write and trust iti-ca certificate
