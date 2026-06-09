@@ -7,8 +7,8 @@
       kubeconfig: /home/ubuntu/.kube/config
     group/kubernetes.core.helm:
       kubeconfig: /home/ubuntu/.kube/config
-  # vars_files:
-  #   - vars/vault.yml
+  vars_files:
+    - vars/vault.yml
   roles:
     # - name: Basic server setup
     #   role: common
@@ -32,10 +32,10 @@
     #   role: coredns
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/coredns"
-    - name: (Infra) Configure kube-elasti
-      role: kube-elasti
-      vars:
-        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/kube-elasti"
+    # - name: (Infra) Configure kube-elasti
+    #   role: kube-elasti
+    #   vars:
+    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/kube-elasti"
     # - name: (Infra) Setup gateway
     #   role: gateway
     #   vars:
@@ -60,3 +60,7 @@
     #   role: frontend-nginx
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/frontend-nginx"
+    - name: (Infra) Setup databases
+      role: databases
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/databases"

@@ -1,0 +1,9 @@
+- name: Encrypt secret with kubeseal
+  shell: |
+    echo -n "{{ secret }}" | kubeseal --raw --from-file=/dev/stdin --namespace {{ namespace }} --name {{ name }} --kubeconfig {{ kubeconfig }}
+  changed_when: false
+  register: kubeseal_output
+
+- name: Dynamically set the requested variable
+  set_fact:
+    "{{ output_var }}": "{{ kubeseal_output }}"
