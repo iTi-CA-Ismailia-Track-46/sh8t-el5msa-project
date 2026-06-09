@@ -19,3 +19,5 @@
   loop:
     - sh8t-el5msa
     - gateway
+    - cert-manager
+    - registry

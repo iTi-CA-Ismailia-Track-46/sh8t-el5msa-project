@@ -1,0 +1,2 @@
+REGISTRY_IP: "10.96.163.253"
+HOSTNAME: "zot.registry.svc.cluster.local"

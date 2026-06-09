@@ -1,0 +1,104 @@
+- name: Add zot to /etc/hosts
+  lineinfile: 
+    path: /etc/hosts
+    line: '{{ REGISTRY_IP }} {{ HOSTNAME }}'
+    state: present
+
+- name: Install cert-manager
+  kubernetes.core.k8s:
+    state: present
+    src: "https://github.com/cert-manager/cert-manager/releases/latest/download/cert-manager.yaml"
+
+- name: Wait for cert-manager webhook to be ready
+  kubernetes.core.k8s_info:
+    api_version: apps/v1
+    kind: Deployment
+    namespace: cert-manager
+    name: cert-manager-webhook
+  register: webhook_deployment
+  until: >
+    webhook_deployment.resources | length > 0 and 
+    (webhook_deployment.resources[0].status.readyReplicas | default(0)) > 0
+  retries: 15
+  delay: 10
+
+- name: Create issuers
+  kubernetes.core.k8s:
+    state: present
+    src: "{{ work_dir }}/{{ root_certificates }}"
+  loop:
+    - main-issuer.yml
+    - iti-issuer.yml
+  loop_control:
+    loop_var: root_certificates
+
+- name: Create certificates from directory
+  kubernetes.core.k8s:
+    state: present
+    src: "{{ item }}"
+  with_fileglob:
+    - "{{ work_dir }}/certs/*.yml"
+
+- name: Wait for iti-ca certificate to be Ready
+  kubernetes.core.k8s_info:
+    api_version: cert-manager.io/v1
+    kind: Certificate
+    name: iti-ca
+    namespace: cert-manager
+    wait: yes
+    wait_condition:
+      type: Ready
+      status: "True"
+    wait_timeout: 60
+
+- name: Wait for zot-tls certificate to be Ready
+  kubernetes.core.k8s_info:
+    api_version: cert-manager.io/v1
+    kind: Certificate
+    name: zot-tls
+    namespace: registry
+    wait: yes
+    wait_condition:
+      type: Ready
+      status: "True"
+    wait_timeout: 60
+
+- name: Fetch iti-ca secret
+  kubernetes.core.k8s_info:
+    api_version: v1
+    kind: Secret
+    name: iti-ca-secret
+    namespace: cert-manager
+  register: iti_ca_secret
+
+- name: Fetch zot-tls secret
+  kubernetes.core.k8s_info:
+    api_version: v1
+    kind: Secret
+    name: zot-tls-secret
+    namespace: registry
+  register: zot_tls_secret
+
+- name: Write and trust iti-ca certificate
+  copy:
+    content: "{{ iti_ca_secret.resources[0].data['tls.crt'] | b64decode }}"
+    dest: /usr/local/share/ca-certificates/iti.crt
+    mode: '0644'
+  register: iti_cert_file
+
+- name: Write and trust zot-tls certificate
+  copy:
+    content: "{{ zot_tls_secret.resources[0].data['tls.crt'] | b64decode }}"
+    dest: /usr/local/share/ca-certificates/zot.crt
+    mode: '0644'
+  register: zot_cert_file
+
+- name: Update CA certificates
+  command: update-ca-certificates
+  when: iti_cert_file.changed or zot_cert_file.changed
+
+- name: Restart containerd
+  systemd:
+    name: containerd
+    state: restarted
+  when: iti_cert_file.changed or zot_cert_file.changed
