@@ -32,6 +32,10 @@
     #   role: coredns
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/coredns"
+    - name: (Infra) Configure kube-elasti
+      role: kube-elasti
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/kube-elasti"
     # - name: (Infra) Setup gateway
     #   role: gateway
     #   vars:
@@ -52,7 +56,7 @@
     #   role: rustfs
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/rustfs"
-    - name: (Infra) Setup frontend-nginx
-      role: frontend-nginx
-      vars:
-        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/frontend-nginx"
+    # - name: (Infra) Setup frontend-nginx
+    #   role: frontend-nginx
+    #   vars:
+    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/frontend-nginx"

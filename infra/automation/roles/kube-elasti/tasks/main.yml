@@ -1,0 +1,12 @@
+- name: Deploy Elasti Helm chart from OCI registry
+  kubernetes.core.helm:
+    name: elasti
+    chart_ref: oci://tfy.jfrog.io/tfy-helm/elasti
+    release_namespace: elasti
+    create_namespace: true
+    state: present
+    values:
+      elastiResolver:
+        proxy:
+          env:
+            headerForHost: "Host"
