@@ -5,12 +5,18 @@
   module_defaults:
     group/kubernetes.core.k8s:
       kubeconfig: /home/ubuntu/.kube/config
-  vars_files:
-    - vars/vault.yml
+    group/kubernetes.core.helm:
+      kubeconfig: /home/ubuntu/.kube/config
+  # vars_files:
+  #   - vars/vault.yml
   roles:
-    - name: Basic server setup
-      role: common
-    - name: (Infra) Setup Cert-manager
-      role: cert-manager 
+    # - name: Basic server setup
+    #   role: common
+    # - name: (Infra) Setup Cert-manager
+    #   role: cert-manager 
+    #   vars:
+    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/cert-manager"
+    - name: (Infra) Setup Sealed Secrets
+      role: sealed-secrets
       vars:
-        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/cert-manager"
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/sealed-secrets"
