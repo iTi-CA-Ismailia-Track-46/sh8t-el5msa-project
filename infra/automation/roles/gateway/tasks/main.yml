@@ -8,7 +8,7 @@
     wait: true
 
 - name: Get all gateway manifests
-  include_tasks: "{{ playbook_dir }}/shared/find-manifests.yml"
+  include_tasks: "{{ playbook_dir }}/shared/tasks/find-manifests.yml"
   vars:
     search_dir: "{{ work_dir }}"
 

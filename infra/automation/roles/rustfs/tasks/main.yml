@@ -23,31 +23,28 @@
     src: "{{ work_dir }}/httproute.yml"
 
 - name: Encrypt RUSTFS_ACCESS_KEY with kubeseal
-  ansible.builtin.shell: |
-    echo -n "{{ vault_rustfs_access_key }}" | kubeseal --raw --from-file=/dev/stdin --namespace storage --name rustfs-auth --kubeconfig {{ kubeconfig }}
-  register: sealed_access_key
-  changed_when: false
+  include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
+  vars:
+    secret: "{{ vault_rustfs_access_key }}"
+    namespace: storage
+    name: rustfs-auth
+    output_var: sealed_access_key
 
 - name: Encrypt RUSTFS_SECRET_KEY with kubeseal
-  ansible.builtin.shell: |
-    echo -n "{{ vault_rustfs_secret_key }}" | kubeseal --raw --from-file=/dev/stdin --namespace storage --name rustfs-auth --kubeconfig {{ kubeconfig }}
-  register: sealed_secret_key
-  changed_when: false
+  include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
+  vars:
+    secret: "{{ vault_rustfs_secret_key }}"
+    namespace: storage
+    name: rustfs-auth
+    output_var: sealed_secret_key
 
 - name: Create rustfs SealedSecret
   kubernetes.core.k8s:
     state: present
-    definition:
-      apiVersion: bitnami.com/v1alpha1
-      kind: SealedSecret
-      metadata:
-        name: rustfs-auth
-        namespace: storage
-      spec:
-        encryptedData:
-          RUSTFS_ACCESS_KEY: "{{ sealed_access_key.stdout }}"
-          RUSTFS_SECRET_KEY: "{{ sealed_secret_key.stdout }}"
-        template:
-          metadata:
-            name: rustfs-auth
-            namespace: storage
+    template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
+  vars:
+    name: rustfs-auth
+    secret_namespace: storage
+    encrypted_data:
+      RUSTFS_ACCESS_KEY: "{{ sealed_access_key.stdout }}"
+      RUSTFS_SECRET_KEY: "{{ sealed_secret_key.stdout }}"
