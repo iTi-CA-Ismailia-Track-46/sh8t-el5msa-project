@@ -1,5 +1,7 @@
+use std::fs;
+
 use anyhow::anyhow;
-use reqwest::StatusCode;
+use reqwest::{Certificate, StatusCode};
 use serde::{Deserialize, Serialize};
 use tracing::{error, info};
 
@@ -163,11 +165,19 @@ pub struct RegistryApiClient {
 }
 
 impl RegistryApiClient {
-    pub fn new(client: reqwest::Client, base_url: &str) -> Self {
-        RegistryApiClient {
-            client,
+    pub fn new(base_url: &str, ca_cert_path: &str) -> anyhow::Result<Self> {
+        let builder = reqwest::Client::builder();
+
+        let pem_data = fs::read(ca_cert_path)
+            .map_err(|e| anyhow!("Failed to read custom CA file at {}: {}", ca_cert_path, e))?;
+
+        let cert = Certificate::from_pem(&pem_data)
+            .map_err(|e| anyhow!("Failed to parse custom CA cert: {}", e))?;
+
+        Ok(RegistryApiClient {
+            client: builder.tls_certs_merge(vec![cert]).build()?,
             base_url: base_url.to_string(),
-        }
+        })
     }
 
     pub async fn image_exists(&self, image: &str) -> anyhow::Result<bool> {

@@ -7,6 +7,12 @@ set -e
 
 echo "Starting Deployment Pipeline..."
 
+# TODO: Move from here
+# Copies root cert so services can communicate with Zot directly (most notably pipeline svc)
+kubectl get secret iti-ca-secret -n cert-manager -o json | \
+jq 'del(.metadata.namespace, .metadata.uid, .metadata.resourceVersion, .metadata.creationTimestamp, .metadata.annotations, .metadata.labels)' | \
+kubectl apply -n sh8t-el5msa -f -
+
 # 1. Pipeline service
 echo "Building Pipeline Service..."
 bash ./pipeline/k8s/build-and-push.sh

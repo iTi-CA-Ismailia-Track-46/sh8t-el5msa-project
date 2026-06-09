@@ -67,9 +67,9 @@ impl Context {
                 &config.github_token_url,
             ),
             registry_api_client: RegistryApiClient::new(
-                reqwest::Client::new(),
                 &config.registry_url,
-            ),
+                &config.registry_ca_path,
+            )?,
             config,
         })
     }
