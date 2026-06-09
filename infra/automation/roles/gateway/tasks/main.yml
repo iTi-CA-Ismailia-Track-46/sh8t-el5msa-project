@@ -7,13 +7,7 @@
     create_namespace: true
     wait: true
 
-- name: Get all gateway manifests
-  include_tasks: "{{ playbook_dir }}/shared/tasks/find-manifests.yml"
+- name: Apply all gateway manifests
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
   vars:
     search_dir: "{{ work_dir }}"
-
-- name: Apply all gateway manifests
-  kubernetes.core.k8s:
-    state: present
-    src: "{{ item.path }}"
-  loop: "{{ manifests.files }}"

@@ -1,13 +1,7 @@
-- name: Get all databases manifests
-  include_tasks: "{{ playbook_dir }}/shared/tasks/find-manifests.yml"
+- name: Apply all databases manifests
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
   vars:
     search_dir: "{{ work_dir }}"
-
-- name: Apply all databases manifests
-  kubernetes.core.k8s:
-    state: present
-    src: "{{ item.path }}"
-  loop: "{{ manifests.files }}"
 
 - name: Encrypt MYSQL_ROOT_PASSWORD with kubeseal
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
