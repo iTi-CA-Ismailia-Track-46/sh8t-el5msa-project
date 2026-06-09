@@ -32,7 +32,11 @@
     #   role: coredns
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/coredns"
-    - name: (Infra) Setup gateway
-      role: gateway
+    # - name: (Infra) Setup gateway
+    #   role: gateway
+    #   vars:
+    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/gateway"
+    - name: (Infra) Setup local-path provisioner
+      role: local-path
       vars:
-        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/gateway"
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/zot"

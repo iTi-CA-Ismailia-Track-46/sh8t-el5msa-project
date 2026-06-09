@@ -1,0 +1,4 @@
+- name: Setup local-path provisioner
+  shell: kubectl --kubeconfig {{ kubeconfig }} apply -k .
+  args:
+    chdir: "{{ work_dir }}"
