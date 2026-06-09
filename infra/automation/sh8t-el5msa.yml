@@ -28,10 +28,10 @@
     #   role: gvisor
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/gvisor"
-    # - name: (Infra) Configure coredns
-    #   role: coredns
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/coredns"
+    - name: (Infra) Configure coredns
+      role: coredns
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/coredns"
     # - name: (Infra) Configure kube-elasti
     #   role: kube-elasti
     #   vars:
@@ -68,7 +68,7 @@
     #   role: observability
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/observability"
-    - name: (Infra) Setup apps
-      role: apps
-      vars:
-        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/apps"
+    # - name: (Infra) Setup apps
+    #   role: apps
+    #   vars:
+    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/apps"

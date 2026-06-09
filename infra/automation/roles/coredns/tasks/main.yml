@@ -1,4 +1,56 @@
-- name: Do this for now (Claude is down)
-  command: bash deploy.sh
-  args:
-    chdir: "{{ work_dir }}"
+- name: Get CoreDNS ConfigMap
+  kubernetes.core.k8s_info:
+    api_version: v1
+    kind: ConfigMap
+    name: coredns
+    namespace: kube-system
+  register: coredns_cm
+
+- name: Extract current Corefile
+  ansible.builtin.set_fact:
+    current_corefile: "{{ coredns_cm.resources[0].data.Corefile }}"
+
+- name: Check if rewrite rule already exists
+  ansible.builtin.set_fact:
+    rewrite_exists: "{{ '.sh8t-el5msa.opik.net' in current_corefile }}"
+
+- name: Build updated Corefile
+  ansible.builtin.set_fact:
+    updated_corefile: |
+      {% for line in current_corefile.split('\n') %}
+      {{ line }}
+      {% if line.strip() == 'ready' %}
+          rewrite name regex (.*)\.sh8t-el5msa\.opik\.net apps-gateway-nginx.gateway.svc.cluster.local answer auto
+      {% endif %}
+      {% endfor %}
+  when: not rewrite_exists
+
+- name: Update CoreDNS ConfigMap
+  kubernetes.core.k8s:
+    state: patched
+    api_version: v1
+    kind: ConfigMap
+    name: coredns
+    namespace: kube-system
+    definition:
+      data:
+        Corefile: "{{ updated_corefile }}"
+  register: coredns_update
+  when: not rewrite_exists
+
+- name: Restart CoreDNS deployment
+  kubernetes.core.k8s:
+    state: patched
+    api_version: apps/v1
+    kind: Deployment
+    name: coredns
+    namespace: kube-system
+    definition:
+      spec:
+        template:
+          metadata:
+            annotations:
+              kubectl.kubernetes.io/restartedAt: "{{ ansible_date_time.iso8601 }}"
+  when:
+    - not rewrite_exists
+    - coredns_update.changed
