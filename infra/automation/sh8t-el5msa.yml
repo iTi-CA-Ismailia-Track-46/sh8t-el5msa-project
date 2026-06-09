@@ -6,3 +6,6 @@
     group/kubernetes.core.k8s:
       kubeconfig: "{{ kubeconfig }}"
   roles:
+    - name: Basic server setup
+      role: common
+  
