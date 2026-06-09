@@ -7,8 +7,8 @@
       kubeconfig: /home/ubuntu/.kube/config
     group/kubernetes.core.helm:
       kubeconfig: /home/ubuntu/.kube/config
-  # vars_files:
-  #   - vars/vault.yml
+  vars_files:
+    - vars/vault.yml
   roles:
     # - name: Basic server setup
     #   role: common

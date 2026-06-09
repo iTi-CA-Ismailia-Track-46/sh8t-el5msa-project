@@ -17,13 +17,37 @@
     create_namespace: true
     values_files: "{{ work_dir }}/helm.yml"
 
-- name: Get all Rustfs manifests
-  include_tasks: "{{ playbook_dir }}/shared/find-manifests.yml"
-  vars:
-    search_dir: "{{ work_dir }}"
-
-- name: Apply all Rustfs manifests
+- name: Apply Rustfs httpRoute manifest
   kubernetes.core.k8s:
     state: present
-    src: "{{ item.path }}"
-  loop: "{{ manifests.files }}"
+    src: "{{ work_dir }}/httproute.yml"
+
+- name: Encrypt RUSTFS_ACCESS_KEY with kubeseal
+  ansible.builtin.shell: |
+    echo -n "{{ vault_rustfs_access_key }}" | kubeseal --raw --from-file=/dev/stdin --namespace storage --name rustfs-auth --kubeconfig {{ kubeconfig }}
+  register: sealed_access_key
+  changed_when: false
+
+- name: Encrypt RUSTFS_SECRET_KEY with kubeseal
+  ansible.builtin.shell: |
+    echo -n "{{ vault_rustfs_secret_key }}" | kubeseal --raw --from-file=/dev/stdin --namespace storage --name rustfs-auth --kubeconfig {{ kubeconfig }}
+  register: sealed_secret_key
+  changed_when: false
+
+- name: Create rustfs SealedSecret
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: bitnami.com/v1alpha1
+      kind: SealedSecret
+      metadata:
+        name: rustfs-auth
+        namespace: storage
+      spec:
+        encryptedData:
+          RUSTFS_ACCESS_KEY: "{{ sealed_access_key.stdout }}"
+          RUSTFS_SECRET_KEY: "{{ sealed_secret_key.stdout }}"
+        template:
+          metadata:
+            name: rustfs-auth
+            namespace: storage
