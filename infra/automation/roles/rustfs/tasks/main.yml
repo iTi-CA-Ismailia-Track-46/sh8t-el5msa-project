@@ -48,3 +48,6 @@
     encrypted_data:
       RUSTFS_ACCESS_KEY: "{{ sealed_access_key.stdout }}"
       RUSTFS_SECRET_KEY: "{{ sealed_secret_key.stdout }}"
+
+- name: Create necessary buckets
+  include_tasks: "{{ role_path }}/tasks/buckets.yml"

@@ -1,0 +1,19 @@
+- name: Get RustFS service info
+  kubernetes.core.k8s_info:
+    api_version: v1
+    kind: Service
+    name: rustfs-svc
+    namespace: storage
+  register: rustfs_svc
+
+- name: Create buckets
+  amazon.aws.s3_bucket:
+    name: "{{ item }}"
+    state: present
+    endpoint_url: "http://{{ rustfs_svc.resources[0].spec.clusterIP }}:9000"
+    aws_access_key: "{{ vault_rustfs_access_key }}"
+    aws_secret_key: "{{ vault_rustfs_secret_key }}"
+    validate_certs: false
+  loop: 
+  - loki-chunks
+  # - tempo-traces
