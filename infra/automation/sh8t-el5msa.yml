@@ -28,7 +28,11 @@
     #   role: gvisor
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/gvisor"
-    - name: (Infra) Configure coredns
-      role: coredns
+    # - name: (Infra) Configure coredns
+    #   role: coredns
+    #   vars:
+    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/coredns"
+    - name: (Infra) Setup gateway
+      role: gateway
       vars:
-        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/coredns"
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/gateway"

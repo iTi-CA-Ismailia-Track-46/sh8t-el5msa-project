@@ -28,6 +28,6 @@
         name: "{{ item }}"
   loop:
     - sh8t-el5msa
-    - gateway
+    - envoy-gateway-system
     - cert-manager
     - registry

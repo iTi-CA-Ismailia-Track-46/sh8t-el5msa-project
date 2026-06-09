@@ -1,0 +1,5 @@
+- name: Find all manifests in the target folder
+  find:
+    paths: "{{ search_dir }}"
+    patterns: "*.yml"
+  register: manifests
