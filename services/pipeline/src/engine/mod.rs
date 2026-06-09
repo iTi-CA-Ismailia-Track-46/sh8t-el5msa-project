@@ -30,18 +30,28 @@ pub async fn handle_deployment_request(
     let root_directory = req.root_directory.clone();
     let deploy_params: DeploymentTaskParams = req.into();
 
-    let image_tag = format!("{}:{}", deploy_params.app_name, deploy_params.reference);
+    let plain_image_tag =
+        generate_image_name(None, &deploy_params.app_name, &deploy_params.reference);
 
     if let AppTypeDto::Server(ref config) = app_config
         && matches!(deploy_strategy, DeployStrategyDto::PreferFastPath)
-        && context.registry_api_client.image_exists(&image_tag).await?
+        && context
+            .registry_api_client
+            .image_exists(&plain_image_tag)
+            .await?
     {
-        info!(image_tag = %image_tag, "image found in registry; performing fast-path deployment (patch only)");
+        info!(image_tag = %plain_image_tag, "image found in registry; performing fast-path deployment (patch only)");
+
+        let full_image_tag = generate_image_name(
+            Some(&context.config.registry_url),
+            &deploy_params.app_name,
+            &deploy_params.reference,
+        );
 
         let deployment_params = DeployParams {
             app_name: &deploy_params.app_name,
             app_namespace: &context.config.apps_namespace,
-            image_name: &image_tag,
+            image_name: &full_image_tag,
             port: config.port,
             env_vars: &deploy_params.env_vars,
         };
@@ -373,4 +383,11 @@ async fn apply_server_infrastructure(
     .map_err(|e| e.to_string())?;
 
     Ok(url)
+}
+
+fn generate_image_name(registry_url: Option<&str>, app_name: &str, reference: &str) -> String {
+    match registry_url {
+        Some(url) => format!("{}/{}:{}", url, app_name, reference),
+        None => format!("{}:{}", app_name, reference),
+    }
 }
