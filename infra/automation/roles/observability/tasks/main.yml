@@ -1,0 +1,37 @@
+- name: Copy Rustfs secret to observability namespace
+  include_tasks: "{{ playbook_dir }}/shared/tasks/copy-secret.yml"
+  vars:
+    secret_name: rustfs-auth
+    current_namespace: storage
+    target_namespace: observability
+
+- name: Apply alloy manifests
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+    search_dir: "{{ work_dir }}/alloy"
+
+- name: Apply kube-state-metrics manifests
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+    search_dir: "{{ work_dir }}/kube-state-metrics"
+
+- name: Apply loki manifests
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+    search_dir: "{{ work_dir }}/loki"
+
+- name: Apply victoriametrics manifests
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+    search_dir: "{{ work_dir }}/victoriametrics"
+
+- name: Apply grafana kustomization
+  command: kubectl --kubeconfig {{ kubeconfig }} create -k . 
+  args:
+    chdir: "{{ work_dir }}/grafana"
+  ignore_errors: true
+
+- name: Apply grafana manifests
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+    search_dir: "{{ work_dir }}/grafana"

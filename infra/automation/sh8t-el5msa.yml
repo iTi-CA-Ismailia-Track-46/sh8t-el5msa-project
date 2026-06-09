@@ -60,7 +60,11 @@
     #   role: frontend-nginx
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/frontend-nginx"
-    - name: (Infra) Setup databases
-      role: databases
+    # - name: (Infra) Setup databases
+    #   role: databases
+    #   vars:
+    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/databases"
+    - name: (Infra) Setup observability
+      role: observability
       vars:
-        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/databases"
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/observability"
