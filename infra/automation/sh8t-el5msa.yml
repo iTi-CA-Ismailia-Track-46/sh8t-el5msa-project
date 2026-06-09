@@ -24,7 +24,11 @@
     #   role: reloader
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/reloader"
-    - name: (Infra) Setup gVisor
-      role: gvisor
+    # - name: (Infra) Setup gVisor
+    #   role: gvisor
+    #   vars:
+    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/gvisor"
+    - name: (Infra) Configure coredns
+      role: coredns
       vars:
-        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/gvisor"
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/coredns"

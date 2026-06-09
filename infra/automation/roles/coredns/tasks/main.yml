@@ -1,0 +1,4 @@
+- name: Do this for now (Claude is down)
+  command: bash deploy.sh
+  args:
+    chdir: "{{ work_dir }}"
