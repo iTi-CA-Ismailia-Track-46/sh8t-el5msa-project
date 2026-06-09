@@ -31,3 +31,5 @@
     - envoy-gateway-system
     - cert-manager
     - registry
+    - build-pipeline
+    - apps

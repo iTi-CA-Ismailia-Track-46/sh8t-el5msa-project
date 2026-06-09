@@ -40,7 +40,11 @@
     #   role: local-path
     #   vars:
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/zot"
-    - name: (Infra) Setup zot
-      role: zot
+    # - name: (Infra) Setup zot
+    #   role: zot
+    #   vars:
+    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/zot"
+    - name: (Infra) Setup kaniko
+      role: kaniko
       vars:
-        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/zot"
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/kaniko"
