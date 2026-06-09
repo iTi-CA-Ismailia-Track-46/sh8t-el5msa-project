@@ -1,0 +1,34 @@
+- name: Resolve Git clone URL
+  set_fact:
+    resolved_git_url: >-
+      {%- if github_token is defined and github_token -%}
+      https://x-access-token:{{ github_token }}@{{ git_repo_url | replace('https://', '') }}
+      {%- else -%}
+      {{ git_repo_url }}
+      {%- endif -%}
+
+- name: Set unique Job suffix
+  set_fact:
+    job_suffix: "{{ lookup('community.general.random_string', length=8, lower=true, numbers=true, upper=false, special=false) }}"
+
+- name: Apply Kaniko build Job
+  kubernetes.core.k8s:
+    state: present
+    template: "{{ playbook_dir}}/shared/templates/kaniko-job.yml.j2"
+
+- name: Wait for Kaniko Job execution
+  kubernetes.core.k8s_info:
+    kind: Job
+    name: "{{ app_name }}-{{ job_suffix }}"
+    namespace: build-pipeline
+  register: job_status
+  until: >
+    (job_status.resources[0].status.succeeded | default(0)) > 0 or
+    (job_status.resources[0].status.failed    | default(0)) > 0
+  retries: 60
+  delay: 10
+
+- name: Fail if Kaniko build failed
+  fail:
+    msg: "Kaniko build job failed for app {{ app_name }}"
+  when: (job_status.resources[0].status.failed | default(0)) > 0
