@@ -1,0 +1,8 @@
+- name: OCP Post installation tasks
+  hosts: servers
+  become: yes
+  gather_facts: yes
+  module_defaults:
+    group/kubernetes.core.k8s:
+      kubeconfig: "{{ kubeconfig }}"
+  roles:
