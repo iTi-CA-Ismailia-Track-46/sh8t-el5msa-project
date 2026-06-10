@@ -78,5 +78,7 @@
     #   role: crud
     # - name: (Services) Setup frontend service
       # role: frontend
-    - name: (Services) Setup github service
-      role: github
+    # - name: (Services) Setup github service
+    #   role: github
+    - name: (Services) Setup pipeline service
+      role: pipeline
