@@ -1,3 +1,10 @@
+- name: Copy zot-tls-secret to registry namespace
+  include_tasks: "{{ playbook_dir }}/shared/tasks/copy-secret.yml"
+  vars:
+    secret_name: zot-tls-secret
+    current_namespace: sh8t-el5msa
+    target_namespace: registry
+
 - name: Add Stakater Helm repository
   kubernetes.core.helm_repository:
     name: project-zot
