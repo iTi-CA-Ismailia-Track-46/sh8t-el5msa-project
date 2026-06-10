@@ -7,7 +7,7 @@
     sealed_secret_name: terminal-secret
     output_var: "{{ secret_item.output_name }}"
   loop:
-    - secret_value: "{{ vault_terminal_terminal_secret }}"
+    - secret_value: "{{ vault_terminal_secret }}"
       output_name: sealed_terminal_secret
   loop_control:
     loop_var: secret_item
