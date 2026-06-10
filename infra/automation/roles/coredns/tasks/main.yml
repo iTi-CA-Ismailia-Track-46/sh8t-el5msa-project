@@ -20,7 +20,7 @@
       {% for line in current_corefile.split('\n') %}
       {{ line }}
       {% if line.strip() == 'ready' %}
-          rewrite name regex (.*)\.sh8t-el5msa\.opik\.net apps-gateway-nginx.gateway.svc.cluster.local answer auto
+          rewrite name regex (.*)\.sh8t-el5msa\.opik\.net envoy-envoy-gateway-system-apps-gateway-e3229a93.envoy-gateway-system.svc.cluster.local answer auto
       {% endif %}
       {% endfor %}
   when: not rewrite_exists

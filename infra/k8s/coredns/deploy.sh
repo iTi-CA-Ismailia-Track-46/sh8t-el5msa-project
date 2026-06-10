@@ -16,7 +16,7 @@ fi
 
 echo "$COREFILE_DATA" | awk '/ready/ {
   print $0
-  print "        rewrite name regex (.*)\.sh8t-el5msa\.opik\.net apps-gateway-nginx.gateway.svc.cluster.local answer auto"
+  print "        rewrite name regex (.*)\.sh8t-el5msa\.opik\.net envoy-envoy-gateway-system-apps-gateway-e3229a93.envoy-gateway-system.svc.cluster.local answer auto"
   next
 }1' | kubectl apply -f -
 
