@@ -8,11 +8,14 @@ configFiles:
       },
       "storage": {
         "rootDirectory": "/var/lib/registry",
+        "gc": true,
+        "gcInterval": "24h",
         "retention": {
           "dryRun": false,
           "delay": "24h",
           "policies": [
             {
+              "repositories": ["**"],
               "deleteReferrers": true,
               "deleteUntagged": true,
               "keepTags": [
