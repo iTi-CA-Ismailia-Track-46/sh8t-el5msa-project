@@ -32,18 +32,11 @@
   loop_control:
     loop_var: root_certificates
 
-- name: Find certificates on the remote machine
-  find:
-    paths: "{{ work_dir }}/certs"
-    patterns: "*.yml"
-  register: remote_certs
-
-- name: Create certificates from directory
-  kubernetes.core.k8s:
-    state: present
-    src: "{{ item.path }}"
-  loop: "{{ remote_certs.files }}"
-
+- name: Apply certs
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+    search_dir: "{{ work_dir }}/certs"
+    
 - name: Wait for iti-ca certificate to be Ready
   kubernetes.core.k8s_info:
     api_version: cert-manager.io/v1
