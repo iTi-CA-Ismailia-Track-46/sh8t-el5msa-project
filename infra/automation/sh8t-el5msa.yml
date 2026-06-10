@@ -10,79 +10,79 @@
   vars_files:
     - vars/vault.yml
   roles:
-    # - name: Basic server setup
-    #   role: common
+    - name: Basic server setup
+      role: common
     - name: (Infra) Setup haproxy
       role: haproxy 
-    # - name: (Infra) Setup Cert-manager
-    #   role: cert-manager 
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/cert-manager"
-    # - name: (Infra) Setup Sealed Secrets
-    #   role: sealed-secrets
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/sealed-secrets"
-    # - name: (Infra) Setup reloader
-    #   role: reloader
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/reloader"
-    # - name: (Infra) Setup gVisor
-    #   role: gvisor
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/gvisor"
-    # - name: (Infra) Configure coredns
-    #   role: coredns
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/coredns"
-    # - name: (Infra) Configure kube-elasti
-    #   role: kube-elasti
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/kube-elasti"
-    # - name: (Infra) Setup gateway
-    #   role: gateway
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/gateway"
-    # - name: (Infra) Setup local-path provisioner
-    #   role: local-path
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/zot"
-    # - name: (Infra) Setup zot
-    #   role: zot
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/zot"
-    # - name: (Infra) Setup kaniko
-    #   role: kaniko
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/kaniko"
-    # - name: (Infra) Setup rustfs
-    #   role: rustfs
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/rustfs"
-    # - name: (Infra) Setup frontend-nginx
-    #   role: frontend-nginx
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/frontend-nginx"
-    # - name: (Infra) Setup databases
-    #   role: databases
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/databases"
-    # - name: (Infra) Setup observability
-    #   role: observability
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/observability"
-    # - name: (Infra) Setup apps
-    #   role: apps
-    #   vars:
-    #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/apps"
-    # - name: (Services) Setup auth service
-    #   role: auth
-    # - name: (Services) Setup crud service
-    #   role: crud
-    # - name: (Services) Setup frontend service
-      # role: frontend
-    # - name: (Services) Setup github service
-    #   role: github
-    # - name: (Services) Setup pipeline service
-    #   role: pipeline
-    # - name: (Services) Setup terminal service
-    #   role: terminal
+    - name: (Infra) Setup Cert-manager
+      role: cert-manager 
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/cert-manager"
+    - name: (Infra) Setup Sealed Secrets
+      role: sealed-secrets
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/sealed-secrets"
+    - name: (Infra) Setup reloader
+      role: reloader
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/reloader"
+    - name: (Infra) Setup gVisor
+      role: gvisor
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/gvisor"
+    - name: (Infra) Configure coredns
+      role: coredns
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/coredns"
+    - name: (Infra) Configure kube-elasti
+      role: kube-elasti
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/kube-elasti"
+    - name: (Infra) Setup gateway
+      role: gateway
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/gateway"
+    - name: (Infra) Setup local-path provisioner
+      role: local-path
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/zot"
+    - name: (Infra) Setup zot
+      role: zot
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/zot"
+    - name: (Infra) Setup kaniko
+      role: kaniko
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/kaniko"
+    - name: (Infra) Setup rustfs
+      role: rustfs
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/rustfs"
+    - name: (Infra) Setup frontend-nginx
+      role: frontend-nginx
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/frontend-nginx"
+    - name: (Infra) Setup databases
+      role: databases
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/databases"
+    - name: (Infra) Setup observability
+      role: observability
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/observability"
+    - name: (Infra) Setup apps
+      role: apps
+      vars:
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/apps"
+    - name: (Services) Setup auth service
+      role: auth
+    - name: (Services) Setup crud service
+      role: crud
+    - name: (Services) Setup frontend service
+      role: frontend
+    - name: (Services) Setup github service
+      role: github
+    - name: (Services) Setup pipeline service
+      role: pipeline
+    - name: (Services) Setup terminal service
+      role: terminal

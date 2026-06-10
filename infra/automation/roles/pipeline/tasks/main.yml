@@ -26,6 +26,13 @@
       MINIO_ACCESS_KEY: "{{ sealed_access_key.stdout }}"
       MINIO_SECRET_KEY: "{{ sealed_secret_key.stdout }}"
 
+- name: Copy iti-ca-secret to sh8t-el5msa
+  include_tasks: "{{ playbook_dir }}/shared/tasks/copy-secret.yml"
+  vars:
+    secret_name: iti-ca-secret
+    current_namespace: cert-manager
+    target_namespace: sh8t-el5msa
+
 - name: Build and push pipeline                                                                                                                                  
   include_tasks: "{{ playbook_dir }}/shared/tasks/build-and-push.yml"                                                                                                                                          
   vars:                                                                                                                                                             
