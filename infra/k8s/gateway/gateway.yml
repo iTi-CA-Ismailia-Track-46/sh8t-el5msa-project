@@ -12,7 +12,7 @@ spec:
       hostname: "*.sh8t-el5msa.opik.net"
       allowedRoutes:
         namespaces:
-          from: Same
+          from: All
     - name: https
       port: 443
       protocol: HTTPS
