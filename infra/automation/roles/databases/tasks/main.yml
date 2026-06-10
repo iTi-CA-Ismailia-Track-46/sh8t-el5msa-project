@@ -22,7 +22,7 @@
     state: present
     template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
   vars:
-    name: mysql-db-secret
+    sealed_secret_name: mysql-db-secret
     secret_namespace: databases
     encrypted_data:
       MYSQL_ROOT_PASSWORD: "{{ sealed_mysql_root_password.stdout }}"
