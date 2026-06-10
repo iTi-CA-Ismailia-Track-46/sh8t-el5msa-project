@@ -1,0 +1,38 @@
+
+- name: Encrypt terminal with kubeseal
+  include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
+  vars:
+    secret: "{{ secret_item.secret_value }}"
+    sealed_secret_namespace: sh8t-el5msa
+    sealed_secret_name: terminal-secret
+    output_var: "{{ secret_item.output_name }}"
+  loop:
+    - secret_value: "{{ vault_terminal_terminal_secret }}"
+      output_name: sealed_terminal_secret
+  loop_control:
+    loop_var: secret_item
+  no_log: true
+
+- name: Create terminal SealedSecret
+  kubernetes.core.k8s:
+    state: present
+    template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
+  vars:
+    sealed_secret_name: terminal-secret
+    secret_namespace: sh8t-el5msa
+    encrypted_data:
+      TERMINAL_SECRET: "{{ sealed_terminal_secret.stdout }}"
+
+- name: Build and push terminal                                                                                                                                  
+  include_tasks: "{{ playbook_dir }}/shared/tasks/build-and-push.yml"                                                                                                                                          
+  vars:                                                                                                                                                             
+    app_name: "terminal"
+    git_repo_url: "https://{{ vault_git_token }}@github.com/iTi-CA-Ismailia-Track-46/sh8t-el5msa-project.git"
+    root_directory: "services/terminal"
+    reference: "master"
+    registry_url: "zot.registry.svc.cluster.local:5000"
+
+- name: Apply service manifests
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+    search_dir: "{{ sh8t_el5msa_dir }}/services/terminal/k8s"

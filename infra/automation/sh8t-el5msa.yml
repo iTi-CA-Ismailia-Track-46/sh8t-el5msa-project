@@ -80,5 +80,7 @@
       # role: frontend
     # - name: (Services) Setup github service
     #   role: github
-    - name: (Services) Setup pipeline service
-      role: pipeline
+    # - name: (Services) Setup pipeline service
+    #   role: pipeline
+    - name: (Services) Setup terminal service
+      role: terminal
