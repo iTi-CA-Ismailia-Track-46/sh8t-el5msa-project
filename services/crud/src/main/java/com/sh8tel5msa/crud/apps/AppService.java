@@ -6,7 +6,6 @@ import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.auth.UserContext;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
-import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserService;
 import java.util.List;
 import java.util.Set;
@@ -27,18 +26,17 @@ public class AppService {
 
     @Transactional
     public App createApp(App app, List<EnvVar> envVars) {
-        String username = userContext.getUsername();
+        var user = userService.getCurrentUser();
+
         log.atInfo()
             .setMessage("Persisting application")
             .addKeyValue("action", "app_persist_requested")
-            .addKeyValue("username", username)
+            .addKeyValue("username", user.getUsername())
             .addKeyValue("app_name", app.getAppName())
             .addKeyValue("repo_url", app.getRepoUrl())
             .addKeyValue("branch", app.getBranch())
             .addKeyValue("env_var_count", envVars.size())
             .log();
-
-        User user = userService.getOrCreate(username);
 
         if (appRepository.existsByAppName(app.getAppName())) {
             throw new ResourceAlreadyExistsException(App.class);
@@ -52,7 +50,7 @@ public class AppService {
             .setMessage("Persisted application")
             .addKeyValue("action", "app_persist_completed")
             .addKeyValue("app_id", savedApp.getId())
-            .addKeyValue("username", username)
+            .addKeyValue("username", user.getUsername())
             .addKeyValue("app_name", savedApp.getAppName())
             .log();
         return savedApp;
