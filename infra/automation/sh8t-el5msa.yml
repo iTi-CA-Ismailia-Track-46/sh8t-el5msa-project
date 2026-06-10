@@ -74,5 +74,7 @@
     #     work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/apps"
     # - name: (Services) Setup auth service
     #   role: auth
-    - name: (Services) Setup crud service
-      role: crud
+    # - name: (Services) Setup crud service
+    #   role: crud
+    - name: (Services) Setup frontend service
+      role: frontend

@@ -1,0 +1,13 @@
+- name: Build and push frontend                                                                                                                                  
+  include_tasks: "{{ playbook_dir }}/shared/tasks/build-and-push.yml"                                                                                                                                          
+  vars:                                                                                                                                                             
+    app_name: "frontend"
+    git_repo_url: "https://{{ vault_git_token }}@github.com/iTi-CA-Ismailia-Track-46/sh8t-el5msa-project.git"
+    root_directory: "services/frontend"
+    reference: "master"
+    registry_url: "zot.registry.svc.cluster.local:5000"
+
+- name: Apply service manifests
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+    search_dir: "{{ sh8t_el5msa_dir }}/services/frontend/k8s"
