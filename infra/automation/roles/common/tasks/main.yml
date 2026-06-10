@@ -11,7 +11,21 @@
     - haproxy
     - gpg             # gVisor
     - ca-certificates # >
-  
+
+- name: Configure kernel parameters for inotify
+  ansible.posix.sysctl:
+    name: "{{ inotify.key }}"
+    value: "{{ inotify.value }}"
+    state: present
+    reload: yes
+  loop:
+    - key: 'fs.inotify.max_user_instances'
+      value: '1024'
+    - key: 'fs.inotify.max_user_watches'
+      value: '524288'
+  loop_control:
+    loop_var: inotify
+
 - name: clone sh8t-el5msa project
   git:
     repo: "https://{{ vault_git_token }}@github.com/iTi-CA-Ismailia-Track-46/sh8t-el5msa-project.git"

@@ -1,5 +1,5 @@
 - name: Setup sh8t-el5msa platform
-  hosts: servers
+  hosts: server
   become: yes
   gather_facts: yes
   module_defaults:
