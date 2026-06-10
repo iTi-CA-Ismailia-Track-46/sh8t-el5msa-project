@@ -1,5 +1,19 @@
+- name: Ensure APT keyrings directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+  become: true
+
+- name: Download gVisor APT GPG key
+  ansible.builtin.get_url:
+    url: "https://gvisor.dev/archive.key"
+    dest: /etc/apt/keyrings/gvisor.asc
+    mode: '0644'
+  become: true
+
 - name: Setup gVisor signed-by APT repository (Deb822 format)
-  deb822_repository:
+  ansible.builtin.deb822_repository:
     name: gvisor
     state: present
     types: [deb]
@@ -7,10 +21,11 @@
     suites: [release]
     components: [main]
     architectures: "{{ ansible_facts['architecture'] if ansible_facts['architecture'] != 'x86_64' else 'amd64' }}"
+    signed_by: "/etc/apt/keyrings/gvisor.asc"
   become: true
 
 - name: Install gVisor (runsc)
-  apt:
+  ansible.builtin.apt:
     name: runsc
     state: present
     update_cache: true
