@@ -37,9 +37,9 @@
   loop:
     - secret_value: "{{ vault_crud_db }}"
       output_name: sealed_crud_db
-    - secret_value: "{{ vault_crud_db_username }}"
+    - secret_value: "{{ vault_spring_datasource_username }}"
       output_name: sealed_crud_db_username
-    - secret_value: "{{ vault_crud_db_password }}"
+    - secret_value: "{{ vault_spring_datasource_password }}"
       output_name: sealed_crud_db_password
   loop_control:
     loop_var: secret_item
