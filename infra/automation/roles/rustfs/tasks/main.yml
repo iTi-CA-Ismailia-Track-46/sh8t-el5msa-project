@@ -1,26 +1,3 @@
-- name: Add Stakater Helm repository
-  kubernetes.core.helm_repository:
-    name: rustfs
-    repo_url: "https://rustfs.github.io/helm/"
-
-- name: Update Helm repositories
-  kubernetes.core.helm_repository:
-    name: rustfs
-    repo_url: "https://rustfs.github.io/helm/"
-    force_update: true
-
-- name: Install Rustfs Helm chart
-  kubernetes.core.helm:
-    name: rustfs
-    chart_ref: rustfs/rustfs
-    release_namespace: storage
-    create_namespace: true
-    values_files: "{{ work_dir }}/helm.yml"
-
-- name: Apply Rustfs httpRoute manifest
-  kubernetes.core.k8s:
-    state: present
-    src: "{{ work_dir }}/httproute.yml"
 
 - name: Encrypt rustfs with kubeseal
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
@@ -48,6 +25,30 @@
     encrypted_data:
       RUSTFS_ACCESS_KEY: "{{ sealed_access_key.stdout }}"
       RUSTFS_SECRET_KEY: "{{ sealed_secret_key.stdout }}"
+
+- name: Add Stakater Helm repository
+  kubernetes.core.helm_repository:
+    name: rustfs
+    repo_url: "https://rustfs.github.io/helm/"
+
+- name: Update Helm repositories
+  kubernetes.core.helm_repository:
+    name: rustfs
+    repo_url: "https://rustfs.github.io/helm/"
+    force_update: true
+
+- name: Install Rustfs Helm chart
+  kubernetes.core.helm:
+    name: rustfs
+    chart_ref: rustfs/rustfs
+    release_namespace: storage
+    create_namespace: true
+    values_files: "{{ work_dir }}/helm.yml"
+
+- name: Apply Rustfs httpRoute manifest
+  kubernetes.core.k8s:
+    state: present
+    src: "{{ work_dir }}/httproute.yml"
 
 - name: Create necessary buckets
   include_tasks: "{{ role_path }}/tasks/buckets.yml"

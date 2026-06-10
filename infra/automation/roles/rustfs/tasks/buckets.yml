@@ -6,6 +6,13 @@
     namespace: storage
   register: rustfs_svc
 
+- name: Wait for RustFS port 9000 to be reachable
+  wait_for:
+    host: "{{ rustfs_svc.resources[0].spec.clusterIP }}"
+    port: 9000
+    timeout: 120
+    delay: 10
+    
 - name: Create buckets
   amazon.aws.s3_bucket:
     name: "{{ item }}"
