@@ -12,6 +12,8 @@
   roles:
     # - name: Basic server setup
     #   role: common
+    - name: (Infra) Setup haproxy
+      role: haproxy 
     # - name: (Infra) Setup Cert-manager
     #   role: cert-manager 
     #   vars:
@@ -82,5 +84,5 @@
     #   role: github
     # - name: (Services) Setup pipeline service
     #   role: pipeline
-    - name: (Services) Setup terminal service
-      role: terminal
+    # - name: (Services) Setup terminal service
+    #   role: terminal
