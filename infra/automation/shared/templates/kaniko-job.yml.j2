@@ -5,7 +5,7 @@ metadata:
   namespace: build-pipeline
 spec:
   ttlSecondsAfterFinished: 120
-  activeDeadlineSeconds: {{ active_deadline_seconds | default(600) }}
+  activeDeadlineSeconds: {{ active_deadline_seconds | default(900) }}
   template:
     metadata:
       labels:
