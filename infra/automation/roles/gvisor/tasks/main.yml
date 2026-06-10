@@ -6,8 +6,7 @@
     uris: "https://storage.googleapis.com/gvisor/releases"
     suites: [release]
     components: [main]
-    architectures: "{{ ansible_architecture if ansible_architecture != 'x86_64' else 'amd64' }}"
-    signed_by: "https://gvisor.dev/archive.key"
+    architectures: "{{ ansible_facts['architecture'] if ansible_facts['architecture'] != 'x86_64' else 'amd64' }}"
   become: true
 
 - name: Install gVisor (runsc)
