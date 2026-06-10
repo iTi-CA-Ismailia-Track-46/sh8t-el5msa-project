@@ -2,7 +2,7 @@
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
   vars:
     secret: "{{ secret_item.secret_value }}"
-    namespace: sh8t-el5msa
+    sealed_secret_namespace: sh8t-el5msa
     sealed_secret_name: crud-secrets
     output_var: "{{ secret_item.output_name }}"
   loop:
@@ -31,7 +31,7 @@
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
   vars:
     secret: "{{ secret_item.secret_value }}"
-    namespace: sh8t-el5msa
+    sealed_secret_namespace: sh8t-el5msa
     sealed_secret_name: postgres-credentials
     output_var: "{{ secret_item.output_name }}"
   loop:

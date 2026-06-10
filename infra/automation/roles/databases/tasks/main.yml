@@ -7,7 +7,7 @@
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
   vars:
     secret: "{{ vault_mysql_root_password }}"
-    namespace: databases
+    sealed_secret_namespace: databases
     sealed_secret_name: mysql-db-secret
     output_var: sealed_mysql_root_password
 
@@ -25,7 +25,7 @@
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
   vars:
     secret: "{{ item.secret_value }}"
-    namespace: databases
+    sealed_secret_namespace: databases
     sealed_secret_name: postgres-db-secret
     output_var: "{{ item.output_name }}"
   loop:

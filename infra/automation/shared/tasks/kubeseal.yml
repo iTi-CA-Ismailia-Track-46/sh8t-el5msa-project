@@ -1,6 +1,6 @@
 - name: Encrypt secret with kubeseal
   shell: |
-    echo -n "{{ secret }}" | kubeseal --raw --from-file=/dev/stdin --namespace {{ namespace }} --name {{ sealed_secret_name }} --kubeconfig {{ kubeconfig }}
+    echo -n "{{ secret }}" | kubeseal --raw --from-file=/dev/stdin --namespace {{ sealed_secret_namespace }} --name {{ sealed_secret_name }} --kubeconfig {{ kubeconfig }}
   changed_when: false
   register: kubeseal_output
 

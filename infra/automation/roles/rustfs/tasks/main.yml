@@ -26,7 +26,7 @@
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
   vars:
     secret: "{{ vault_rustfs_access_key }}"
-    namespace: storage
+    sealed_secret_namespace: storage
     sealed_secret_name: rustfs-auth
     output_var: sealed_access_key
 
@@ -34,7 +34,7 @@
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
   vars:
     secret: "{{ vault_rustfs_secret_key }}"
-    namespace: storage
+    sealed_secret_namespace: storage
     sealed_secret_name: rustfs-auth
     output_var: sealed_secret_key
 
