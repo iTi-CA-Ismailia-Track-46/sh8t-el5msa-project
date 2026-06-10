@@ -14,6 +14,7 @@
       output_name: sealed_spring_datasource_username
   loop_control:
     loop_var: secret_item
+  no_log: true
 
 - name: Create crud SealedSecret
   kubernetes.core.k8s:
@@ -43,6 +44,7 @@
       output_name: sealed_crud_db_password
   loop_control:
     loop_var: secret_item
+  no_log: true
 
 - name: Create crud db SealedSecret
   kubernetes.core.k8s:

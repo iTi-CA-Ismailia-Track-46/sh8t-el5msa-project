@@ -12,6 +12,7 @@
       output_name: sealed_refresh_token_secret
   loop_control:
     loop_var: secret_item
+  no_log: true
 
 - name: Create auth SealedSecret
   kubernetes.core.k8s:

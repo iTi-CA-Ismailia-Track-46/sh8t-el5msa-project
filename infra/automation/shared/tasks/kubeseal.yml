@@ -3,7 +3,9 @@
     echo -n "{{ secret }}" | kubeseal --raw --from-file=/dev/stdin --namespace {{ sealed_secret_namespace }} --name {{ sealed_secret_name }} --kubeconfig {{ kubeconfig }}
   changed_when: false
   register: kubeseal_output
+  no_log: true
 
 - name: Dynamically set the requested variable
   set_fact:
     "{{ output_var }}": "{{ kubeseal_output }}"
+  no_log: true

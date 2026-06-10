@@ -25,18 +25,30 @@
 - name: Encrypt RUSTFS_ACCESS_KEY with kubeseal
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
   vars:
-    secret: "{{ vault_rustfs_access_key }}"
+    secret: "{{ secret_name.secret_value }}"
     sealed_secret_namespace: storage
     sealed_secret_name: rustfs-auth
-    output_var: sealed_access_key
+    output_var: "{{ secret_name.output_name }}"
+  loop:
+    - secret_value: "{{ vault_rustfs_access_key }}"
+      output_name: sealed_access_key
+  loop_control:
+    loop_var: secret_item
+  no_log: true
 
 - name: Encrypt RUSTFS_SECRET_KEY with kubeseal
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
   vars:
-    secret: "{{ vault_rustfs_secret_key }}"
+    secret: "{{ secret_name.secret_value }}"
     sealed_secret_namespace: storage
     sealed_secret_name: rustfs-auth
-    output_var: sealed_secret_key
+    output_var: "{{ secret_name.output_name }}"
+  loop:
+    - secret_value: "{{ vault_rustfs_secret_key }}"
+      output_name: sealed_secret_key
+  loop_control:
+    loop_var: secret_item
+  no_log: true
 
 - name: Create rustfs SealedSecret
   kubernetes.core.k8s:

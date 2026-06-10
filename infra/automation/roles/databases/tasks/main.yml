@@ -6,10 +6,16 @@
 - name: Encrypt MYSQL_ROOT_PASSWORD with kubeseal
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
   vars:
-    secret: "{{ vault_mysql_root_password }}"
+    secret: "{{ secret_item.secret_value }}"
     sealed_secret_namespace: databases
     sealed_secret_name: mysql-db-secret
-    output_var: sealed_mysql_root_password
+    output_var: "{{ secret_item.output_name}}"
+  loop:
+    - secret_value: "{{ vault_mysql_root_password }}"
+      output_name: sealed_mysql_root_password
+  loop_control:
+    loop_var: secret_item
+  no_log: true
 
 - name: Create MYSQL SealedSecret
   kubernetes.core.k8s:
@@ -24,15 +30,18 @@
 - name: Encrypt Postgres secrets with kubeseal
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
   vars:
-    secret: "{{ item.secret_value }}"
+    secret: "{{ secret_item.secret_value }}"
     sealed_secret_namespace: databases
     sealed_secret_name: postgres-db-secret
-    output_var: "{{ item.output_name }}"
+    output_var: "{{ secret_item.output_name }}"
   loop:
     - secret_value: "{{ vault_postgres_password }}"
       output_name: sealed_postgres_password
     - secret_value: "{{ vault_postgres_user }}"
       output_name: sealed_postgres_user
+  loop_control:
+    loop_var: secret_item
+  no_log: true
 
 - name: Create POSTGRES SealedSecret
   kubernetes.core.k8s:

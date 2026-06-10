@@ -10,6 +10,7 @@
       output_name: sealed_github_webhook_secret
   loop_control:
     loop_var: secret_item
+  no_log: true
 
 - name: Create github SealedSecret
   kubernetes.core.k8s:
@@ -33,6 +34,7 @@
       output_name: sealed_github_private_key
   loop_control:
     loop_var: secret_item
+  no_log: true
 
 - name: Create github SealedSecret
   kubernetes.core.k8s:
