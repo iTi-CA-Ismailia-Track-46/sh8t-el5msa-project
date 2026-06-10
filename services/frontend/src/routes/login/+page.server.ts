@@ -2,9 +2,10 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { login } from '$lib/api/auth';
 import { ApiError } from '$lib/api/error';
-import { setAuthCookies } from '$lib/auth/cookies';
+import { setAuthCookies, clearAuthCookies } from '$lib/auth/cookies';
 import { redirectIfAuthenticated } from '$lib/auth/guards';
 import { writeLog } from '$lib/server/logger';
+import { getOrCreateUser } from '$lib/api/user';
 
 export const load: PageServerLoad = async (event) => {
 	redirectIfAuthenticated(event);
@@ -43,7 +44,33 @@ export const actions: Actions = {
 			}
 
 			setAuthCookies(event.cookies, response.data);
+			event.locals.token = response.data.accessToken;
 			writeLog('info', { message: 'Login successful, cookies set', userName });
+			try {
+				await getOrCreateUser(event.locals.api);
+				writeLog('info', { message: 'User checked/created successfully', userName });
+			} catch (err) {
+				if (err instanceof ApiError) {
+					writeLog('error', {
+						message: 'Failed to check/create user after login',
+						userName,
+						status: err.status,
+						detail: JSON.stringify(err.detail)
+					});
+				} else {
+					writeLog('error', {
+						message: 'Unexpected error during user check/creation after login',
+						userName,
+						error: err instanceof Error ? err.message : String(err),
+						stack: err instanceof Error ? err.stack : undefined
+					});
+				}
+				// Clear the cookies that were just set, as the login process is not complete.
+				clearAuthCookies(event.cookies);
+				return fail(500, {
+					message: 'An error occurred while finalizing your login. Please try again.'
+				});
+			}
 		} catch (err) {
 			if (err instanceof ApiError) {
 				writeLog('error', {
