@@ -9,6 +9,7 @@
     - htop
     - tree
     - haproxy
+    - podman
     - gpg             # gVisor
     - ca-certificates # >
 
