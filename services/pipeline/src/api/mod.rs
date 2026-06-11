@@ -147,7 +147,7 @@ pub async fn create_router(config: Config) -> anyhow::Result<Router> {
 
     Ok(Router::new()
         .route("/deploy", post(handlers::deploy_handler))
-        .route("/apps/:appName", delete(handlers::delete_app_handler))
+        .route("/apps/{appName}", delete(handlers::delete_app_handler))
         .route("/healthz", get(handlers::healthz_handler))
         .route("/readyz", get(handlers::readyz_handler))
         .route(
