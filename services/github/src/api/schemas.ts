@@ -1,26 +1,22 @@
 import { z } from '@hono/zod-openapi';
 
-export const SuccessResponseSchema = z.object({
-	success: z.boolean().openapi({ example: true })
-});
-
 export const ErrorResponseSchema = z.object({
 	error: z.string()
 });
 
 export const VerifyRepoRequestSchema = z.object({
 	repoUrl: z.url(),
-	branch: z.string().optional().default('main')
+	branch: z.string().default('main')
 });
 
-export const VerifyRepoResponseSchema = SuccessResponseSchema.extend({
+export const VerifyRepoResponseSchema = z.object({
 	commitSha: z.string(),
 	commitMessage: z.string(),
 	authorName: z.string().optional(),
 	authorAvatarUrl: z.url().optional()
 });
 
-export const GetRepositoriesResponseSchema = SuccessResponseSchema.extend({
+export const GetRepositoriesResponseSchema = z.object({
 	repositories: z.array(
 		z.object({
 			repoUrl: z.url(),
@@ -30,7 +26,7 @@ export const GetRepositoriesResponseSchema = SuccessResponseSchema.extend({
 	)
 });
 
-export const GetUserResponseSchema = SuccessResponseSchema.extend({
+export const GetUserResponseSchema = z.object({
 	user: z.object({
 		name: z.string(),
 		avatarUrl: z.url(),
@@ -42,7 +38,7 @@ export const GetTokenRequestSchema = z.object({
 	repoUrl: z.url()
 });
 
-export const GetTokenResponseSchema = SuccessResponseSchema.extend({
+export const GetTokenResponseSchema = z.object({
 	token: z.string(),
 	expiresAt: z.iso.datetime()
 });

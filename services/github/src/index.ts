@@ -1,9 +1,10 @@
-import 'dotenv/config';
+import { Scalar } from '@scalar/hono-api-reference';
 import { logger } from './util/logger';
 import { api } from './api/index';
 import { correlationIdMiddleware, requestLogger } from './api/middlewares';
 import type { AppBindings } from './util/types';
 import { OpenAPIHono } from '@hono/zod-openapi';
+import { githubWebhook, health } from './api/handlers';
 
 const PORT = Number(process.env.PORT) || 3001;
 
@@ -12,7 +13,30 @@ const app = new OpenAPIHono<AppBindings>();
 app.use(correlationIdMiddleware);
 app.use(requestLogger);
 
-app.route('/', api);
+app.route('/internal', api);
+
+// Routes
+app.get('/health', health);
+app.post('/webhook/github', githubWebhook);
+
+// OpenAPI JSON
+app.doc('/openapi.json', {
+	openapi: '3.0.0',
+	info: {
+		version: '1.0.0',
+		title: 'GitHub Apps Webhook Service'
+	}
+});
+
+// Scalar UI
+app.get(
+	'/docs',
+	Scalar({
+		spec: {
+			url: '/openapi.json'
+		}
+	})
+);
 
 app.onError((err, c) => {
 	const log = c.get('log') ?? logger;

@@ -19,7 +19,7 @@ export const verifyRepo: AppRouteHandler<routes.VerifyRepoRoute> = async (c) => 
 	const repoMatch = repoUrl.match(/github\.com\/([^\/]+)\/([^\/\.]+)/);
 	if (!repoMatch) {
 		log.warn({ repoUrl }, 'Invalid GitHub repository URL');
-		return c.json({ error: 'Invalid GitHub repository URL', success: false }, 400);
+		return c.json({ error: 'Invalid GitHub repository URL' }, 400);
 	}
 
 	const [, owner, repo] = repoMatch;
@@ -47,7 +47,6 @@ export const verifyRepo: AppRouteHandler<routes.VerifyRepoRoute> = async (c) => 
 		const commitSha = branchData.commit.sha;
 
 		const verifyResponse = {
-			success: true,
 			commitSha,
 			commitMessage: branchData.commit.commit.message,
 			...(branchData.commit.author && {
@@ -57,14 +56,13 @@ export const verifyRepo: AppRouteHandler<routes.VerifyRepoRoute> = async (c) => 
 		};
 		log.info({ repoFullName, branch, commitSha }, 'Repository verified successfully');
 
-		return c.json({ ...verifyResponse, success: true }, 200);
+		return c.json({ ...verifyResponse }, 200);
 	} catch (err: any) {
 		if (err.status === 404) {
 			log.warn({ repoFullName }, 'No installation found with access to repository');
 			return c.json(
 				{
-					error: 'GitHub App is not installed on this repository or repository does not exist',
-					success: false
+					error: 'GitHub App is not installed on this repository or repository does not exist'
 				},
 				403
 			);
@@ -73,8 +71,7 @@ export const verifyRepo: AppRouteHandler<routes.VerifyRepoRoute> = async (c) => 
 		log.error({ err, repoFullName, branch }, 'Unexpected error during repository verification');
 		return c.json(
 			{
-				error: 'Failed to verify repository access',
-				success: false
+				error: 'Failed to verify repository access'
 			},
 			500
 		);
@@ -113,7 +110,7 @@ export const getRepositories: AppRouteHandler<routes.GetRepositoriesRoute> = asy
 		);
 
 		log.info({ installationId, repoCount: repos.length }, 'Repositories fetched successfully');
-		return c.json({ success: true, repositories: repos }, 200);
+		return c.json({ repositories: repos }, 200);
 	} catch (err: any) {
 		log.error({ err, status: err.status, message: err.message }, 'Error fetching repositories');
 		// 401 happens if a user uninstalled their GitHub app (and old installationId is still in db)
@@ -122,8 +119,7 @@ export const getRepositories: AppRouteHandler<routes.GetRepositoriesRoute> = asy
 			log.warn({ installationId }, 'No installation found for installationId');
 			return c.json(
 				{
-					error: 'GitHub App is not installed for this user or organization',
-					success: false
+					error: 'GitHub App is not installed for this user or organization'
 				},
 				403
 			);
@@ -132,8 +128,7 @@ export const getRepositories: AppRouteHandler<routes.GetRepositoriesRoute> = asy
 		log.error({ err, installationId }, 'Unexpected error fetching repositories');
 		return c.json(
 			{
-				error: 'Failed to fetch repositories',
-				success: false
+				error: 'Failed to fetch repositories'
 			},
 			500
 		);
@@ -159,7 +154,7 @@ export const getUser: AppRouteHandler<routes.GetUserRoute> = async (c) => {
 
 		if (!installation.account) {
 			log.warn({ installationId }, 'Installation has no associated account');
-			return c.json({ error: 'Installation account not found', success: false }, 404);
+			return c.json({ error: 'Installation account not found' }, 404);
 		}
 
 		const { account } = installation;
@@ -179,15 +174,15 @@ export const getUser: AppRouteHandler<routes.GetUserRoute> = async (c) => {
 					};
 
 		log.info({ installationId, login: user.name }, 'User data fetched successfully');
-		return c.json({ success: true, user }, 200);
+		return c.json({ user }, 200);
 	} catch (err: any) {
 		if (err.status === 404) {
 			log.warn({ installationId }, 'Installation not found');
-			return c.json({ error: 'Installation not found', success: false }, 404);
+			return c.json({ error: 'Installation not found' }, 404);
 		}
 
 		log.error({ err, installationId }, 'Unexpected error fetching user data');
-		return c.json({ error: 'Failed to fetch user data', success: false }, 500);
+		return c.json({ error: 'Failed to fetch user data' }, 500);
 	}
 };
 
@@ -205,7 +200,7 @@ export const getToken: AppRouteHandler<routes.GetTokenRoute> = async (c) => {
 	const repoMatch = repoUrl.match(/github\.com\/([^\/]+)\/([^\/\.]+)/);
 	if (!repoMatch) {
 		log.warn({ repoUrl }, 'Invalid GitHub repository URL');
-		return c.json({ error: 'Invalid GitHub repository URL', success: false }, 400);
+		return c.json({ error: 'Invalid GitHub repository URL' }, 400);
 	}
 
 	const [, owner, repo] = repoMatch;
@@ -233,7 +228,6 @@ export const getToken: AppRouteHandler<routes.GetTokenRoute> = async (c) => {
 
 		return c.json(
 			{
-				success: true,
 				token: tokenData.token,
 				expiresAt: tokenData.expires_at
 			},
@@ -244,8 +238,7 @@ export const getToken: AppRouteHandler<routes.GetTokenRoute> = async (c) => {
 			log.warn({ repoFullName }, 'No installation found with access to repository');
 			return c.json(
 				{
-					error: 'GitHub App is not installed on this repository',
-					success: false
+					error: 'GitHub App is not installed on this repository'
 				},
 				403
 			);
@@ -254,8 +247,7 @@ export const getToken: AppRouteHandler<routes.GetTokenRoute> = async (c) => {
 		log.error({ err, repoFullName }, 'Unexpected error generating installation token');
 		return c.json(
 			{
-				error: 'Failed to generate installation token',
-				success: false
+				error: 'Failed to generate installation token'
 			},
 			500
 		);
@@ -285,7 +277,7 @@ export const githubWebhook = async (c: Context<AppBindings>) => {
 			payload: body
 		});
 
-		return c.json({ success: true, message: 'Webhook received and processed' });
+		return c.json({ message: 'Webhook received and processed' });
 	} catch (err) {
 		log.warn({ err, deliveryId }, 'Webhook verification failed');
 		return c.json({ error: 'Webhook verification failed' }, 401);

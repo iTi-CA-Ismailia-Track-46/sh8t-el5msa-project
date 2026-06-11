@@ -14,8 +14,9 @@ import com.sh8tel5msa.crud.common.storage.StorageService;
 import com.sh8tel5msa.crud.databases.DatabaseMapper;
 import com.sh8tel5msa.crud.databases.DatabaseService;
 import com.sh8tel5msa.crud.github.GitHubService;
-import com.sh8tel5msa.crud.github.VerifyRequestDto;
-import com.sh8tel5msa.crud.github.VerifyResponseDto;
+import com.sh8tel5msa.crud.github.dto.InternalGithubVerifyPost400Response;
+import com.sh8tel5msa.crud.github.dto.InternalGithubVerifyPostRequest;
+import java.net.URI;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -105,10 +106,16 @@ public class AppLifecycleOrchestrator {
             .log();
 
         try {
+            var verifyRequest = new InternalGithubVerifyPostRequest(
+                URI.create(app.getRepoUrl())
+            );
+
+            verifyRequest.setBranch(branch);
+
             // WebClient throws on error, need to catch and handle manually
             var verifyResponse = gitHubService.verify(
                 CorrelationIdContext.getOrCreate(),
-                new VerifyRequestDto(app.getRepoUrl(), app.getBranch())
+                verifyRequest
             );
 
             var successBody = verifyResponse.getBody();
@@ -117,7 +124,7 @@ public class AppLifecycleOrchestrator {
                 .setMessage("GitHub verification succeeded")
                 .addKeyValue("action", "provision_app_github_verify_success")
                 .addKeyValue("app_name", app.getAppName())
-                .addKeyValue("commit_sha", successBody.commitSha())
+                .addKeyValue("commit_sha", successBody.getCommitSha())
                 .log();
 
             var newApp = appService.createApp(app, envVars);
@@ -131,10 +138,10 @@ public class AppLifecycleOrchestrator {
             var deployment = deploymentOrchestrator.startDeployment(
                 newApp,
                 TriggerType.INITIAL,
-                successBody.commitSha(),
-                successBody.commitMessage(),
-                successBody.authorName(),
-                successBody.authorAvatarUrl()
+                successBody.getCommitSha(),
+                successBody.getCommitMessage(),
+                successBody.getAuthorName(),
+                successBody.getAuthorAvatarUrl().toString()
             );
 
             log.atInfo()
@@ -146,15 +153,17 @@ public class AppLifecycleOrchestrator {
             return new AppProvisionResult(app, deployment);
         } catch (WebClientResponseException e) {
             if (e.getStatusCode().is4xxClientError()) {
-                var errorBody = e.getResponseBodyAs(VerifyResponseDto.class);
+                var errorBody = e.getResponseBodyAs(
+                    InternalGithubVerifyPost400Response.class
+                );
 
                 log.atWarn()
                     .setMessage("GitHub verification failed")
                     .addKeyValue("action", "provision_app_github_verify_failed")
                     .addKeyValue("app_name", app.getAppName())
-                    .addKeyValue("error", errorBody.error())
+                    .addKeyValue("error", errorBody.getError())
                     .log();
-                throw new GitHubValidationException(errorBody.error());
+                throw new GitHubValidationException(errorBody.getError());
             }
 
             throw e;

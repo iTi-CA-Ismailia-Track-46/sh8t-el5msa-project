@@ -3,6 +3,7 @@ package com.sh8tel5msa.crud.github;
 import com.sh8tel5msa.crud.common.errors.ErrorResponses;
 import com.sh8tel5msa.crud.common.errors.GitHubValidationException;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
+import com.sh8tel5msa.crud.github.dto.InternalGithubRepositoriesGet200ResponseRepositoriesInner;
 import com.sh8tel5msa.crud.users.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -15,7 +16,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -62,7 +62,9 @@ public class GitHubController {
             ),
         }
     )
-    public List<GetRepositoriesItemDto> getRepos() {
+    public List<
+        InternalGithubRepositoriesGet200ResponseRepositoriesInner
+    > getRepos() {
         var user = userService.getCurrentUser();
         log.atInfo()
             .setMessage("Fetching repositories for user")
@@ -95,7 +97,7 @@ public class GitHubController {
                     user.getGithubInstallationId()
                 )
                 .getBody()
-                .repositories();
+                .getRepositories();
 
             log.atInfo()
                 .setMessage("Successfully fetched repositories")
@@ -165,7 +167,7 @@ public class GitHubController {
             .log();
 
         try {
-            ResponseEntity<GetUserResponseDto> response = gitHubService.getUser(
+            var response = gitHubService.getUser(
                 CorrelationIdContext.getOrCreate(),
                 request.installationId()
             );
@@ -174,8 +176,8 @@ public class GitHubController {
 
             userService.updateUserInfo(
                 request.installationId(),
-                responseBody.user().name(),
-                responseBody.user().avatarUrl()
+                responseBody.getUser().getName(),
+                responseBody.getUser().getAvatarUrl().toString()
             );
 
             log.atInfo()

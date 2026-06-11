@@ -12,7 +12,8 @@ import {
 
 export const verifyRepo = createRoute({
 	method: 'post',
-	path: '/internal/github/verify',
+	summary: 'Verify repo ownership',
+	path: '/github/verify',
 	request: {
 		body: {
 			content: {
@@ -60,7 +61,8 @@ export const verifyRepo = createRoute({
 
 export const getRepositories = createRoute({
 	method: 'get',
-	path: '/internal/github/repositories',
+	summary: 'Get user repositories',
+	path: '/github/repositories',
 	request: {
 		query: z.object({
 			installationId: z.string()
@@ -104,7 +106,8 @@ export const getRepositories = createRoute({
 
 export const getUser = createRoute({
 	method: 'get',
-	path: '/internal/github/user',
+	summary: 'Get GitHub user details',
+	path: '/github/user',
 	request: {
 		query: z.object({
 			installationId: z.string()
@@ -148,7 +151,8 @@ export const getUser = createRoute({
 
 export const getToken = createRoute({
 	method: 'post',
-	path: '/internal/github/token',
+	summary: 'Get GitHub token',
+	path: '/github/token',
 	request: {
 		body: {
 			content: {
