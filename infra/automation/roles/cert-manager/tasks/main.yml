@@ -22,15 +22,10 @@
   retries: 15
   delay: 10
 
-- name: Create issuers
-  kubernetes.core.k8s:
-    state: present
-    src: "{{ work_dir }}/{{ root_certificates }}"
-  loop:
-    - main-issuer.yml
-    - iti-issuer.yml
-  loop_control:
-    loop_var: root_certificates
+- name: Apply issuers
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+    search_dir: "{{ work_dir }}"
 
 - name: Apply certs
   include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
