@@ -42,8 +42,6 @@ public interface AppMapper {
     @Mapping(target = "outDir", source = "dto", qualifiedByName = "mapOutDir")
 
     // Auto-filled by pipeline service
-    @Mapping(target = "currentJobName", ignore = true)
-    @Mapping(target = "currentSha", ignore = true)
     App fromDto(AppDto dto);
 
     // Relations
@@ -66,8 +64,6 @@ public interface AppMapper {
     @Mapping(target = "outDir", source = "dto", qualifiedByName = "mapOutDir")
 
     // Auto-filled by pipeline service
-    @Mapping(target = "currentJobName", ignore = true)
-    @Mapping(target = "currentSha", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "url", ignore = true)
 
@@ -83,8 +79,6 @@ public interface AppMapper {
     @Mapping(target = "user", ignore = true)
 
     // Auto-filled by pipeline service
-    @Mapping(target = "currentJobName", ignore = true)
-    @Mapping(target = "currentSha", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "url", ignore = true)
 

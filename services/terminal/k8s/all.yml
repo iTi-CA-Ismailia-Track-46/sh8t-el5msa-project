@@ -126,7 +126,7 @@ spec:
     - terminal.internal.sh8t-el5msa.opik.net
   parentRefs:
     - name: apps-gateway
-      namespace: gateway
+      namespace: envoy-gateway-system
   rules:
     - matches:
         - path:

@@ -8,7 +8,7 @@ spec:
     - github.internal.sh8t-el5msa.opik.net
   parentRefs:
     - name: apps-gateway
-      namespace: gateway
+      namespace: envoy-gateway-system
   rules:
     # Hides internal routes from public access using domain name
     - matches:

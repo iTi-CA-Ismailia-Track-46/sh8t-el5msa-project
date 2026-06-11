@@ -206,7 +206,7 @@ public class AppDeploymentController {
         var deployment = deploymentOrchestrator.startDeployment(
             app,
             TriggerType.MANUAL,
-            app.getCurrentSha(),
+            latestDeployment.getCommitSha(),
             latestDeployment.getCommitMessage(),
             latestDeployment.getAuthorName(),
             latestDeployment.getAuthorAvatarUrl()

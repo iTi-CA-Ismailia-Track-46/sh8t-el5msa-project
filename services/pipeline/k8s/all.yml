@@ -70,6 +70,7 @@ data:
   RUST_LOG: "info"
   APP_PORT: "6969"
   REGISTRY_URL: "zot.registry.svc.cluster.local:5000"
+  REGISTRY_CA_PATH: "/etc/ssl/custom-certs/tls.crt"
   BUILD_NAMESPACE: "build-pipeline"
   MAX_BUILD_SECONDS: "300"
   DEPLOYMENT_WAIT_TIMEOUT: "300"
@@ -126,6 +127,10 @@ spec:
                 name: pipeline-config
             - secretRef:
                 name: pipeline-minio-secret
+          volumeMounts:
+            - name: zot-ca-volume
+              mountPath: "/etc/ssl/custom-certs"
+              readOnly: true
           livenessProbe:
             httpGet:
               path: /healthz
@@ -138,6 +143,10 @@ spec:
               port: http
             initialDelaySeconds: 5
             periodSeconds: 10
+      volumes:
+        - name: zot-ca-volume
+          secret:
+            secretName: iti-ca-secret
 ---
 apiVersion: v1
 kind: Service

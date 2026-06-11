@@ -1,11 +1,14 @@
-use crate::{clients::{CrudApiClient, GitHubApiClient}, config::Config};
+use crate::{
+    clients::{CrudApiClient, GitHubApiClient, RegistryApiClient},
+    config::Config,
+};
 use axum::{
     Router,
     extract::Request,
     http::HeaderValue,
     middleware::{self, Next},
     response::Response,
-    routing::{get, post},
+    routing::{delete, get, post},
 };
 use std::time::Instant;
 use tracing::{debug, error, info, warn};
@@ -14,7 +17,7 @@ use utoipa_scalar::{Scalar, Servable};
 use uuid::Uuid;
 
 pub mod dtos;
-mod errors;
+pub mod errors;
 mod handlers;
 
 #[derive(OpenApi)]
@@ -22,7 +25,8 @@ mod handlers;
     paths(
         handlers::deploy_handler,
         handlers::healthz_handler,
-        handlers::readyz_handler
+        handlers::readyz_handler,
+        handlers::delete_app_handler
     ),
     components(schemas(
         dtos::EnvVarDto,
@@ -47,7 +51,8 @@ pub struct Context {
     pub config: Config,
     pub kube_client: kube::Client,
     pub crud_api_client: CrudApiClient,
-    pub github_api_client: GitHubApiClient
+    pub github_api_client: GitHubApiClient,
+    pub registry_api_client: RegistryApiClient,
 }
 
 impl Context {
@@ -62,6 +67,10 @@ impl Context {
                 reqwest::Client::new(),
                 &config.github_token_url,
             ),
+            registry_api_client: RegistryApiClient::new(
+                &config.registry_url,
+                &config.registry_ca_path,
+            )?,
             config,
         })
     }
@@ -138,6 +147,7 @@ pub async fn create_router(config: Config) -> anyhow::Result<Router> {
 
     Ok(Router::new()
         .route("/deploy", post(handlers::deploy_handler))
+        .route("/apps/{appName}", delete(handlers::delete_app_handler))
         .route("/healthz", get(handlers::healthz_handler))
         .route("/readyz", get(handlers::readyz_handler))
         .route(

@@ -112,6 +112,19 @@ pub async fn create_deployment<'a>(
         )
         .await?;
 
+    Ok(())
+}
+
+pub async fn create_service(
+    client: &Client,
+    app_name: &str,
+    app_namespace: &str,
+    port: u16,
+) -> anyhow::Result<()> {
+    let mut pod_labels = BTreeMap::new();
+    pod_labels.insert("app".to_string(), app_name.to_string());
+    pod_labels.insert("sh8t-el5msa/app-name".to_string(), app_name.to_string());
+
     let service = Service {
         metadata: ObjectMeta {
             name: Some(app_name.to_string()),
@@ -142,6 +155,10 @@ pub async fn create_deployment<'a>(
     Ok(())
 }
 
+pub fn generate_app_url(app_name: &str, base_domain: &str) -> String {
+    format!("https://{app_name}.{base_domain}")
+}
+
 pub async fn create_http_route(
     client: &Client,
     app_name: &str,
@@ -149,6 +166,7 @@ pub async fn create_http_route(
     domain_name: &str,
 ) -> anyhow::Result<String> {
     let deploy_url = format!("{app_name}.{domain_name}");
+    let public_url = generate_app_url(app_name, domain_name);
 
     let http_route = HTTPRoute {
         metadata: ObjectMeta {
@@ -204,7 +222,7 @@ pub async fn create_http_route(
         )
         .await?;
 
-    Ok(format!("https://{deploy_url}"))
+    Ok(public_url)
 }
 
 pub async fn create_elasti_service(
