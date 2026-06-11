@@ -64,7 +64,12 @@ public class DeploymentOrchestrator {
             .map(appMapper::toDto)
             .toList();
 
-        var resp = requestDeployment(app, commitSha, fullEnvVars, DeployStrategy.FORCE_BUILD);
+        var resp = requestDeployment(
+            app,
+            commitSha,
+            fullEnvVars,
+            DeployStrategy.FORCE_BUILD
+        );
 
         log.atInfo()
             .setMessage("Pipeline deploy accepted")
