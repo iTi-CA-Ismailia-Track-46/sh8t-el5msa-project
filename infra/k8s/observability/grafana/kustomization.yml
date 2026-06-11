@@ -7,5 +7,6 @@ configMapGenerator:
       - dashboards/baremetal-metrics.json
       - dashboards/cluster-overview.json
       - dashboards/namespaces-overview.json
+      - dashboards/unified-service-logs.json
 generatorOptions:
   disableNameSuffixHash: true
