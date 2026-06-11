@@ -10,6 +10,7 @@ import com.sh8tel5msa.crud.common.errors.GitHubValidationException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 import com.sh8tel5msa.crud.common.kube.KubeService;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
+import com.sh8tel5msa.crud.common.pipeline.PipelineService;
 import com.sh8tel5msa.crud.common.storage.StorageService;
 import com.sh8tel5msa.crud.databases.DatabaseMapper;
 import com.sh8tel5msa.crud.databases.DatabaseService;
@@ -34,6 +35,7 @@ public class AppLifecycleOrchestrator {
     private final StorageService storageService;
     private final KubeService kubeService;
     private final GitHubService gitHubService;
+    private final PipelineService pipelineService;
     private final DeploymentOrchestrator deploymentOrchestrator;
     private final AppDatabaseRepository appDatabaseRepository;
     private final DatabaseMapper databaseMapper;
@@ -53,6 +55,10 @@ public class AppLifecycleOrchestrator {
             case SERVER -> {
                 try {
                     kubeService.deleteAppFromCluster("apps", app.getAppName());
+                    pipelineService.deleteApp(
+                        CorrelationIdContext.getOrCreate(),
+                        app.getAppName()
+                    );
                     log.atInfo()
                         .setMessage("Deleted Kubernetes resources")
                         .addKeyValue("action", "delete_kube_resources_success")

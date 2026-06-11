@@ -8,7 +8,7 @@ use axum::{
     http::HeaderValue,
     middleware::{self, Next},
     response::Response,
-    routing::{get, post},
+    routing::{delete, get, post},
 };
 use std::time::Instant;
 use tracing::{debug, error, info, warn};
@@ -25,7 +25,8 @@ mod handlers;
     paths(
         handlers::deploy_handler,
         handlers::healthz_handler,
-        handlers::readyz_handler
+        handlers::readyz_handler,
+        handlers::delete_app_handler
     ),
     components(schemas(
         dtos::EnvVarDto,
@@ -146,6 +147,7 @@ pub async fn create_router(config: Config) -> anyhow::Result<Router> {
 
     Ok(Router::new()
         .route("/deploy", post(handlers::deploy_handler))
+        .route("/apps/{appName}", delete(handlers::delete_app_handler))
         .route("/healthz", get(handlers::healthz_handler))
         .route("/readyz", get(handlers::readyz_handler))
         .route(
