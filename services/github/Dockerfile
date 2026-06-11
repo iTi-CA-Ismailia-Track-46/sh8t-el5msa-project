@@ -1,22 +1,21 @@
-FROM node:20-alpine AS builder
+FROM oven/bun:1.3-slim AS builder
 
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm ci
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
 COPY . .
-RUN chmod -R +x node_modules/.bin
-RUN npm run build
+RUN bun build --compile --outfile server src/index.ts
 
-FROM node:20-alpine
+FROM debian:bookworm-slim
+
 WORKDIR /app
+ENV NODE_ENV=production
+RUN apt-get update && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*
 
-COPY package*.json ./
-RUN npm ci --omit=dev
-
-COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/server ./server
 
 EXPOSE 3001
-USER node
-CMD ["node", "dist/server.js"]
+
+CMD ["./server"]
