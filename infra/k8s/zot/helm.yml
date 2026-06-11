@@ -7,7 +7,27 @@ configFiles:
         "level": "warn"
       },
       "storage": {
-        "rootDirectory": "/var/lib/registry"
+        "rootDirectory": "/var/lib/registry",
+        "gc": true,
+        "gcInterval": "24h",
+        "retention": {
+          "dryRun": false,
+          "delay": "24h",
+          "policies": [
+            {
+              "repositories": ["**"],
+              "deleteReferrers": true,
+              "deleteUntagged": true,
+              "keepTags": [
+                {
+                  "mostRecentlyPushedCount": 3,
+                  "pulledWithin": "168h",
+                  "pushedWithin": "168h"
+                }
+              ]
+            }
+          ]
+        }
       },
       "http": {
         "address": "0.0.0.0",

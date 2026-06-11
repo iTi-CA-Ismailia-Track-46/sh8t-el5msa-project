@@ -1,6 +1,8 @@
 use std::fs;
 
-use anyhow::anyhow;
+use anyhow::Ok;
+use anyhow::{Result, anyhow};
+use futures::stream::{self, StreamExt, TryStreamExt};
 use reqwest::{Certificate, StatusCode};
 use serde::{Deserialize, Serialize};
 use tracing::{error, info};
@@ -27,7 +29,7 @@ impl CrudApiClient {
         status: BuildStatusDto,
         image_tag: Option<String>,
         correlation_id: &str,
-    ) -> anyhow::Result<()> {
+    ) -> Result<()> {
         info!(
             correlationId = %correlation_id,
             url = %self.base_url,
@@ -99,7 +101,7 @@ impl GitHubApiClient {
         }
     }
 
-    pub async fn get_token(&self, repo_url: &str, correlation_id: &str) -> anyhow::Result<String> {
+    pub async fn get_token(&self, repo_url: &str, correlation_id: &str) -> Result<String> {
         info!(
             correlationId = %correlation_id,
             url = %self.base_url,
@@ -165,7 +167,7 @@ pub struct RegistryApiClient {
 }
 
 impl RegistryApiClient {
-    pub fn new(base_url: &str, ca_cert_path: &str) -> anyhow::Result<Self> {
+    pub fn new(base_url: &str, ca_cert_path: &str) -> Result<Self> {
         let builder = reqwest::Client::builder();
 
         let pem_data = fs::read(ca_cert_path)
@@ -180,7 +182,7 @@ impl RegistryApiClient {
         })
     }
 
-    pub async fn image_exists(&self, image: &str) -> anyhow::Result<bool> {
+    pub async fn image_exists(&self, image: &str) -> Result<bool> {
         info!(
             url = %self.base_url,
             image = %image,
@@ -209,7 +211,7 @@ impl RegistryApiClient {
             error!(
                 %status,
                 image = %image,
-                "failed get repo token in github-api"
+                "failed to get image status from registry-api"
             );
             return Err(anyhow::anyhow!(
                 "Registry API returned an error: {}",
@@ -219,9 +221,109 @@ impl RegistryApiClient {
 
         info!(
             image= %image,
-            "successfully retrieved token from github-api"
+            "successfully retrieved image status from registry-api"
         );
 
         Ok(true)
     }
+
+    async fn get_repo_tags(&self, app_name: &str) -> Result<Vec<String>> {
+        info!(
+            url = %self.base_url,
+            image = %app_name,
+            "getting all image tags"
+        );
+
+        let full_url = format!(
+            "https://{}/v2/{}/tags/list",
+            // NOTE: Expected to have URL without http / https scheme
+            self.base_url,
+            app_name,
+        );
+
+        let resp = self.client.get(full_url).send().await?;
+
+        if !resp.status().is_success() {
+            let status = resp.status();
+
+            error!(
+                %status,
+                image = %app_name,
+                "failed to get image tags from registry-api"
+            );
+            return Err(anyhow::anyhow!(
+                "Registry API returned an error: {}",
+                status,
+            ));
+        }
+
+        let resp: TagListResponse = resp.json().await?;
+
+        info!(
+            image= %app_name,
+            "successfully retrieved image tags from registry-api"
+        );
+
+        Ok(resp.tags.unwrap_or_default())
+    }
+
+    async fn delete_tag(&self, repo: &str, tag: &str) -> Result<()> {
+        let full_url = format!(
+            "https://{}/v2/{}/manifests/{}",
+            // NOTE: Expected to have URL without http / https scheme
+            self.base_url,
+            repo,
+            tag
+        );
+
+        let resp = self.client.delete(full_url).send().await?;
+
+        if !resp.status().is_success() {
+            let status = resp.status();
+            return Err(anyhow::anyhow!(
+                "Registry API returned an error: {}",
+                status,
+            ));
+        }
+
+        info!(
+            repo = %repo,
+            tag = %tag,
+            "successfully deleted image tag from registry-api"
+        );
+
+        Ok(())
+    }
+
+    pub async fn delete_image(&self, app_name: &str) -> Result<()> {
+        info!(
+            url = %self.base_url,
+            app_name = %app_name,
+            "deleting all image tags"
+        );
+
+        let tags = self.get_repo_tags(app_name).await?;
+        const MAX_CONCURRENCY: usize = 5;
+
+        let res = stream::iter(tags)
+            .map(|t| async move {
+                self.delete_tag(app_name, &t).await?;
+                Ok(())
+            })
+            .buffer_unordered(MAX_CONCURRENCY)
+            .try_collect::<()>()
+            .await;
+
+        info!(
+            app_name = %app_name,
+            "successfully deleted image tags from registry-api"
+        );
+
+        res
+    }
+}
+
+#[derive(Deserialize, Debug)]
+pub struct TagListResponse {
+    pub tags: Option<Vec<String>>, // Option handles null if the repo is empty
 }
