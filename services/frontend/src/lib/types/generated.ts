@@ -28,6 +28,26 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/users': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Get or Create current user
+		 * @description Checks the existence of the currently logged-in user in db and creates it if it doesn't exist.
+		 */
+		post: operations['getOrCreateUser'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/github/installations': {
 		parameters: {
 			query?: never;
@@ -758,6 +778,31 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['ValidationErrorResponse'];
 				};
+			};
+		};
+	};
+	getOrCreateUser: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Successfully created / checked user */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};
