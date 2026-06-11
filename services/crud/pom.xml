@@ -9,7 +9,8 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
         <version>4.0.6</version>
-        <relativePath /> </parent>
+        <relativePath />
+    </parent>
     <groupId>com.sh8tel5msa</groupId>
     <artifactId>crud</artifactId>
     <version>0.0.1-SNAPSHOT</version>
@@ -37,6 +38,7 @@
             <url>https://maven.scalar.com/</url>
         </repository>
     </repositories>
+
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -74,7 +76,6 @@
             <artifactId>scalar-webmvc</artifactId>
             <version>0.6.34</version>
         </dependency>
-
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>
@@ -107,15 +108,15 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-          <groupId>org.mapstruct</groupId>
-          <artifactId>mapstruct</artifactId>
-          <version>1.5.5.Final</version>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct</artifactId>
+            <version>1.5.5.Final</version>
         </dependency>
         <dependency>
-          <groupId>org.mapstruct</groupId>
-          <artifactId>mapstruct-processor</artifactId>
-          <version>1.5.5.Final</version>
-          <scope>provided</scope>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct-processor</artifactId>
+            <version>1.5.5.Final</version>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>io.minio</groupId>
@@ -130,6 +131,7 @@
 
     <build>
         <plugins>
+            <!-- Code generator reads static local json spec -->
             <plugin>
                 <groupId>org.openapitools</groupId>
                 <artifactId>openapi-generator-maven-plugin</artifactId>
@@ -141,15 +143,19 @@
                             <goal>generate</goal>
                         </goals>
                         <configuration>
-                            <inputSpec>${project.basedir}/src/main/resources/openapi/github-api.json</inputSpec>
+                            <inputSpec
+                            >${project.basedir}/src/main/resources/openapi/github-api.json</inputSpec>
                             <generatorName>spring</generatorName>
-                            <modelPackage>com.sh8tel5msa.crud.github.dto</modelPackage>
+                            <modelPackage
+                            >com.sh8tel5msa.crud.github.dto</modelPackage>
                             <generateApis>false</generateApis>
-                            <generateSupportingFiles>false</generateSupportingFiles>
+                            <generateSupportingFiles
+                            >false</generateSupportingFiles>
                             <configOptions>
                                 <useJakartaEe>true</useJakartaEe>
                                 <generatedAnnotation>false</generatedAnnotation>
-                                <serializationLibrary>jackson</serializationLibrary>
+                                <serializationLibrary
+                                >jackson</serializationLibrary>
                                 <openApiNullable>false</openApiNullable>
                             </configOptions>
                         </configuration>
@@ -160,15 +166,70 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
             </plugin>
 
+            <!-- Complete Compiler Configuration containing both processors -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                </plugin>
+                <executions>
+                    <execution>
+                        <id>default-compile</id>
+                        <phase>compile</phase>
+                        <goals>
+                            <goal>compile</goal>
+                        </goals>
+                        <configuration>
+                            <annotationProcessorPaths>
+                                <path>
+                                    <groupId>org.mapstruct</groupId>
+                                    <artifactId>mapstruct-processor</artifactId>
+                                    <version>1.5.5.Final</version>
+                                </path>
+                                <path>
+                                    <groupId>org.projectlombok</groupId>
+                                    <artifactId>lombok</artifactId>
+                                    <version>${lombok.version}</version>
+                                </path>
+                                <path>
+                                    <groupId>org.projectlombok</groupId>
+                                    <artifactId
+                                    >lombok-mapstruct-binding</artifactId>
+                                    <version>0.2.0</version>
+                                </path>
+                            </annotationProcessorPaths>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>default-testCompile</id>
+                        <phase>test-compile</phase>
+                        <goals>
+                            <goal>testCompile</goal>
+                        </goals>
+                        <configuration>
+                            <annotationProcessorPaths>
+                                <path>
+                                    <groupId>org.projectlombok</groupId>
+                                    <artifactId>lombok</artifactId>
+                                    <version>${lombok.version}</version>
+                                </path>
+                            </annotationProcessorPaths>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 
+    <!-- Isolated Dev Profile for Wget automation -->
     <profiles>
         <profile>
             <id>dev</id>
@@ -186,13 +247,13 @@
                                 </goals>
                                 <configuration>
                                     <files>
-                                        <file>src/main/resources/application.properties</file>
+                                        <file
+                                        >src/main/resources/application.properties</file>
                                     </files>
                                 </configuration>
                             </execution>
                         </executions>
                     </plugin>
-
                     <plugin>
                         <groupId>com.googlecode.maven-download-plugin</groupId>
                         <artifactId>download-maven-plugin</artifactId>
@@ -205,9 +266,12 @@
                                     <goal>wget</goal>
                                 </goals>
                                 <configuration>
-                                    <url>${github.service.server-url}/openapi.json</url>
-                                    <outputDirectory>${project.basedir}/src/main/resources/openapi</outputDirectory>
-                                    <outputFileName>github-api.json</outputFileName>
+                                    <url
+                                    >${github.service.server-url}/openapi.json</url>
+                                    <outputDirectory
+                                    >${project.basedir}/src/main/resources/openapi</outputDirectory>
+                                    <outputFileName
+                                    >github-api.json</outputFileName>
                                     <skipCache>true</skipCache>
                                     <overwrite>true</overwrite>
                                 </configuration>
@@ -217,5 +281,5 @@
                 </plugins>
             </build>
         </profile>
-        </profiles>
+    </profiles>
 </project>
