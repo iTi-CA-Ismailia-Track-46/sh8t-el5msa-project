@@ -8,10 +8,58 @@ use crate::{
 };
 use axum::{
     body::Bytes,
-    extract::{Extension, State},
+    extract::{Extension, Path, State},
+    http::StatusCode,
     response::{self, Json},
 };
 use tracing::{error, info};
+
+#[utoipa::path(
+    delete,
+    path = "/apps/{appName}",
+    params(
+        ("appName" = String, Path, description = "Name of the application to delete")
+    ),
+    responses(
+        (status = 204, description = "Application images successfully scheduled for deletion"),
+        (status = 500, description = "Internal server error during deletion", body = ErrorResponseDto)
+    )
+)]
+pub async fn delete_app_handler(
+    State(context): State<Context>,
+    Path(app_name): Path<String>,
+    Extension(correlation_id): Extension<String>,
+) -> Result<StatusCode, AppError> {
+    info!(
+        correlationId = %correlation_id,
+        app_name = %app_name,
+        "received request to delete app images"
+    );
+
+    // This currently only deletes images from the Zot registry.
+    // It can be extended later to delete all Kubernetes resources for the app.
+    context
+        .registry_api_client
+        .delete_image(&app_name)
+        .await
+        .map_err(|e| {
+            error!(
+                correlationId = %correlation_id,
+                app_name = %app_name,
+                error = %e,
+                "failed to delete images from registry"
+            );
+            AppError::Internal(format!("Failed to delete images for {}: {}", app_name, e))
+        })?;
+
+    info!(
+        correlationId = %correlation_id,
+        app_name = %app_name,
+        "successfully deleted app images from registry"
+    );
+
+    Ok(StatusCode::NO_CONTENT)
+}
 
 #[utoipa::path(
     post,
