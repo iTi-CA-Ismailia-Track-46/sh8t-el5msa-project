@@ -8,8 +8,8 @@ use gateway_api::httproutes::{
 };
 use k8s_openapi::api::apps::v1::{Deployment, DeploymentSpec};
 use k8s_openapi::api::core::v1::{
-    Container, ContainerPort, EnvVar as K8sEnvVar, PodSpec, PodTemplateSpec,
-    SeccompProfile, SecurityContext, Service, ServicePort, ServiceSpec,
+    Container, ContainerPort, EnvVar as K8sEnvVar, PodSpec, PodTemplateSpec, SeccompProfile,
+    SecurityContext, Service, ServicePort, ServiceSpec,
 };
 use k8s_openapi::apimachinery::pkg::apis::meta::v1::LabelSelector;
 use k8s_openapi::apimachinery::pkg::util::intstr::IntOrString;
@@ -224,7 +224,8 @@ pub async fn create_elasti_service(
     client: &Client,
     app_name: &str,
     app_namespace: &str,
-    elastiservice_prom_url: &str,
+    prom_url: &str,
+    cooldown_period: u64,
 ) -> anyhow::Result<()> {
     let elasti_service_name = format!("{}-elasti", app_name);
 
@@ -243,7 +244,7 @@ pub async fn create_elasti_service(
         "spec": {
             "service": app_name,
             "minTargetReplicas": 1,
-            "cooldownPeriod": 60,
+            "cooldownPeriod": cooldown_period,
             "scaleTargetRef": {
                 "apiVersion": "apps/v1",
                 "kind": "Deployment",
@@ -253,7 +254,7 @@ pub async fn create_elasti_service(
                 {
                     "type": "prometheus",
                     "metadata": {
-                        "serverAddress": elastiservice_prom_url,
+                        "serverAddress": prom_url,
                         "query": query,
                         "threshold": "1",
                         "uptimeFilter": "job=\"integrations/self\"",

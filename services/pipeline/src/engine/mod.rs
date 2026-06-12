@@ -472,6 +472,7 @@ async fn apply_server_infrastructure(
         app_name,
         &context.config.apps_namespace,
         &context.config.elastiservice_prom_url,
+        context.config.elastiservice_cooldown_period,
     )
     .await
     .map_err(|e| e.to_string())?;
