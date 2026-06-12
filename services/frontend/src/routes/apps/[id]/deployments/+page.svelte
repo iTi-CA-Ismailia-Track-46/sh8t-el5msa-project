@@ -93,9 +93,15 @@
 						<thead>
 							<tr class="border-b text-xs tracking-wide text-muted-foreground uppercase">
 								<th class="pb-3 pl-2 font-medium">Status</th>
-								<th class="pb-3 font-medium">Commit</th>
-								<th class="pb-3 font-medium">Message</th>
-								<th class="pb-3 font-medium">Author</th>
+
+								{#if appDetails.app.appType === 'DOCKER_IMAGE'}
+									<th class="pb-3 font-medium">Image Ref</th>
+								{:else}
+									<th class="pb-3 font-medium">Commit</th>
+									<th class="pb-3 font-medium">Message</th>
+									<th class="pb-3 font-medium">Author</th>
+								{/if}
+
 								<th class="pb-3 font-medium">Trigger</th>
 								<th class="pb-3 font-medium">Created</th>
 								<th class="pr-2 pb-3 text-right font-medium">Actions</th>
@@ -113,49 +119,58 @@
 											{getStatusLabel(dep.status)}
 										</span>
 									</td>
-									<td class="py-4">
-										<div class="flex items-center gap-2">
-											<code class="rounded bg-muted px-1.5 py-0.5 text-xs">
-												{dep.commitSha?.substring(0, 7)}
-											</code>
-											<button
-												onclick={() => copyToClipboard(dep.commitSha, `sha-${dep.id}`)}
-												class="text-muted-foreground hover:text-foreground"
-											>
-												{#if copiedKey === `sha-${dep.id}`}
-													<Check class="h-3.5 w-3.5 text-primary" />
-												{:else}
-													<Copy class="h-3.5 w-3.5" />
-												{/if}
-											</button>
-										</div>
-									</td>
-									<td class="max-w-50 py-4">
-										<p class="truncate text-sm font-medium text-foreground">
-											{dep.commitMessage || '—'}
-										</p>
-									</td>
-									<td class="py-4">
-										<div class="flex items-center gap-2">
-											{#if dep.authorAvatarUrl}
-												<div class="relative h-5 w-5 shrink-0">
-													<div
-														class="absolute inset-0 flex items-center justify-center rounded-full bg-muted"
-													>
-														<User class="h-3 w-3 text-muted-foreground" />
+
+									{#if appDetails.app.appType !== 'DOCKER_IMAGE'}
+										<td class="py-4">
+											<div class="flex items-center gap-2">
+												<code class="rounded bg-muted px-1.5 py-0.5 text-xs">
+													{dep.commitSha?.substring(0, 7)}
+												</code>
+												<button
+													onclick={() => copyToClipboard(dep.commitSha, `sha-${dep.id}`)}
+													class="text-muted-foreground hover:text-foreground"
+												>
+													{#if copiedKey === `sha-${dep.id}`}
+														<Check class="h-3.5 w-3.5 text-primary" />
+													{:else}
+														<Copy class="h-3.5 w-3.5" />
+													{/if}
+												</button>
+											</div>
+										</td>
+										<td class="max-w-50 py-4">
+											<p class="truncate text-sm font-medium text-foreground">
+												{dep.commitMessage || '—'}
+											</p>
+										</td>
+										<td class="py-4">
+											<div class="flex items-center gap-2">
+												{#if dep.authorAvatarUrl}
+													<div class="relative h-5 w-5 shrink-0">
+														<div
+															class="absolute inset-0 flex items-center justify-center rounded-full bg-muted"
+														>
+															<User class="h-3 w-3 text-muted-foreground" />
+														</div>
+														<img
+															src={dep.authorAvatarUrl}
+															alt=""
+															class="relative h-5 w-5 rounded-full"
+														/>
 													</div>
-													<img
-														src={dep.authorAvatarUrl}
-														alt=""
-														class="relative h-5 w-5 rounded-full"
-													/>
-												</div>
-											{:else}
-												<User class="h-4 w-4 text-muted-foreground" />
-											{/if}
-											<span class="text-sm text-muted-foreground">{dep.authorName || '—'}</span>
-										</div>
-									</td>
+												{:else}
+													<User class="h-4 w-4 text-muted-foreground" />
+												{/if}
+												<span class="text-sm text-muted-foreground">{dep.authorName || '—'}</span>
+											</div>
+										</td>
+									{:else}
+										<td class="max-w-50 py-4">
+											<p class="truncate text-sm font-medium text-foreground">
+												{dep.imageTag || '—'}
+											</p>
+										</td>
+									{/if}
 									<td class="py-4">
 										<span
 											class={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getTriggerStyles(
