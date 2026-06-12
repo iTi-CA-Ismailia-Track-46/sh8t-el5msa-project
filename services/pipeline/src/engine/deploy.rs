@@ -8,7 +8,7 @@ use gateway_api::httproutes::{
 };
 use k8s_openapi::api::apps::v1::{Deployment, DeploymentSpec};
 use k8s_openapi::api::core::v1::{
-    Capabilities, Container, ContainerPort, EnvVar as K8sEnvVar, PodSpec, PodTemplateSpec,
+    Container, ContainerPort, EnvVar as K8sEnvVar, PodSpec, PodTemplateSpec,
     SeccompProfile, SecurityContext, Service, ServicePort, ServiceSpec,
 };
 use k8s_openapi::apimachinery::pkg::apis::meta::v1::LabelSelector;
@@ -80,11 +80,6 @@ pub async fn create_deployment<'a>(
                         env: Some(env),
                         security_context: Some(SecurityContext {
                             allow_privilege_escalation: Some(false),
-                            capabilities: Some(Capabilities {
-                                drop: Some(vec!["ALL".to_string()]),
-
-                                ..Default::default()
-                            }),
                             seccomp_profile: Some(SeccompProfile {
                                 type_: "RuntimeDefault".to_string(),
                                 ..Default::default()
