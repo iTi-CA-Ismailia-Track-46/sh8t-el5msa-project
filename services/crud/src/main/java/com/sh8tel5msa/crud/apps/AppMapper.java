@@ -129,7 +129,6 @@ public interface AppMapper {
     @Mapping(target = "appName", ignore = true)
     @Mapping(target = "repoUrl", ignore = true)
     @Mapping(target = "appType", ignore = true)
-    @Mapping(target = "imageRef", ignore = true)
     App fromDto(UpdateAppDto dto);
 
     // Deployments
