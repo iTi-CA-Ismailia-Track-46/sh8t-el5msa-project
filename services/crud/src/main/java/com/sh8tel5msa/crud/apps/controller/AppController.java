@@ -111,8 +111,6 @@ public class AppController {
         log.atInfo()
             .setMessage("Starting app creation process")
             .addKeyValue("action", "create_app")
-            .addKeyValue("repo_url", req.repoUrl())
-            .addKeyValue("branch", req.branch())
             .addKeyValue("app_name", req.appName())
             .addKeyValue("app_type", req.appType())
             .log();
@@ -126,9 +124,7 @@ public class AppController {
 
         AppProvisionResult result = appLifecycleOrchestrator.provisionNewApp(
             app,
-            envVars,
-            req.repoUrl(),
-            req.branch()
+            envVars
         );
 
         AppCreatedDto responseBody = new AppCreatedDto(
@@ -351,6 +347,7 @@ public class AppController {
                 updated.buildCommand() != null
             )
             .addKeyValue("out_dir_provided", updated.outDir() != null)
+            .addKeyValue("image_ref_provided", updated.imageRef() != null)
             .log();
 
         App app = appService.updateApp(appId, appMapper.fromDto(updated));

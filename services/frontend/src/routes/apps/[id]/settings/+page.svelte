@@ -43,31 +43,63 @@
 	let updateError = $state<string | null>(null);
 
 	const app = $derived(details?.app);
-	const isServerApp = $derived(app?.appType === 'SERVER');
-	const isStaticApp = $derived(app?.appType === 'STATIC');
 
-	let branch = $derived(app?.branch || '');
-	let rootDirectory = $derived(app?.rootDirectory || '');
-	let port = $derived(
-		isServerApp && app?.appConfig && 'port' in app.appConfig
-			? (app.appConfig.port?.toString() ?? '')
-			: ''
-	);
-	let dockerfilePath = $derived(
-		isServerApp && app?.appConfig && 'dockerfilePath' in app.appConfig
-			? (app.appConfig.dockerfilePath ?? '')
-			: ''
-	);
-	let buildCommand = $derived(
-		isStaticApp && app?.appConfig && 'buildCommand' in app.appConfig
-			? (app.appConfig.buildCommand ?? '')
-			: ''
-	);
-	let outDir = $derived(
-		isStaticApp && app?.appConfig && 'outputDir' in app.appConfig
-			? (app.appConfig.outputDir ?? '')
-			: ''
-	);
+	const getBranch = (app: components['schemas']['AppDto'] | undefined): string => {
+		if (app?.appConfig && 'gitBranch' in app.appConfig) {
+			return app.appConfig.gitBranch as string;
+		}
+		return '';
+	};
+
+	const getRootDirectory = (app: components['schemas']['AppDto'] | undefined): string => {
+		if (app?.appConfig && 'rootDirectory' in app.appConfig) {
+			return app.appConfig.rootDirectory as string;
+		}
+		return '';
+	};
+
+	const getPort = (app: components['schemas']['AppDto'] | undefined): string => {
+		if (app?.appConfig && 'port' in app.appConfig) {
+			return (app.appConfig.port as number)?.toString() ?? '';
+		}
+		return '';
+	};
+
+	const getDockerfilePath = (app: components['schemas']['AppDto'] | undefined): string => {
+		if (app?.appConfig && 'dockerfilePath' in app.appConfig) {
+			return app.appConfig.dockerfilePath as string;
+		}
+		return '';
+	};
+
+	const getBuildCommand = (app: components['schemas']['AppDto'] | undefined): string => {
+		if (app?.appConfig && 'buildCommand' in app.appConfig) {
+			return app.appConfig.buildCommand as string;
+		}
+		return '';
+	};
+
+	const getOutputDir = (app: components['schemas']['AppDto'] | undefined): string => {
+		if (app?.appConfig && 'outputDir' in app.appConfig) {
+			return app.appConfig.outputDir as string;
+		}
+		return '';
+	};
+
+	const getImageRef = (app: components['schemas']['AppDto'] | undefined): string => {
+		if (app?.appConfig && 'imageRef' in app.appConfig) {
+			return app.appConfig.imageRef as string;
+		}
+		return '';
+	};
+
+	let branch = $derived(getBranch(app));
+	let rootDirectory = $derived(getRootDirectory(app));
+	let port = $derived(getPort(app));
+	let dockerfilePath = $derived(getDockerfilePath(app));
+	let buildCommand = $derived(getBuildCommand(app));
+	let outDir = $derived(getOutputDir(app));
+	let imageRef = $derived(getImageRef(app));
 
 	let savingEnvVar = $state(false);
 	let deletingEnvVarName = $state<string | null>(null);
@@ -217,47 +249,55 @@
 	};
 
 	const buildUpdatePayload = () => {
-		const app = details?.app;
 		if (!app) return null;
 
 		const payload: components['schemas']['UpdateAppDto'] = {};
 
 		const trimmedBranch = branch.trim();
-		if (trimmedBranch && trimmedBranch !== app.branch) {
+		if (trimmedBranch && trimmedBranch !== getBranch(app)) {
 			payload.branch = trimmedBranch;
 		}
 
 		const trimmedRoot = rootDirectory.trim();
-		if (trimmedRoot && trimmedRoot !== app.rootDirectory) {
+		if (trimmedRoot && trimmedRoot !== getRootDirectory(app)) {
 			payload.rootDirectory = trimmedRoot;
 		}
 
-		if (app.appType === 'SERVER' && 'port' in app.appConfig) {
+		if (app.appType === 'SERVER' || app.appType === 'DOCKER_IMAGE') {
 			const portValue = port.trim() === '' ? null : Number(port);
 			if (portValue !== null && Number.isNaN(portValue)) {
 				updateError = 'Port must be a number';
 				return null;
 			}
 
-			if (portValue !== null && portValue !== app.appConfig.port) {
+			if (portValue !== null && portValue !== Number(getPort(app))) {
 				payload.port = portValue;
 			}
+		}
 
+		if (app.appType === 'SERVER') {
 			const trimmedDockerfile = dockerfilePath.trim();
-			if (trimmedDockerfile && trimmedDockerfile !== app.appConfig.dockerfilePath) {
+			if (trimmedDockerfile && trimmedDockerfile !== getDockerfilePath(app)) {
 				payload.dockerfilePath = trimmedDockerfile;
 			}
 		}
 
-		if (app.appType === 'STATIC' && 'buildCommand' in app.appConfig) {
+		if (app.appType === 'STATIC') {
 			const trimmedBuild = buildCommand.trim();
-			if (trimmedBuild && trimmedBuild !== app.appConfig.buildCommand) {
+			if (trimmedBuild && trimmedBuild !== getBuildCommand(app)) {
 				payload.buildCommand = trimmedBuild;
 			}
 
 			const trimmedOutDir = outDir.trim();
-			if (trimmedOutDir && trimmedOutDir !== app.appConfig.outputDir) {
+			if (trimmedOutDir && trimmedOutDir !== getOutputDir(app)) {
 				payload.outDir = trimmedOutDir;
+			}
+		}
+
+		if (app.appType === 'DOCKER_IMAGE') {
+			const trimmedImageRef = imageRef.trim();
+			if (trimmedImageRef && trimmedImageRef !== getImageRef(app)) {
+				payload.imageRef = trimmedImageRef;
 			}
 		}
 
@@ -327,23 +367,25 @@
 			<CardDescription>Update your app settings and deployment configuration.</CardDescription>
 		</CardHeader>
 		<CardContent class="space-y-6">
-			<div class="grid gap-4 md:grid-cols-2">
-				<div class="space-y-2">
-					<Label for="branch">Branch</Label>
-					<Input id="branch" placeholder="main" bind:value={branch} disabled={updating} />
+			{#if appType === 'SERVER' || appType === 'STATIC'}
+				<div class="grid gap-4 md:grid-cols-2">
+					<div class="space-y-2">
+						<Label for="branch">Branch</Label>
+						<Input id="branch" placeholder="main" bind:value={branch} disabled={updating} />
+					</div>
+					<div class="space-y-2">
+						<Label for="root-directory">Root Directory</Label>
+						<Input
+							id="root-directory"
+							placeholder="."
+							bind:value={rootDirectory}
+							disabled={updating}
+						/>
+					</div>
 				</div>
-				<div class="space-y-2">
-					<Label for="root-directory">Root Directory</Label>
-					<Input
-						id="root-directory"
-						placeholder="."
-						bind:value={rootDirectory}
-						disabled={updating}
-					/>
-				</div>
-			</div>
+			{/if}
 
-			{#if appType === 'SERVER'}
+			{#if appType === 'SERVER' || appType === 'DOCKER_IMAGE'}
 				<div class="grid gap-4 md:grid-cols-2">
 					<div class="space-y-2">
 						<Label for="port">Port</Label>
@@ -357,15 +399,17 @@
 							disabled={updating}
 						/>
 					</div>
-					<div class="space-y-2">
-						<Label for="dockerfile">Dockerfile Path</Label>
-						<Input
-							id="dockerfile"
-							placeholder="Dockerfile"
-							bind:value={dockerfilePath}
-							disabled={updating}
-						/>
-					</div>
+					{#if appType === 'SERVER'}
+						<div class="space-y-2">
+							<Label for="dockerfile">Dockerfile Path</Label>
+							<Input
+								id="dockerfile"
+								placeholder="Dockerfile"
+								bind:value={dockerfilePath}
+								disabled={updating}
+							/>
+						</div>
+					{/if}
 				</div>
 			{:else if appType === 'STATIC'}
 				<div class="grid gap-4 md:grid-cols-2">
@@ -381,6 +425,20 @@
 					<div class="space-y-2">
 						<Label for="out-dir">Output Directory</Label>
 						<Input id="out-dir" placeholder="dist" bind:value={outDir} disabled={updating} />
+					</div>
+				</div>
+			{/if}
+
+			{#if appType === 'DOCKER_IMAGE'}
+				<div class="grid gap-4 md:grid-cols-2">
+					<div class="space-y-2">
+						<Label for="image-ref">Image Reference</Label>
+						<Input
+							id="image-ref"
+							placeholder="nginx:latest"
+							bind:value={imageRef}
+							disabled={updating}
+						/>
 					</div>
 				</div>
 			{/if}

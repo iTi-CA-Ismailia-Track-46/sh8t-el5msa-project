@@ -105,6 +105,11 @@ public class AppService {
                     app.setOutDir(updated.getOutDir());
                 }
             }
+            case DOCKER_IMAGE -> {
+                if (updated.getImageRef() != null) {
+                    app.setImageRef(updated.getImageRef());
+                }
+            }
         }
 
         return appRepository.save(app);

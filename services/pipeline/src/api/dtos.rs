@@ -1,4 +1,7 @@
-use crate::engine::{self};
+use crate::engine::{
+    self,
+    types::{AppConfig, DockerImageAppConfig, ServerAppConfig, StaticAppConfig},
+};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -9,12 +12,14 @@ pub struct EnvVarDto {
 }
 
 #[derive(Deserialize, Clone, Debug, ToSchema)]
-#[serde(rename_all = "UPPERCASE", tag = "appType")]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE", tag = "appType")]
 pub enum AppTypeDto {
     /// Server for containerized applications
     Server(ServerConfigDto),
     /// Static for static assets / SPAs
     Static(StaticConfigDto),
+    /// DockerImage for external docker images
+    DockerImage(DockerImageConfigDto),
 }
 
 #[derive(Deserialize, Clone, Debug, ToSchema)]
@@ -24,6 +29,8 @@ pub struct ServerConfigDto {
     pub port: u16,
     /// Dockerfile location relative to root directory
     pub dockerfile_path: String,
+    #[serde(flatten)]
+    pub git_source: GitSourceDto,
 }
 
 #[derive(Deserialize, Clone, Debug, ToSchema)]
@@ -33,6 +40,17 @@ pub struct StaticConfigDto {
     pub build_command: String,
     /// Output directory of built assets
     pub output_dir: String,
+    #[serde(flatten)]
+    pub git_source: GitSourceDto,
+}
+
+#[derive(Deserialize, Clone, Debug, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DockerImageConfigDto {
+    /// Port the application listens on
+    pub port: u16,
+    /// Reference to Docker image
+    pub image_ref: String,
 }
 
 impl From<EnvVarDto> for engine::types::EnvVar {
@@ -54,19 +72,23 @@ pub enum DeployStrategyDto {
     PreferFastPath,
 }
 
-#[derive(Deserialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct DeployRequestDto {
+#[derive(Deserialize, Clone, Debug, Default, ToSchema)]
+pub struct GitSourceDto {
     /// Git repository URL (e.g., https://github.com/user/repo)
     pub git_url: String,
     /// Git branch name
     pub git_branch: String,
     /// Optional commit SHA (if not provided, uses branch HEAD)
     pub commit_sha: Option<String>,
-    /// Application name
-    pub app_name: String,
     /// Directory where build should occur
     pub root_directory: String,
+}
+
+#[derive(Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DeployRequestDto {
+    /// Application name
+    pub app_name: String,
     /// The application specific configuration payload
     pub app_config: AppTypeDto,
     /// Environment variables to inject
@@ -77,35 +99,44 @@ pub struct DeployRequestDto {
 
 impl From<DeployRequestDto> for engine::types::DeploymentTaskParams {
     fn from(value: DeployRequestDto) -> Self {
-        let mut repo_url = value.git_url.replace("https://", "git://")
-            + &format!("#refs/heads/{}", value.git_branch);
-        let reference: String;
-
-        if let Some(sha) = value.commit_sha {
-            repo_url = format!("{repo_url}#{sha}");
-            reference = sha;
-        } else {
-            reference = value.git_branch;
+        fn get_reference(source: &GitSourceDto) -> String {
+            if let Some(ref sha) = source.commit_sha {
+                sha.to_string()
+            } else {
+                source.git_branch.to_string()
+            }
         }
-
         let env_vars = value
             .env_vars
             .into_iter()
             .map(engine::types::EnvVar::from)
             .collect();
 
-        let app_port = match value.app_config {
-            AppTypeDto::Server(server_config_dto) => server_config_dto.port,
-            // `from` should not be called when app type is static anyway
-            AppTypeDto::Static(_) => 3000,
+        let app_config = match value.app_config {
+            AppTypeDto::Server(c) => AppConfig::Server(ServerAppConfig {
+                port: c.port,
+                reference: get_reference(&c.git_source),
+                repo_url: c.git_source.git_url,
+                dockerfile_path: c.dockerfile_path,
+                root_directory: c.git_source.root_directory,
+            }),
+            AppTypeDto::DockerImage(c) => AppConfig::DockerImage(DockerImageAppConfig {
+                port: c.port,
+                image_ref: c.image_ref,
+            }),
+            AppTypeDto::Static(c) => AppConfig::Static(StaticAppConfig {
+                reference: get_reference(&c.git_source),
+                repo_url: c.git_source.git_url,
+                build_command: c.build_command,
+                output_dir: c.output_dir,
+                root_directory: c.git_source.root_directory,
+            }),
         };
 
         Self {
             app_name: value.app_name,
-            app_port,
             env_vars,
-            repo_url,
-            reference,
+            app_config,
         }
     }
 }

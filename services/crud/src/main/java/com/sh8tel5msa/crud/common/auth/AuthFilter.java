@@ -65,20 +65,23 @@ public class AuthFilter extends OncePerRequestFilter {
                 response.getStatusCode().is2xxSuccessful() &&
                 response.getBody() != null
             ) {
-                Map<String, Object> data = (Map<String, Object>) response
-                    .getBody()
-                    .get("data");
-                String username = (String) data.get("userName");
+                Object dataObject = response.getBody().get("data");
+                if (dataObject instanceof Map<?, ?> dataMap) {
+                    Object usernameObject = dataMap.get("userName");
+                    if (usernameObject instanceof String username) {
+                        var auth = new UsernamePasswordAuthenticationToken(
+                            username,
+                            null,
+                            List.of(new SimpleGrantedAuthority("ROLE_USER"))
+                        );
 
-                var auth = new UsernamePasswordAuthenticationToken(
-                    username,
-                    null,
-                    List.of(new SimpleGrantedAuthority("ROLE_USER"))
-                );
+                        SecurityContextHolder.getContext().setAuthentication(
+                            auth
+                        );
 
-                SecurityContextHolder.getContext().setAuthentication(auth);
-
-                userContext.setUsername(username);
+                        userContext.setUsername(username);
+                    }
+                }
             }
         } catch (Exception e) {
             log.atError()

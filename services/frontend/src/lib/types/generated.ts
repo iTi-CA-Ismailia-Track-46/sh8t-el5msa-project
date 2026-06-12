@@ -216,7 +216,27 @@ export interface paths {
 		patch: operations['rollbackDeployment'];
 		trace?: never;
 	};
-	'/scalar': {
+	'/github/repositories': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List all repositories
+		 * @description Retrieves a list of all repositories accessible by the GitHub App installation.
+		 */
+		get: operations['getRepos'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/docs': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -232,7 +252,7 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/scalar/scalar.js': {
+	'/docs/scalar.js': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -240,26 +260,6 @@ export interface paths {
 			cookie?: never;
 		};
 		get: operations['getScalarJs'];
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/github/repositories': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/**
-		 * List all repositories
-		 * @description Retrieves a list of all repositories accessible by the GitHub App installation.
-		 */
-		get: operations['getRepos'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -542,23 +542,36 @@ export interface components {
 		AppConfig: unknown;
 		CreateAppDto: {
 			appName: string;
-			repoUrl: string;
-			branch: string;
 			/** @enum {string} */
-			appType: 'SERVER' | 'STATIC';
-			rootDirectory: string;
+			appType: 'SERVER' | 'STATIC' | 'DOCKER_IMAGE';
 			envVars: components['schemas']['EnvVarDto'][];
-			/** @description Application configuration. Shape depends on outer appType (SERVER => { port, dockerfilePath }, STATIC => { buildCommand, outputDir }). */
-			appConfig: components['schemas']['ServerConfig'] | components['schemas']['StaticConfig'];
+			/** @description Application configuration. Shape depends on outer appType (SERVER => { port, dockerfilePath, gitUrl, gitBranch, rootDirectory }, STATIC => { buildCommand, outputDir, gitUrl, gitBranch, rootDirectory }, DOCKER_IMAGE => { imageRef, port }). */
+			appConfig:
+				| components['schemas']['ServerConfig']
+				| components['schemas']['StaticConfig']
+				| components['schemas']['DockerImageConfig'];
+		};
+		DockerImageConfig: components['schemas']['AppConfig'] & {
+			/** Format: int32 */
+			port: number;
+			imageRef: string;
 		};
 		ServerConfig: components['schemas']['AppConfig'] & {
 			/** Format: int32 */
 			port: number;
 			dockerfilePath: string;
+			gitUrl: string;
+			gitBranch: string;
+			commitSha?: string;
+			rootDirectory: string;
 		};
 		StaticConfig: components['schemas']['AppConfig'] & {
 			buildCommand: string;
 			outputDir: string;
+			gitUrl: string;
+			gitBranch: string;
+			commitSha?: string;
+			rootDirectory: string;
 		};
 		AppCreatedDto: {
 			app: components['schemas']['AppDto'];
@@ -569,15 +582,15 @@ export interface components {
 			id: number;
 			appName: string;
 			/** @enum {string} */
-			appType: 'SERVER' | 'STATIC';
+			appType: 'SERVER' | 'STATIC' | 'DOCKER_IMAGE';
 			/** @enum {string} */
 			status: 'PENDING' | 'BUILDING' | 'RUNNING' | 'FAILED' | 'STOPPED';
 			url?: string;
-			repoUrl: string;
-			branch: string;
-			rootDirectory: string;
-			/** @description Application configuration. Shape depends on outer appType (SERVER => { port, dockerfilePath }, STATIC => { buildCommand, outputDir }). */
-			appConfig: components['schemas']['ServerConfig'] | components['schemas']['StaticConfig'];
+			/** @description Application configuration. Shape depends on outer appType (SERVER => { port, dockerfilePath, gitUrl, gitBranch, rootDirectory }, STATIC => { buildCommand, outputDir, gitUrl, gitBranch, rootDirectory }, DOCKER_IMAGE => { imageRef, port }). */
+			appConfig:
+				| components['schemas']['ServerConfig']
+				| components['schemas']['StaticConfig']
+				| components['schemas']['DockerImageConfig'];
 			/** Format: date-time */
 			createdAt: string;
 			/** Format: date-time */
@@ -612,15 +625,19 @@ export interface components {
 		UpdateAppDto: {
 			branch?: string;
 			rootDirectory?: string;
+			imageRef?: string;
 			/** Format: int32 */
 			port?: number;
 			dockerfilePath?: string;
 			buildCommand?: string;
 			outDir?: string;
 		};
-		GetRepositoriesItemDto: {
-			repoUrl?: string;
-			branch?: string;
+		InternalGithubRepositoriesGet200ResponseRepositoriesInner: {
+			/** Format: uri */
+			repoUrl: string;
+			branch: string;
+			/** Format: date-time */
+			pushedAt: string;
 		};
 		GetInstallationDto: {
 			installationId?: string;
@@ -1379,6 +1396,42 @@ export interface operations {
 			};
 		};
 	};
+	getRepos: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Successfully retrieved repositories */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['InternalGithubRepositoriesGet200ResponseRepositoriesInner'][];
+				};
+			};
+			/** @description GitHub App not installed */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GitHubValidationErrorResponse'];
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
 	getDocs: {
 		parameters: {
 			query?: never;
@@ -1416,42 +1469,6 @@ export interface operations {
 				content: {
 					'*/*': string;
 				};
-			};
-		};
-	};
-	getRepos: {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		requestBody?: never;
-		responses: {
-			/** @description Successfully retrieved repositories */
-			200: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['GetRepositoriesItemDto'][];
-				};
-			};
-			/** @description GitHub App not installed */
-			400: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content: {
-					'application/json': components['schemas']['GitHubValidationErrorResponse'];
-				};
-			};
-			/** @description Unauthorized */
-			401: {
-				headers: {
-					[name: string]: unknown;
-				};
-				content?: never;
 			};
 		};
 	};

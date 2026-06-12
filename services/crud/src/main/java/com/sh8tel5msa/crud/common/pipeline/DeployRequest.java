@@ -8,11 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 public record DeployRequest(
-    @NotBlank String gitUrl,
-    @NotBlank String gitBranch,
-    String commitSha,
     @NotBlank String appName,
-    @NotBlank String rootDirectory,
     List<EnvVarDto> envVars,
 
     @JsonTypeInfo(
@@ -23,6 +19,5 @@ public record DeployRequest(
     @NotNull
     @Valid
     AppConfig appConfig,
-    @NotNull
-    DeployStrategy strategy
+    @NotNull DeployStrategy strategy
 ) {}

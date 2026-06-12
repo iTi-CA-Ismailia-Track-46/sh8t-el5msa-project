@@ -40,7 +40,26 @@ public interface AppMapper {
         qualifiedByName = "mapDockerfilePath"
     )
     @Mapping(target = "outDir", source = "dto", qualifiedByName = "mapOutDir")
-
+    @Mapping(
+        target = "imageRef",
+        source = "dto",
+        qualifiedByName = "mapImageRef"
+    )
+    @Mapping(
+        target = "repoUrl",
+        source = "dto",
+        qualifiedByName = "mapRepoUrlFromApp"
+    )
+    @Mapping(
+        target = "branch",
+        source = "dto",
+        qualifiedByName = "mapBranchFromApp"
+    )
+    @Mapping(
+        target = "rootDirectory",
+        source = "dto",
+        qualifiedByName = "mapRootDirectoryFromApp"
+    )
     // Auto-filled by pipeline service
     App fromDto(AppDto dto);
 
@@ -52,6 +71,21 @@ public interface AppMapper {
     // Mapped from AppConfig
     @Mapping(target = "port", source = "dto", qualifiedByName = "mapPort")
     @Mapping(
+        target = "repoUrl",
+        source = "dto",
+        qualifiedByName = "mapRepoUrlFromCreate"
+    )
+    @Mapping(
+        target = "branch",
+        source = "dto",
+        qualifiedByName = "mapBranchFromCreate"
+    )
+    @Mapping(
+        target = "rootDirectory",
+        source = "dto",
+        qualifiedByName = "mapRootDirectoryFromCreate"
+    )
+    @Mapping(
         target = "buildCommand",
         source = "dto",
         qualifiedByName = "mapBuildCommand"
@@ -62,7 +96,11 @@ public interface AppMapper {
         qualifiedByName = "mapDockerfilePath"
     )
     @Mapping(target = "outDir", source = "dto", qualifiedByName = "mapOutDir")
-
+    @Mapping(
+        target = "imageRef",
+        source = "dto",
+        qualifiedByName = "mapImageRef"
+    )
     // Auto-filled by pipeline service
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "url", ignore = true)
@@ -91,6 +129,7 @@ public interface AppMapper {
     @Mapping(target = "appName", ignore = true)
     @Mapping(target = "repoUrl", ignore = true)
     @Mapping(target = "appType", ignore = true)
+    @Mapping(target = "imageRef", ignore = true)
     App fromDto(UpdateAppDto dto);
 
     // Deployments
@@ -119,11 +158,23 @@ public interface AppMapper {
         return switch (entity.getAppType()) {
             case SERVER -> new AppConfig.ServerConfig(
                 entity.getPort(),
-                entity.getDockerfilePath()
+                entity.getDockerfilePath(),
+                entity.getRepoUrl(),
+                entity.getBranch(),
+                null,
+                entity.getRootDirectory()
             );
             case STATIC -> new AppConfig.StaticConfig(
                 entity.getBuildCommand(),
-                entity.getOutDir()
+                entity.getOutDir(),
+                entity.getRepoUrl(),
+                entity.getBranch(),
+                null,
+                entity.getRootDirectory()
+            );
+            case DOCKER_IMAGE -> new AppConfig.DockerImageConfig(
+                entity.getPort(),
+                entity.getImageRef()
             );
         };
     }
@@ -132,6 +183,11 @@ public interface AppMapper {
     default Integer mapPort(CreateAppDto dto) {
         if (dto.appConfig() instanceof AppConfig.ServerConfig serverConfig) {
             return serverConfig.port();
+        } else if (
+            dto.appConfig() instanceof
+                AppConfig.DockerImageConfig dockerImageConfig
+        ) {
+            return dockerImageConfig.port();
         }
         return null;
     }
@@ -140,6 +196,11 @@ public interface AppMapper {
     default Integer mapPort(AppDto dto) {
         if (dto.appConfig() instanceof AppConfig.ServerConfig serverConfig) {
             return serverConfig.port();
+        } else if (
+            dto.appConfig() instanceof
+                AppConfig.DockerImageConfig dockerImageConfig
+        ) {
+            return dockerImageConfig.port();
         }
         return null;
     }
@@ -188,6 +249,100 @@ public interface AppMapper {
     default String mapOutDir(AppDto dto) {
         if (dto.appConfig() instanceof AppConfig.StaticConfig staticConfig) {
             return staticConfig.outputDir();
+        }
+        return null;
+    }
+
+    @Named("mapImageRef")
+    default String mapImageRef(CreateAppDto dto) {
+        if (
+            dto.appConfig() instanceof
+                AppConfig.DockerImageConfig dockerImageConfig
+        ) {
+            return dockerImageConfig.imageRef();
+        }
+        return null;
+    }
+
+    @Named("mapImageRef")
+    default String mapImageRef(AppDto dto) {
+        if (
+            dto.appConfig() instanceof
+                AppConfig.DockerImageConfig dockerImageConfig
+        ) {
+            return dockerImageConfig.imageRef();
+        }
+        return null;
+    }
+
+    @Named("mapRepoUrlFromCreate")
+    default String mapRepoUrlFromCreate(CreateAppDto dto) {
+        if (dto.appConfig() instanceof AppConfig.ServerConfig serverConfig) {
+            return serverConfig.gitUrl();
+        } else if (
+            dto.appConfig() instanceof AppConfig.StaticConfig staticConfig
+        ) {
+            return staticConfig.gitUrl();
+        }
+        return null;
+    }
+
+    @Named("mapBranchFromCreate")
+    default String mapBranchFromCreate(CreateAppDto dto) {
+        if (dto.appConfig() instanceof AppConfig.ServerConfig serverConfig) {
+            return serverConfig.gitBranch();
+        } else if (
+            dto.appConfig() instanceof AppConfig.StaticConfig staticConfig
+        ) {
+            return staticConfig.gitBranch();
+        }
+        return null;
+    }
+
+    @Named("mapRootDirectoryFromCreate")
+    default String mapRootDirectoryFromCreate(CreateAppDto dto) {
+        if (dto.appConfig() instanceof AppConfig.ServerConfig serverConfig) {
+            return serverConfig.rootDirectory();
+        } else if (
+            dto.appConfig() instanceof AppConfig.StaticConfig staticConfig
+        ) {
+            return staticConfig.rootDirectory();
+        }
+        return null;
+    }
+
+    @Named("mapRepoUrlFromApp")
+    default String mapRepoUrlFromApp(AppDto dto) {
+        if (dto.appConfig() instanceof AppConfig.ServerConfig serverConfig) {
+            return serverConfig.gitUrl();
+        } else if (
+            dto.appConfig() instanceof AppConfig.StaticConfig staticConfig
+        ) {
+            return staticConfig.gitUrl();
+        }
+        return null;
+    }
+
+    @Named("mapBranchFromApp")
+    default String mapBranchFromApp(AppDto dto) {
+        if (dto.appConfig() instanceof AppConfig.ServerConfig serverConfig) {
+            return serverConfig.gitBranch();
+        } else if (
+            dto.appConfig() instanceof AppConfig.StaticConfig staticConfig
+        ) {
+            return staticConfig.gitBranch();
+        }
+        return null;
+    }
+
+    @Named("mapRootDirectoryFromApp")
+    default String mapRootDirectoryFromApp(AppDto dto) {
+        if (dto.appConfig() instanceof AppConfig.ServerConfig serverConfig) {
+            return serverConfig.rootDirectory();
+        } else if (
+            dto.appConfig() instanceof AppConfig.StaticConfig staticConfig
+        ) {
+            return staticConfig.rootDirectory();
         }
         return null;
     }

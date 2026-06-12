@@ -15,17 +15,18 @@ public record AppDto(
     @NotNull AppType appType,
     @NotNull AppStatus status,
     String url,
-    @NotNull String repoUrl,
-    @NotNull String branch,
-    @NotNull String rootDirectory,
     @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
         include = JsonTypeInfo.As.EXTERNAL_PROPERTY,
         property = "appType"
     )
     @Schema(
-        description = "Application configuration. Shape depends on outer appType (SERVER => { port, dockerfilePath }, STATIC => { buildCommand, outputDir }).",
-        oneOf = { AppConfig.ServerConfig.class, AppConfig.StaticConfig.class }
+        description = "Application configuration. Shape depends on outer appType (SERVER => { port, dockerfilePath, gitUrl, gitBranch, rootDirectory }, STATIC => { buildCommand, outputDir, gitUrl, gitBranch, rootDirectory }, DOCKER_IMAGE => { imageRef, port }).",
+        oneOf = {
+            AppConfig.ServerConfig.class,
+            AppConfig.StaticConfig.class,
+            AppConfig.DockerImageConfig.class,
+        }
     )
     @NotNull
     @Valid

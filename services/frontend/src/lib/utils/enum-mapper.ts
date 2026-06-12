@@ -2,7 +2,8 @@ export const getAppTypeLabel = (type?: string) => {
 	if (!type) return 'Unknown';
 	const map: Record<string, string> = {
 		SERVER: 'Server',
-		STATIC: 'Static'
+		STATIC: 'Static',
+		DOCKER_IMAGE: 'Docker Image'
 	};
 	return map[type.toUpperCase()] || type;
 };

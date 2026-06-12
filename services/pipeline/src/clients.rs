@@ -25,7 +25,7 @@ impl CrudApiClient {
 
     pub async fn update_status(
         &self,
-        job_name: &str,
+        job_name: Option<&str>,
         status: BuildStatusDto,
         image_tag: Option<String>,
         correlation_id: &str,
@@ -33,7 +33,7 @@ impl CrudApiClient {
         info!(
             correlationId = %correlation_id,
             url = %self.base_url,
-            job_name = %job_name,
+            job_name = ?job_name,
             "sending deployment status update to crud-api"
         );
 
@@ -59,7 +59,7 @@ impl CrudApiClient {
                 correlationId = %correlation_id,
                 %status,
                 %body,
-                job_name = %job_name,
+                job_name = ?job_name,
                 "failed to update deployment status in crud-api"
             );
             return Err(anyhow::anyhow!(
@@ -71,7 +71,7 @@ impl CrudApiClient {
 
         info!(
             correlationId = %correlation_id,
-            job_name = %job_name,
+            job_name = ?job_name,
             "successfully updated deployment status in crud-api"
         );
 
@@ -82,7 +82,7 @@ impl CrudApiClient {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct UpdateRequest<'a> {
-    job_name: &'a str,
+    job_name: Option<&'a str>,
     status: BuildStatusDto,
     image_tag: Option<&'a str>,
 }

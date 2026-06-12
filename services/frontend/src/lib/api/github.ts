@@ -2,7 +2,8 @@ import type { components, paths } from '$lib/types/generated';
 import type { Client } from 'openapi-fetch';
 import { ApiError } from './error';
 
-export type Repository = components['schemas']['GetRepositoriesItemDto'];
+export type Repository =
+	components['schemas']['InternalGithubRepositoriesGet200ResponseRepositoriesInner'];
 export type GetInstallationDto = components['schemas']['GetInstallationDto'];
 
 export const addInstallationToUser = async (

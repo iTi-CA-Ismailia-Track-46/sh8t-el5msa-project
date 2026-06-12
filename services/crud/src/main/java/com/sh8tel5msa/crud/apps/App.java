@@ -60,6 +60,9 @@ public class App extends BaseAuditableEntity {
     private String buildCommand;
     private String outDir;
 
+    // For docker_image type
+    private String imageRef;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private AppStatus status = AppStatus.PENDING;

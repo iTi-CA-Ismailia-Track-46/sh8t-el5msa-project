@@ -61,6 +61,31 @@
 	let copiedKey = $state<string | null>(null);
 	let pollingIntervalId: ReturnType<typeof setInterval>;
 
+	const getRepoUrl = (app: components['schemas']['AppDto']): string | undefined => {
+		if (app.appConfig && 'gitUrl' in app.appConfig) {
+			return app.appConfig.gitUrl as string;
+		}
+		return undefined;
+	};
+
+	const getBranch = (app: components['schemas']['AppDto']): string | undefined => {
+		if (app.appConfig && 'gitBranch' in app.appConfig) {
+			return app.appConfig.gitBranch as string;
+		}
+		return undefined;
+	};
+
+	const getImageRef = (app: components['schemas']['AppDto']): string | undefined => {
+		if (app.appConfig && 'imageRef' in app.appConfig) {
+			return app.appConfig.imageRef as string;
+		}
+		return undefined;
+	};
+
+	let repoUrl = $derived(getRepoUrl(details.app));
+	let branch = $derived(getBranch(details.app));
+	let imageRef = $derived(getImageRef(details.app));
+
 	const activeStates = new Set(['BUILDING', 'DEPLOYING']);
 	let lastStatus: components['schemas']['DeploymentDto']['status'] | undefined = undefined;
 
@@ -194,35 +219,42 @@
 							{getAppTypeLabel(details.app.appType)}
 						</p>
 					</div>
-					<div>
-						<Label class="text-xs text-muted-foreground">Repository</Label>
-						<div class="mt-2 flex items-center gap-2">
-							<Button
-								variant="link"
-								class="h-auto gap-2 p-0 text-sm font-medium"
-								onclick={() => openExternal(details.app.repoUrl)}
-							>
-								<ExternalLink class="h-4 w-4" />
-								{details.app.repoUrl.replace('https://github.com/', '')}
-							</Button>
-							<Button
-								variant="ghost"
-								size="icon-xs"
-								onclick={() => copyToClipboard(details.app.repoUrl, 'repo')}
-								aria-label="Copy repository URL"
-							>
-								{#if copiedKey === 'repo'}
-									<Check class="h-3.5 w-3.5 text-primary" />
-								{:else}
-									<Copy class="h-3.5 w-3.5 text-muted-foreground" />
-								{/if}
-							</Button>
+					{#if details.app.appType !== 'DOCKER_IMAGE'}
+						<div>
+							<Label class="text-xs text-muted-foreground">Repository</Label>
+							<div class="mt-2 flex items-center gap-2">
+								<Button
+									variant="link"
+									class="h-auto gap-2 p-0 text-sm font-medium"
+									onclick={() => openExternal(repoUrl!)}
+								>
+									<ExternalLink class="h-4 w-4" />
+									{repoUrl?.replace('https://github.com/', '')}
+								</Button>
+								<Button
+									variant="ghost"
+									size="icon-xs"
+									onclick={() => copyToClipboard(repoUrl!, 'repo')}
+									aria-label="Copy repository URL"
+								>
+									{#if copiedKey === 'repo'}
+										<Check class="h-3.5 w-3.5 text-primary" />
+									{:else}
+										<Copy class="h-3.5 w-3.5 text-muted-foreground" />
+									{/if}
+								</Button>
+							</div>
+							<div class="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+								<GitBranch class="h-3.5 w-3.5" />
+								{branch}
+							</div>
 						</div>
-						<div class="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-							<GitBranch class="h-3.5 w-3.5" />
-							{details.app.branch}
+					{:else}
+						<div>
+							<Label class="text-xs text-muted-foreground">Image Reference</Label>
+							<p class="mt-2 text-sm font-medium">{imageRef}</p>
 						</div>
-					</div>
+					{/if}
 					<div>
 						<Label class="text-xs text-muted-foreground">Production URL</Label>
 						{#if details.app.url}

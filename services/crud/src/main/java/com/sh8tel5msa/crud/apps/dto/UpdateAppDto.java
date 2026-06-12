@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Positive;
 public record UpdateAppDto(
     String branch,
     String rootDirectory,
+    String imageRef,
 
     // For server type
     @Positive Integer port,
