@@ -73,6 +73,7 @@ pub enum DeployStrategyDto {
 }
 
 #[derive(Deserialize, Clone, Debug, Default, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct GitSourceDto {
     /// Git repository URL (e.g., https://github.com/user/repo)
     pub git_url: String,
