@@ -6,7 +6,7 @@ metadata:
 spec:
   secretName: app-wildcard-tls
   issuerRef:
-    name: iti-ca-issuer
+    name: letsencrypt-prod
     kind: ClusterIssuer
   dnsNames:
     - "*.sh8t-el5msa.opik.net"
