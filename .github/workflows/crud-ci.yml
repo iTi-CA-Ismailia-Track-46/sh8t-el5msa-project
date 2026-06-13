@@ -20,6 +20,11 @@ jobs:
     name: Build and Test
     runs-on: ubuntu-latest
 
+    # Permissions required for the Coverage PR Comment
+    permissions:
+      pull-requests: write
+      contents: read
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -34,3 +39,20 @@ jobs:
       - name: Run Tests
         working-directory: services/crud
         run: ./mvnw test -Dspring.profiles.active=test
+
+      - name: Add Coverage PR Comment
+        uses: madrapps/jacoco-report@v1.7.1
+        if: github.event_name == 'pull_request'
+        with:
+          paths: ${{ github.workspace }}/services/crud/target/site/jacoco/jacoco.xml
+          token: ${{ secrets.GITHUB_TOKEN }}
+          min-coverage-overall: 80
+          min-coverage-changed-files: 80
+          title: "CRUD Service Coverage Report"
+          update-comment: true
+
+      - name: Upload Coverage Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: crud-coverage-report
+          path: services/crud/target/site/jacoco/
