@@ -1,5 +1,6 @@
 package com.sh8tel5msa.crud.common.config;
 
+import com.sh8tel5msa.crud.common.auth.AuthService;
 import com.sh8tel5msa.crud.common.loki.LokiQueryService;
 import com.sh8tel5msa.crud.common.pipeline.PipelineService;
 import com.sh8tel5msa.crud.common.terminal.TerminalService;
@@ -18,5 +19,6 @@ import org.springframework.web.service.registry.ImportHttpServices;
 )
 @ImportHttpServices(GitHubService.class)
 @ImportHttpServices(TerminalService.class)
+@ImportHttpServices(AuthService.class)
 @Configuration
 public class HttpClientConfig {}
