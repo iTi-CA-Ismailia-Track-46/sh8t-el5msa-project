@@ -147,6 +147,7 @@ public interface AppMapper {
     @Mapping(target = "app", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "isSecret", constant = "false")
     EnvVar fromDto(EnvVarDto dto);
 
     @Named("mapAppConfig")
