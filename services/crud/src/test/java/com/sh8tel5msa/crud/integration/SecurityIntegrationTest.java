@@ -1,52 +1,48 @@
 package com.sh8tel5msa.crud.integration;
 
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withUnauthorizedRequest;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.sh8tel5msa.crud.common.auth.AuthService;
+import com.sh8tel5msa.crud.common.auth.VerifyResponseDto;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.restclient.test.autoconfigure.AutoConfigureMockRestServiceServer;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.client.HttpClientErrorException;
 
 @SpringBootTest
-@AutoConfigureMockMvc(addFilters = true) // Enable security filters for this test
-@AutoConfigureMockRestServiceServer
+@AutoConfigureMockMvc(addFilters = true)
 @ActiveProfiles("test")
 class SecurityIntegrationTest extends BaseIntegrationTest {
 
-    @Autowired
-    private MockRestServiceServer authServer;
+    @MockitoBean
+    private AuthService authService;
 
     @Test
     void whenNoToken_ShouldReturn401() throws Exception {
-        // Since we enabled filters and no token is provided,
-        // SecurityConfig will trigger the AuthenticationEntryPoint we set up earlier.
         mockMvc.perform(get("/apps")).andExpect(status().isUnauthorized());
     }
 
     @Test
     void whenValidToken_ShouldAuthenticateAndAllowAccess() throws Exception {
         String token = "valid-token";
-        String mockResponse = """
-            {
-                "data": {
-                    "userName": "auth-user"
-                }
-            }
-            """;
 
-        authServer
-            .expect(requestTo("http://localhost:8000/api/v1/auth/verify"))
-            .andExpect(header("Authorization", "Bearer " + token))
-            .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+        VerifyResponseDto mockDto = new VerifyResponseDto(
+            200,
+            "auth success",
+            new VerifyResponseDto.User("test-user")
+        );
+
+        when(authService.verify(any(), eq("Bearer " + token))).thenReturn(
+            ResponseEntity.ok(mockDto)
+        );
 
         mockMvc
             .perform(get("/apps").header("Authorization", "Bearer " + token))
@@ -57,9 +53,9 @@ class SecurityIntegrationTest extends BaseIntegrationTest {
     void whenInvalidToken_ShouldReturn401() throws Exception {
         String token = "invalid-token";
 
-        authServer
-            .expect(requestTo("http://localhost:8000/api/v1/auth/verify"))
-            .andRespond(withUnauthorizedRequest());
+        when(authService.verify(any(), eq("Bearer " + token))).thenThrow(
+            new HttpClientErrorException(HttpStatus.UNAUTHORIZED)
+        );
 
         mockMvc
             .perform(get("/apps").header("Authorization", "Bearer " + token))
