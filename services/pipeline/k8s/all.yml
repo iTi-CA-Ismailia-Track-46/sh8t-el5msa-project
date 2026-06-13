@@ -80,6 +80,7 @@ data:
   BASE_DOMAIN_NAME: "sh8t-el5msa.opik.net"
   MINIO_SERVER_URL: "http://rustfs-svc.storage.svc.cluster.local:9000"
   ELASTISERVICE_PROM_URL: "http://victoriametrics.observability.svc.cluster.local:8428"
+  ELASTISERVICE_COOLDOWN_PERIOD: "300"
 ---
 apiVersion: bitnami.com/v1alpha1
 kind: SealedSecret

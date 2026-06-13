@@ -5,5 +5,5 @@ import jakarta.validation.constraints.NotBlank;
 public record EnvVarDto(
     @NotBlank String name,
     @NotBlank String value,
-    boolean isSecret
+    Boolean isSecret
 ) {}

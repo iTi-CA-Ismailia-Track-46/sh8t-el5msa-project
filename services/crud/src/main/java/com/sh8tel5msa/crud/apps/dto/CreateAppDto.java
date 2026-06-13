@@ -10,14 +10,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
-import org.hibernate.validator.constraints.URL;
 
 public record CreateAppDto(
     @NotBlank @Size(max = 63) @ValidName String appName,
-    @NotBlank @URL(regexp = "https:?//github\\.com/.*") String repoUrl,
-    @NotBlank String branch,
     @NotNull AppType appType,
-    @NotBlank String rootDirectory,
     @NotNull List<EnvVarDto> envVars,
     @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
@@ -25,19 +21,14 @@ public record CreateAppDto(
         property = "appType"
     )
     @Schema(
-        description = "Application configuration. Shape depends on outer appType (SERVER => { port, dockerfilePath }, STATIC => { buildCommand, outputDir }).",
-        oneOf = { AppConfig.ServerConfig.class, AppConfig.StaticConfig.class }
+        description = "Application configuration. Shape depends on outer appType (SERVER => { port, dockerfilePath, gitUrl, gitBranch, rootDirectory }, STATIC => { buildCommand, outputDir, gitUrl, gitBranch, rootDirectory }, DOCKER_IMAGE => { imageRef, port }).",
+        oneOf = {
+            AppConfig.ServerConfig.class,
+            AppConfig.StaticConfig.class,
+            AppConfig.DockerImageConfig.class,
+        }
     )
     @NotNull
     @Valid
     AppConfig appConfig
-) {
-    public CreateAppDto {
-        if (repoUrl != null) {
-            repoUrl = repoUrl
-                .trim()
-                .replaceAll("/$", "")
-                .replaceAll("(?i)\\.git$", "");
-        }
-    }
-}
+) {}

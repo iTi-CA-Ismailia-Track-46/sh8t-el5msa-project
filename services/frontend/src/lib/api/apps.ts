@@ -10,41 +10,10 @@ export const getApps = async (api: Client<paths>): Promise<components['schemas']
 
 export const createApp = async (
 	api: Client<paths>,
-	payload: {
-		appName: string;
-		repoUrl: string;
-		branch: string;
-		appType: 'SERVER' | 'STATIC';
-		rootDirectory: string;
-		dockerfilePath?: string;
-		port?: number;
-		buildCommand?: string;
-		outputDir?: string;
-		envVars: { name: string; value: string }[];
-	}
+	payload: components['schemas']['CreateAppDto']
 ): Promise<components['schemas']['AppCreatedDto']> => {
-	const appConfig =
-		payload.appType === 'SERVER'
-			? ({
-					port: payload.port ?? 3000,
-					dockerfilePath: payload.dockerfilePath ?? 'Dockerfile'
-				} as const)
-			: ({
-					buildCommand: payload.buildCommand ?? '',
-					outputDir: payload.outputDir ?? 'dist'
-				} as const);
-
-	const createAppDto: components['schemas']['CreateAppDto'] = {
-		appName: payload.appName,
-		repoUrl: payload.repoUrl,
-		branch: payload.branch,
-		appType: payload.appType,
-		rootDirectory: payload.rootDirectory,
-		envVars: payload.envVars,
-		appConfig
-	};
 	const { data, error, response } = await api.POST('/apps', {
-		body: createAppDto
+		body: payload
 	});
 	if (error) throw new ApiError(response.status, error);
 	return data as NonNullable<typeof data>;

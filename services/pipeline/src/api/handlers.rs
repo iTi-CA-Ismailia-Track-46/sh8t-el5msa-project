@@ -99,8 +99,6 @@ pub async fn deploy_handler(
     info!(
         correlationId = %correlation_id,
         app_name = %req.app_name,
-        git_branch = %req.git_branch,
-        git_url = %req.git_url,
         "delegating deploy request to engine"
     );
 

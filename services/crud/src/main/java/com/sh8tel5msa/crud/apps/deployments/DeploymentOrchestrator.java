@@ -7,6 +7,7 @@ import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig;
+import com.sh8tel5msa.crud.common.pipeline.AppConfig.DockerImageConfig;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig.ServerConfig;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig.StaticConfig;
 import com.sh8tel5msa.crud.common.pipeline.DeployRequest;
@@ -218,20 +219,28 @@ public class DeploymentOrchestrator {
         AppConfig config = switch (app.getAppType()) {
             case SERVER -> new ServerConfig(
                 app.getPort(),
-                app.getDockerfilePath()
+                app.getDockerfilePath(),
+                app.getRepoUrl(),
+                app.getBranch(),
+                commitSha,
+                app.getRootDirectory()
             );
             case STATIC -> new StaticConfig(
                 app.getBuildCommand(),
-                app.getOutDir()
+                app.getOutDir(),
+                app.getRepoUrl(),
+                app.getBranch(),
+                commitSha,
+                app.getRootDirectory()
+            );
+            case DOCKER_IMAGE -> new DockerImageConfig(
+                app.getPort(),
+                app.getImageRef()
             );
         };
 
         var deployRequest = new DeployRequest(
-            app.getRepoUrl(),
-            app.getBranch(),
-            commitSha,
             app.getAppName(),
-            app.getRootDirectory(),
             envVars,
             config,
             strategy

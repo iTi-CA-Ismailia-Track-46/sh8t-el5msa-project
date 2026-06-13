@@ -92,14 +92,19 @@ class AppControllerIntegrationTest {
     @WithMockUser(username = "testuser")
     void createApp_ShouldCreateAppAndStartDeployment() throws Exception {
         // Arrange
-        var req = new CreateAppDto(
-            "test-app",
+        var serverConfig = new AppConfig.ServerConfig(
+            8080,
+            "Dockerfile",
             "https://github.com/test/repo",
             "main",
+            null,
+            "."
+        );
+        var req = new CreateAppDto(
+            "test-app",
             AppType.SERVER,
-            ".",
             List.of(new EnvVarDto("KEY", "VALUE", false)),
-            new AppConfig.ServerConfig(8080, "Dockerfile")
+            serverConfig
         );
 
         // when(gitHubService.verify(any(), any())).thenReturn(

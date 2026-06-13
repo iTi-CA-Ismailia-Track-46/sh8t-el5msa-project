@@ -3,6 +3,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Plus } from 'lucide-svelte';
 	import { getRelativeTime } from '$lib/utils/time';
+	import type { components } from '$lib/types/generated';
 
 	let { data } = $props();
 
@@ -16,9 +17,16 @@
 		if (lower.includes('building') || lower.includes('pending')) return 'bg-blue-500';
 		return 'bg-slate-400';
 	};
+
+	const getBranchText = (app: components['schemas']['AppDto']) => {
+		if (app.appConfig && 'gitBranch' in app.appConfig) {
+			return app.appConfig.gitBranch;
+		}
+		return '-';
+	};
 </script>
 
-<div class="mx-auto max-w-6xl space-y-6">
+<div class="mx-auto w-full max-w-6xl space-y-6">
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<div>
 			<h1 class="text-3xl font-semibold text-foreground">Apps</h1>
@@ -64,7 +72,7 @@
 								<p class="text-xs text-muted-foreground">App ID: {app.id}</p>
 							</div>
 						</div>
-						<p class="text-center text-sm text-muted-foreground">{app.branch}</p>
+						<p class="text-center text-sm text-muted-foreground">{getBranchText(app)}</p>
 						<div class="flex items-center justify-center gap-2 text-sm text-muted-foreground">
 							<span class={`h-2 w-2 rounded-full ${getStatusDot(app.status)}`}></span>
 							<span class="capitalize">{app.status.toLowerCase()}</span>

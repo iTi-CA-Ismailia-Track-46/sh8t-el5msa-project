@@ -47,8 +47,37 @@ pub struct EnvVar {
 #[derive(Debug)]
 pub struct DeploymentTaskParams {
     pub app_name: String,
-    pub app_port: u16,
     pub env_vars: Vec<EnvVar>,
+    pub app_config: AppConfig,
+}
+
+#[derive(Debug)]
+pub enum AppConfig {
+    Server(ServerAppConfig),
+    DockerImage(DockerImageAppConfig),
+    Static(StaticAppConfig),
+}
+
+#[derive(Debug)]
+pub struct ServerAppConfig {
+    pub port: u16,
     pub repo_url: String,
     pub reference: String,
+    pub dockerfile_path: String,
+    pub root_directory: String,
+}
+
+#[derive(Debug)]
+pub struct DockerImageAppConfig {
+    pub port: u16,
+    pub image_ref: String,
+}
+
+#[derive(Debug)]
+pub struct StaticAppConfig {
+    pub reference: String,
+    pub repo_url: String,
+    pub build_command: String,
+    pub output_dir: String,
+    pub root_directory: String,
 }

@@ -77,17 +77,16 @@ public class AppService {
     public App updateApp(Integer appId, App updated) {
         var app = getApp(appId);
 
-        // Common fields
-        if (updated.getBranch() != null) {
-            app.setBranch(updated.getBranch());
-        }
-
-        if (updated.getRootDirectory() != null) {
-            app.setRootDirectory(updated.getRootDirectory());
-        }
-
         switch (app.getAppType()) {
             case SERVER -> {
+                if (updated.getBranch() != null) {
+                    app.setBranch(updated.getBranch());
+                }
+
+                if (updated.getRootDirectory() != null) {
+                    app.setRootDirectory(updated.getRootDirectory());
+                }
+
                 if (updated.getPort() != null) {
                     app.setPort(updated.getPort());
                 }
@@ -97,12 +96,29 @@ public class AppService {
                 }
             }
             case STATIC -> {
+                if (updated.getBranch() != null) {
+                    app.setBranch(updated.getBranch());
+                }
+
+                if (updated.getRootDirectory() != null) {
+                    app.setRootDirectory(updated.getRootDirectory());
+                }
+
                 if (updated.getBuildCommand() != null) {
                     app.setBuildCommand(updated.getBuildCommand());
                 }
 
                 if (updated.getOutDir() != null) {
                     app.setOutDir(updated.getOutDir());
+                }
+            }
+            case DOCKER_IMAGE -> {
+                if (updated.getPort() != null) {
+                    app.setPort(updated.getPort());
+                }
+
+                if (updated.getImageRef() != null) {
+                    app.setImageRef(updated.getImageRef());
                 }
             }
         }

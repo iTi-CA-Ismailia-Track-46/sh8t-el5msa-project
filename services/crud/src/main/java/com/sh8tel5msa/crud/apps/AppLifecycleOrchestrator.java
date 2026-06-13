@@ -85,6 +85,26 @@ public class AppLifecycleOrchestrator {
                     .addKeyValue("app_name", app.getAppName())
                     .log();
             }
+            case DOCKER_IMAGE -> {
+                try {
+                    kubeService.deleteAppFromCluster("apps", app.getAppName());
+                    log.atInfo()
+                        .setMessage("Deleted Kubernetes resources")
+                        .addKeyValue("action", "delete_kube_resources_success")
+                        .addKeyValue("app_name", app.getAppName())
+                        .log();
+                } catch (ResourceNotFoundException e) {
+                    log.atWarn()
+                        .setMessage("Kubernetes resources not found")
+                        .addKeyValue(
+                            "action",
+                            "delete_kube_resources_not_found"
+                        )
+                        .addKeyValue("app_name", app.getAppName())
+                        .addKeyValue("error", e.getMessage())
+                        .log();
+                }
+            }
         }
 
         appService.deleteAppFromDb(appId);
@@ -97,41 +117,54 @@ public class AppLifecycleOrchestrator {
     }
 
     @Transactional
-    public AppProvisionResult provisionNewApp(
-        App app,
-        List<EnvVar> envVars,
-        String repoUrl,
-        String branch
-    ) {
+    public AppProvisionResult provisionNewApp(App app, List<EnvVar> envVars) {
         log.atInfo()
             .setMessage("Starting application provisioning")
             .addKeyValue("action", "provision_app")
             .addKeyValue("app_name", app.getAppName())
-            .addKeyValue("repo_url", repoUrl)
-            .addKeyValue("branch", branch)
+            .addKeyValue("repo_url", app.getRepoUrl())
+            .addKeyValue("branch", app.getBranch())
             .log();
 
         try {
-            var verifyRequest = new InternalGithubVerifyPostRequest(
-                URI.create(app.getRepoUrl())
-            );
+            String commitSha = null;
+            String commitMessage = null;
+            String authorName = null;
+            String authorAvatarUrl = null;
 
-            verifyRequest.setBranch(branch);
+            if (app.getAppType() != AppType.DOCKER_IMAGE) {
+                var verifyRequest = new InternalGithubVerifyPostRequest(
+                    URI.create(app.getRepoUrl())
+                );
 
-            // WebClient throws on error, need to catch and handle manually
-            var verifyResponse = gitHubService.verify(
-                CorrelationIdContext.getOrCreate(),
-                verifyRequest
-            );
+                verifyRequest.setBranch(app.getBranch());
 
-            var successBody = verifyResponse.getBody();
+                // WebClient throws on error, need to catch and handle manually
+                var verifyResponse = gitHubService.verify(
+                    CorrelationIdContext.getOrCreate(),
+                    verifyRequest
+                );
 
-            log.atInfo()
-                .setMessage("GitHub verification succeeded")
-                .addKeyValue("action", "provision_app_github_verify_success")
-                .addKeyValue("app_name", app.getAppName())
-                .addKeyValue("commit_sha", successBody.getCommitSha())
-                .log();
+                var successBody = verifyResponse.getBody();
+                commitSha = successBody.getCommitSha();
+                commitMessage = successBody.getCommitMessage();
+                authorName = successBody.getAuthorName();
+                if (successBody.getAuthorAvatarUrl() != null) {
+                    authorAvatarUrl = successBody
+                        .getAuthorAvatarUrl()
+                        .toString();
+                }
+
+                log.atInfo()
+                    .setMessage("GitHub verification succeeded")
+                    .addKeyValue(
+                        "action",
+                        "provision_app_github_verify_success"
+                    )
+                    .addKeyValue("app_name", app.getAppName())
+                    .addKeyValue("commit_sha", commitSha)
+                    .log();
+            }
 
             var newApp = appService.createApp(app, envVars);
             log.atInfo()
@@ -144,10 +177,10 @@ public class AppLifecycleOrchestrator {
             var deployment = deploymentOrchestrator.startDeployment(
                 newApp,
                 TriggerType.INITIAL,
-                successBody.getCommitSha(),
-                successBody.getCommitMessage(),
-                successBody.getAuthorName(),
-                successBody.getAuthorAvatarUrl().toString()
+                commitSha,
+                commitMessage,
+                authorName,
+                authorAvatarUrl
             );
 
             log.atInfo()
@@ -217,6 +250,7 @@ public class AppLifecycleOrchestrator {
         var dbUrlVar = new EnvVar();
         dbUrlVar.setName(alias + "_DB_URL");
         dbUrlVar.setValue(databaseMapper.generateConnectionString(db, false));
+        dbUrlVar.setIsSecret(true);
         app.addEnvVar(dbUrlVar);
 
         var appDb = new AppDatabase();

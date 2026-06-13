@@ -85,7 +85,7 @@ public class DeploymentService {
             .addKeyValue("has_image_tag", imageTag != null)
             .log();
         var deployment = deploymentRepository
-            .findByJobName(jobName)
+            .findFirstByJobNameOrderByCreatedAtDesc(jobName)
             .orElseThrow(() ->
                 new ResourceNotFoundException(Deployment.class, jobName)
             );
