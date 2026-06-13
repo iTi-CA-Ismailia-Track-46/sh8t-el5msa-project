@@ -26,7 +26,7 @@
 	};
 </script>
 
-<div class="mx-auto max-w-6xl space-y-6">
+<div class="mx-auto w-full max-w-6xl space-y-6">
 	<div class="flex flex-wrap items-center justify-between gap-4">
 		<div>
 			<h1 class="text-3xl font-semibold text-foreground">Apps</h1>
