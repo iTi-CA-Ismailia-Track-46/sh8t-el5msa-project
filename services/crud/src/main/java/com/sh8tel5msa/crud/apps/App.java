@@ -93,6 +93,11 @@ public class App extends BaseAuditableEntity {
         envVars.add(envVar);
     }
 
+    public void addDeployment(Deployment deployment) {
+        deployment.setApp(this);
+        deployments.add(deployment);
+    }
+
     public void deleteEnvVar(String key) {
         envVars.removeIf(env -> env.getName().equals(key));
     }
