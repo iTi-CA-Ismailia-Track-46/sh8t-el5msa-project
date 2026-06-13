@@ -10,7 +10,7 @@
 	import { Button } from '$lib/components/ui/button';
 </script>
 
-<div class="flex h-screen items-center justify-center">
+<div class="flex flex-1 flex-col items-center justify-center">
 	<Card class="w-[400px]">
 		<CardHeader>
 			<CardTitle class="text-center text-4xl font-bold">{$page.status}</CardTitle>

@@ -46,7 +46,7 @@
 					<Breadcrumbs />
 				</div>
 			</header>
-			<main class="flex-1 px-6 py-6">
+			<main class="flex flex-1 flex-col px-6 py-6">
 				{@render children()}
 			</main>
 		</Sidebar.Inset>
