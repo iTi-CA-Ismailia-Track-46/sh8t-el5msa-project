@@ -1,0 +1,36 @@
+name: CRUD Service CI
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "services/crud/**"
+  pull_request:
+    branches: [master]
+    paths:
+      - "services/crud/**"
+
+# Cancel in-progress runs for the same PR to save build minutes
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: "25"
+          distribution: "temurin"
+          cache: "maven"
+
+      - name: Run Tests
+        working-directory: services/crud
+        run: ./mvnw test -Dspring.profiles.active=test
