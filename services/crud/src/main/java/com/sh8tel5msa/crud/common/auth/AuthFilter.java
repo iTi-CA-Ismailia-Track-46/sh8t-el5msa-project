@@ -21,11 +21,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class AuthFilter extends OncePerRequestFilter {
 
-    private final RestClient restClient = RestClient.builder().build();
+    private final RestClient restClient;
     private final UserContext userContext;
+
+    public AuthFilter(RestClient.Builder restClientBuilder, UserContext userContext) {
+        this.restClient = restClientBuilder.build();
+        this.userContext = userContext;
+    }
 
     @Value("${auth.service.auth-url}")
     private String AUTH_URL;
