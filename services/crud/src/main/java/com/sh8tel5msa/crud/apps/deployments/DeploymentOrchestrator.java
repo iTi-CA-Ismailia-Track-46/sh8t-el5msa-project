@@ -32,7 +32,7 @@ public class DeploymentOrchestrator {
     private final AppMapper appMapper;
     private final PipelineService pipelineService;
     private final DeploymentService deploymentService;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper;
     private final AppService appService;
 
     public Deployment startDeployment(
