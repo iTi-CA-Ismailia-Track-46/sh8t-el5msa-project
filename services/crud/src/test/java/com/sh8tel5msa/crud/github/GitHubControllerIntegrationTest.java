@@ -1,7 +1,6 @@
 package com.sh8tel5msa.crud.github;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -15,7 +14,6 @@ import com.sh8tel5msa.crud.github.dto.InternalGithubRepositoriesGet200ResponseRe
 import com.sh8tel5msa.crud.github.dto.InternalGithubUserGet200Response;
 import com.sh8tel5msa.crud.github.dto.InternalGithubUserGet200ResponseUser;
 import com.sh8tel5msa.crud.integration.BaseIntegrationTest;
-import com.sh8tel5msa.crud.users.UserService;
 import java.net.URI;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -29,9 +27,6 @@ class GitHubControllerIntegrationTest extends BaseIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
-
-    @Autowired
-    private UserService userService;
 
     @MockitoBean
     private GitHubService gitHubService;
