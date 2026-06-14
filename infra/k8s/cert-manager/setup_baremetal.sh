@@ -9,6 +9,16 @@ echo "--- Updating /etc/hosts ---"
 sudo sed -i "/$HOSTNAME/d" /etc/hosts
 echo "$REGISTRY_IP $HOSTNAME" | sudo tee /etc/hosts > /dev/null
 
+# Let's encrypt thingys
+helm repo add cert-manager-dynu-webhook https://dopingus.github.io/cert-manager-webhook-dynu
+helm repo update
+helm upgrade --install cert-manager-dynu-webhook cert-manager-dynu-webhook/dynu-webhook \
+  --namespace cert-manager \
+
+kubectl apply -f "letsencrypt-staging-issuer.yml"
+kubectl apply -f "letsencrypt-prod-issuer.yml"
+kubectl apply -f "certs/gateway.yml"
+
 echo "--- Applying Certificates ---"
 kubectl apply -f https://github.com/cert-manager/cert-manager/releases/latest/download/cert-manager.yaml # Install cert-manager
 kubectl wait --for=condition=Available deployment/cert-manager -n cert-manager --timeout=60s

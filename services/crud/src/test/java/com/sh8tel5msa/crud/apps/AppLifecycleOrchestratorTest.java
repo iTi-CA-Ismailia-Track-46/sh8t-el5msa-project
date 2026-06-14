@@ -63,7 +63,7 @@ class AppLifecycleOrchestratorTest {
     private AppLifecycleOrchestrator orchestrator;
 
     @Test
-    void deleteApplication_ShouldDeleteFromKubeAndPipelineAndDb() {
+    void deleteApplication_ShouldDeleteFromPipelineAndDb() {
         App app = new App();
         app.setId(1);
         app.setAppName("test-app");
@@ -72,8 +72,7 @@ class AppLifecycleOrchestratorTest {
 
         orchestrator.deleteApplication(1);
 
-        verify(kubeService).deleteAppFromCluster("apps", "test-app");
-        verify(pipelineService).deleteApp(any(), eq("test-app"));
+        verify(pipelineService).deleteApp(any(), eq("test-app"), eq(true));
         verify(appService).deleteAppFromDb(1);
     }
 

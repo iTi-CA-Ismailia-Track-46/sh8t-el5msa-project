@@ -30,6 +30,18 @@
 
 <ModeWatcher themeColors={{ light: '#ffffff', dark: '#0a0a0a' }} />
 
+<Toaster
+	position="top-right"
+	theme={mode.current}
+	containerStyle="z-index: 99999; pointer-events: auto;"
+	toastOptions={{
+		style:
+			mode.current === 'dark'
+				? 'background: hsl(0 0% 9%); color: hsl(0 0% 98%); border: 1px solid hsl(0 0% 18%);'
+				: 'background: hsl(0 0% 100%); color: hsl(0 0% 6.7%); border: 1px solid hsl(0 0% 89.8%);'
+	}}
+/>
+
 <Sidebar.Provider bind:open={sidebarOpen} class="bg-background">
 	{#if isAuthRoute}
 		<Sidebar.Inset class="flex min-h-svh items-center justify-center px-6 py-10">
@@ -52,14 +64,3 @@
 		</Sidebar.Inset>
 	{/if}
 </Sidebar.Provider>
-
-<Toaster
-	position="top-right"
-	theme={mode.current}
-	toastOptions={{
-		style:
-			mode.current === 'dark'
-				? 'background: hsl(0 0% 9%); color: hsl(0 0% 98%); border: 1px solid hsl(0 0% 18%);'
-				: 'background: hsl(0 0% 100%); color: hsl(0 0% 6.7%); border: 1px solid hsl(0 0% 89.8%);'
-	}}
-/>

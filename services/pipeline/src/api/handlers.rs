@@ -1,14 +1,14 @@
 use crate::{
     api::{
         Context,
-        dtos::{DeployRequestDto, DeployResponseDto},
+        dtos::{DeployRequestDto, DeployResponseDto, ImageFilterQuery},
         errors::{AppError, ErrorResponseDto},
     },
-    engine,
+    engine::{self, handle_delete_request, types::DeploymentRequestParams},
 };
 use axum::{
     body::Bytes,
-    extract::{Extension, Path, State},
+    extract::{Extension, Path, Query, State},
     http::StatusCode,
     response::{self, Json},
 };
@@ -28,34 +28,21 @@ use tracing::{error, info};
 pub async fn delete_app_handler(
     State(context): State<Context>,
     Path(app_name): Path<String>,
+    Query(params): Query<ImageFilterQuery>,
     Extension(correlation_id): Extension<String>,
 ) -> Result<StatusCode, AppError> {
     info!(
         correlationId = %correlation_id,
         app_name = %app_name,
-        "received request to delete app images"
+        "received request to delete application resources"
     );
 
-    // This currently only deletes images from the Zot registry.
-    // It can be extended later to delete all Kubernetes resources for the app.
-    context
-        .registry_api_client
-        .delete_image(&app_name)
-        .await
-        .map_err(|e| {
-            error!(
-                correlationId = %correlation_id,
-                app_name = %app_name,
-                error = %e,
-                "failed to delete images from registry"
-            );
-            AppError::Internal(format!("Failed to delete images for {}: {}", app_name, e))
-        })?;
+    handle_delete_request(context, &app_name, params.has_image).await?;
 
     info!(
         correlationId = %correlation_id,
         app_name = %app_name,
-        "successfully deleted app images from registry"
+        "successfully deleted application resources"
     );
 
     Ok(StatusCode::NO_CONTENT)
@@ -102,7 +89,12 @@ pub async fn deploy_handler(
         "delegating deploy request to engine"
     );
 
-    let response = engine::handle_deployment_request(context, req, correlation_id.clone()).await?;
+    let strategy = req.strategy.clone();
+    let deploy_params: DeploymentRequestParams = req.into();
+
+    let response =
+        engine::handle_deployment_request(context, deploy_params, strategy, correlation_id.clone())
+            .await?;
 
     Ok(Json(response))
 }

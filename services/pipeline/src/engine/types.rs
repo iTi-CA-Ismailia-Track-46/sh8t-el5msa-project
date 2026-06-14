@@ -30,14 +30,6 @@ pub struct ServerBuildParams<'a> {
     pub github_token: &'a str,
 }
 
-pub struct DeployParams<'a> {
-    pub app_name: &'a str,
-    pub image_name: &'a str,
-    pub app_namespace: &'a str,
-    pub port: u16,
-    pub env_vars: &'a [EnvVar],
-}
-
 #[derive(Debug)]
 pub struct EnvVar {
     pub name: String,
@@ -45,7 +37,7 @@ pub struct EnvVar {
 }
 
 #[derive(Debug)]
-pub struct DeploymentTaskParams {
+pub struct DeploymentRequestParams {
     pub app_name: String,
     pub env_vars: Vec<EnvVar>,
     pub app_config: AppConfig,

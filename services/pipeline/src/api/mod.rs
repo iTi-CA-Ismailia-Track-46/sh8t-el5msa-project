@@ -113,17 +113,30 @@ async fn correlation_logging_middleware(mut request: Request, next: Next) -> Res
     let status = response.status();
     let duration_ms = started_at.elapsed().as_millis();
     let level_message = "http_request_completed";
+    let app_error = response.extensions().get::<errors::AppError>();
 
     macro_rules! log_request_completed {
         ($log_macro:ident) => {
-            $log_macro!(
-                correlationId = %correlation_id,
-                method = %method,
-                path = %path,
-                status = status.as_u16(),
-                durationMs = duration_ms,
-                "{level_message}"
-            )
+            if let Some(err) = app_error {
+                $log_macro!(
+                    correlationId = %correlation_id,
+                    method = %method,
+                    path = %path,
+                    status = status.as_u16(),
+                    durationMs = duration_ms,
+                    error = ?err,
+                    "{level_message}"
+                )
+            } else {
+                $log_macro!(
+                    correlationId = %correlation_id,
+                    method = %method,
+                    path = %path,
+                    status = status.as_u16(),
+                    durationMs = duration_ms,
+                    "{level_message}"
+                )
+            }
         };
     }
     if status.is_server_error() {

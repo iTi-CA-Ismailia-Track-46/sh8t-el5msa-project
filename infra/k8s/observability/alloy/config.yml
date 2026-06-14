@@ -42,6 +42,7 @@ data:
           status   = "status",
           duration = "duration",
           error    = "error",
+          pod      = "pod",
         }
       }
 
@@ -50,9 +51,18 @@ data:
         expression = `(?i)^"?((?P<level>TRACE|DEBUG|INFO|WARN|ERROR|FATAL))(\[\d+\])?`
       }
 
-      // 3. Promote extracted level to a searchable Loki label
+      stage.template {
+        source   = "level"
+        template = `{{ ToLower .Value }}`
+      }
+
       stage.labels {
         values = { level = "" }
+      }
+
+      stage.template {
+        source   = "output"
+        template = `{{ .output }} pod={{ .pod }}`
       }
 
       // 4. Global Log Normalization & Cleaning Rules
@@ -77,7 +87,7 @@ data:
     loki.write "local" {
       endpoint {
         url        = "http://loki.observability.svc.cluster.local:3100/loki/api/v1/push"
-        batch_wait = "200ms" 
+        batch_wait = "200ms"
         batch_size = "1MB"
       }
       external_labels = {
@@ -108,10 +118,7 @@ data:
         source_labels = ["__meta_kubernetes_namespace"]
         target_label  = "namespace"
       }
-      rule {
-        source_labels = ["__meta_kubernetes_pod_name"]
-        target_label  = "pod"
-      }
+
       rule {
         source_labels = ["__meta_kubernetes_pod_controller_kind", "__meta_kubernetes_pod_controller_name"]
         separator     = "/"
@@ -141,10 +148,7 @@ data:
         source_labels = ["__meta_kubernetes_pod_label_app"]
         target_label  = "service"
       }
-      rule {
-        source_labels = ["__meta_kubernetes_pod_node_name"]
-        target_label  = "node"
-      }
+
       rule {
         source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
         separator     = "/"
@@ -177,6 +181,11 @@ data:
       rule {
         source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_build_id"]
         target_label  = "sh8t_el5msa_build_id"
+      }
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
       }
       rule {
         source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
@@ -211,6 +220,7 @@ data:
         source_labels = ["__meta_kubernetes_pod_label_sh8t_el5msa_app_name"]
         target_label  = "sh8t_el5msa_app_name"
       }
+
       rule {
         source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
         separator     = "/"
