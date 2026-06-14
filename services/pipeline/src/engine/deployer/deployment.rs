@@ -109,13 +109,13 @@ impl Deployer {
             Api::namespaced(self.client.clone(), &self.app_namespace);
 
         deployments
-            .delete(
-                &self.app_name,
-                &DeleteParams {
-                    ..Default::default()
-                },
-            )
-            .await?;
+            .delete(&self.app_name, &DeleteParams::default())
+            .await
+            .map(|_| ())
+            .or_else(|err| match err {
+                kube::Error::Api(ref ae) if ae.is_not_found() => Ok(()),
+                other => Err(anyhow::Error::from(other)),
+            })?;
 
         Ok(())
     }

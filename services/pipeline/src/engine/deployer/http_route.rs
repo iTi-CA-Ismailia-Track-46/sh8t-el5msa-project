@@ -85,7 +85,12 @@ impl Deployer {
                     ..Default::default()
                 },
             )
-            .await?;
+            .await
+            .map(|_| ())
+            .or_else(|err| match err {
+                kube::Error::Api(ref ae) if ae.is_not_found() => Ok(()),
+                other => Err(anyhow::Error::from(other)),
+            })?;
 
         Ok(())
     }
