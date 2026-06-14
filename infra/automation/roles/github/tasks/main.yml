@@ -46,6 +46,30 @@
     encrypted_data:
       github-private-key: "{{ sealed_github_private_key.stdout }}"
 
+- name: Seal github secrets
+  include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
+  vars:
+    secret: "{{ secret_item.secret_value }}"
+    sealed_secret_namespace: sh8t-el5msa
+    sealed_secret_name: github-app-secret
+    output_var: "{{ secret_item.output_name }}"
+  loop:
+    - secret_value: "{{ vault_github_issues_private_key }}"
+      output_name: sealed_github_issues_private_key
+  loop_control:
+    loop_var: secret_item
+  no_log: true
+
+- name: Create github SealedSecret
+  kubernetes.core.k8s:
+    state: present
+    template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
+  vars:
+    sealed_secret_name: github-issue-app-secret
+    secret_namespace: sh8t-el5msa
+    encrypted_data:
+      github-private-key: "{{ sealed_github_issues_private_key.stdout }}"
+
 - name: Build and push github                                                                                                                                  
   include_tasks: "{{ playbook_dir }}/shared/tasks/build-and-push.yml"                                                                                                                                          
   vars:                                                                                                                                                             
