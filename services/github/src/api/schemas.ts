@@ -42,3 +42,14 @@ export const GetTokenResponseSchema = z.object({
 	token: z.string(),
 	expiresAt: z.iso.datetime()
 });
+
+export const ReportIssueRequestSchema = z.object({
+	title: z.string(),
+	description: z.string(),
+	userId: z.string()
+});
+
+export const ReportIssueResponseSchema = z.object({
+	success: z.boolean(),
+	issueNumber: z.number()
+});

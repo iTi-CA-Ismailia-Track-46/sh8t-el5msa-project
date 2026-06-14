@@ -72,7 +72,7 @@ class AppLifecycleOrchestratorTest {
 
         orchestrator.deleteApplication(1);
 
-        verify(pipelineService).deleteApp(any(), eq("test-app"), true);
+        verify(pipelineService).deleteApp(any(), eq("test-app"), eq(true));
         verify(appService).deleteAppFromDb(1);
     }
 

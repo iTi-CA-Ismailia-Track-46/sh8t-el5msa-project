@@ -17,7 +17,7 @@ public interface PipelineService {
     );
 
     @DeleteExchange("/apps/{appName}")
-    DeployResponse deleteApp(
+    void deleteApp(
         @RequestHeader("x-correlation-id") String correlationId,
         @PathVariable String appName,
         @RequestParam Boolean hasImage

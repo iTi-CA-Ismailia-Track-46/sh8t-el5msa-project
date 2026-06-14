@@ -43,7 +43,7 @@ class PostgresIntegrityIntegrationTest extends BaseIntegrationTest {
     private AppDatabaseRepository appDatabaseRepository;
 
     @Autowired
-    private DatabaseRepository databaseInstanceRepository;
+    private DatabaseRepository databaseRepository;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -170,7 +170,7 @@ class PostgresIntegrityIntegrationTest extends BaseIntegrationTest {
         db.setDbName("test-db");
         db.setUser(testUser);
         db.setPassword("p_db");
-        db = databaseInstanceRepository.saveAndFlush(db);
+        db = databaseRepository.saveAndFlush(db);
 
         AppDatabase appDatabase = new AppDatabase();
         appDatabase.setApp(app);

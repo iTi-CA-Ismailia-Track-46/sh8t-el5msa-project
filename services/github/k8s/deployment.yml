@@ -34,6 +34,10 @@ spec:
               mountPath: /run/secrets/github-app-key.pem
               subPath: github-app-key.pem
               readOnly: true
+            - name: github-internal-private-key
+              mountPath: /run/secrets/github-internal-app-key.pem
+              subPath: github-internal-app-key.pem
+              readOnly: true
       volumes:
         - name: github-private-key
           secret:
@@ -41,6 +45,12 @@ spec:
             items:
               - key: github-private-key
                 path: github-app-key.pem
+        - name: github-internal-private-key
+          secret:
+            secretName: github-internal-app-secret
+            items:
+              - key: github-private-key
+                path: github-internal-app-key.pem
 ---
 apiVersion: v1
 kind: Service
