@@ -5,7 +5,7 @@ import { SERVICE_NAME, GITHUB_OWNER, GITHUB_REPO } from '../util/env';
 import type { AppBindings, AppRouteHandler } from '../util/types';
 import * as routes from './routes';
 import { normalizeRepoUrl } from '../util';
-import { Octokit } from '@octokit/core';
+import { type Octokit } from '@octokit/core';
 
 export const verifyRepo: AppRouteHandler<routes.VerifyRepoRoute> = async (c) => {
 	const log = c.get('log');
@@ -287,13 +287,8 @@ export const githubWebhook = async (c: Context<AppBindings>) => {
 
 export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) => {
 	const log = c.get('log');
-	const body = await c.req.json();
-	const { title, description, userId } = body;
-
-	if (!title || !description || !userId) {
-		log.warn('Missing required fields in report issue request');
-		return c.json({ error: 'title, description, and userId are required' }, 400);
-	}
+	const body = await c.req.valid('json');
+	const { title, description, userId } = body;	
 
 	const reporter = `\n\nReported by User ID: ${userId}`;
 	const mentions = `\n\n@YoussefKhalidAli @kofta999 @AdhamAyad`;
