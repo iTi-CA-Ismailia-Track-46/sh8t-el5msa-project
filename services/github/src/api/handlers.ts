@@ -1,5 +1,5 @@
 import { Context } from 'hono';
-import { githubApp, githubIssueApp  } from '../core/github';
+import { githubApp, githubInternalApp  } from '../core/github';
 import { webhooks } from '../core/webhooks';
 import { SERVICE_NAME, GITHUB_OWNER, GITHUB_REPO } from '../util/env';
 import type { AppBindings, AppRouteHandler } from '../util/types';
@@ -302,11 +302,11 @@ export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) =
 		let octokit: Octokit;
 
 		log.info({ owner: GITHUB_OWNER, repo: GITHUB_REPO }, 'Resolving GitHub App installation for repository');
-		const { data: installation } = await githubIssueApp.octokit.request(
+		const { data: installation } = await githubInternalApp.octokit.request(
 			'GET /repos/{owner}/{repo}/installation',
 			{ owner: GITHUB_OWNER, repo: GITHUB_REPO }
 		);
-		octokit = await githubIssueApp.getInstallationOctokit(installation.id);
+		octokit = await githubInternalApp.getInstallationOctokit(installation.id);
 
 		const response = await octokit.request('POST /repos/{owner}/{repo}/issues', {
 			owner: GITHUB_OWNER,
