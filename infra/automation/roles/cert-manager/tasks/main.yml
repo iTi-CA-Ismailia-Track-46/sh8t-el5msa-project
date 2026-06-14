@@ -9,9 +9,6 @@
     state: present
     src: "https://github.com/cert-manager/cert-manager/releases/latest/download/cert-manager.yaml"
 
-- name: Setup let's encrypt and dynu resources
-  include_tasks: "{{ role_path }}/tasks/lets-encrypt.yml"
-  
 - name: Wait for cert-manager webhook to be ready
   kubernetes.core.k8s_info:
     api_version: apps/v1
@@ -25,6 +22,15 @@
   retries: 15
   delay: 10
 
+- name: Setup sealed-secrets
+  include_role:
+    name: sealed-secrets
+  vars:
+    work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/sealed-secrets"
+
+- name: Setup let's encrypt and dynu resources
+  include_tasks: "{{ role_path }}/tasks/lets-encrypt.yml"
+
 - name: Apply issuers
   include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
   vars:
@@ -34,7 +40,7 @@
   include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
   vars:
     search_dir: "{{ work_dir }}/certs"
-    
+
 - name: Wait for iti-ca certificate to be Ready
   kubernetes.core.k8s_info:
     api_version: cert-manager.io/v1

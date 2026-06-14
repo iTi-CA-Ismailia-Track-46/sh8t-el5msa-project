@@ -15,14 +15,16 @@
 - name: Create dynu SealedSecret
   kubernetes.core.k8s:
     state: present
-    template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
-    definition:
-      metadata:
-        labels:
-          app.kubernetes.io/managed-by: cert-manager-config
+    definition: >-
+      {{ 
+        lookup('template', playbook_dir ~ '/shared/templates/sealed-secret.yml') 
+        | from_yaml 
+        | combine({'metadata': {'labels': {'app.kubernetes.io/managed-by': 'cert-manager-config'}}}, recursive=True) 
+        | to_yaml
+      }}
   vars:
     sealed_secret_name: dynu-secret
-    secret_namespace:  cert-manager
+    secret_namespace: cert-manager
     encrypted_data:
       api-key: "{{ sealed_dynu_api_key.stdout }}"
 

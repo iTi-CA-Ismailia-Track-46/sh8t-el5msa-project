@@ -25,8 +25,8 @@
   until: >
     (job_status.resources[0].status.succeeded | default(0)) > 0 or
     (job_status.resources[0].status.failed    | default(0)) > 0
-  retries: 60
-  delay: 10
+  retries: 31
+  delay: 30
 
 - name: Fail if Kaniko build failed
   fail:
