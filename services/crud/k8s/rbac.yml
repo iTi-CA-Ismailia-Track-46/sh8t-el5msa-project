@@ -7,39 +7,6 @@ metadata:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: crud
-  namespace: apps
-rules:
-  - apiGroups: ["apps"]
-    resources: ["deployments"]
-    verbs: ["create", "get", "list", "watch", "patch", "update", "delete"]
-  - apiGroups: [""]
-    resources: ["services"]
-    verbs: ["create", "get", "list", "watch", "patch", "update", "delete"]
-  - apiGroups: ["gateway.networking.k8s.io"]
-    resources: ["httproutes"]
-    verbs: ["create", "get", "list", "watch", "patch", "update", "delete"]
-  - apiGroups: ["elasti.truefoundry.com"]
-    resources: ["elastiservices"]
-    verbs: ["create", "get", "list", "watch", "patch", "update", "delete"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: crud
-  namespace: apps
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: crud
-subjects:
-  - kind: ServiceAccount
-    name: crud
-    namespace: sh8t-el5msa
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
   name: crud-secret-reader
   namespace: databases
 rules:
