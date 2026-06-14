@@ -9,3 +9,5 @@ export const DEPLOY_TARGET_URL =
 	process.env.DEPLOY_TARGET_URL || 'http://localhost:8080/internal/apps/deploy';
 export const GITHUB_APP_ID = String(process.env.GITHUB_APP_ID);
 export const GITHUB_PRIVATE_KEY_PATH = process.env.GITHUB_PRIVATE_KEY_PATH!;
+export const GITHUB_OWNER = process.env.GITHUB_OWNER;
+export const GITHUB_REPO = process.env.GITHUB_REPO;

@@ -1,10 +1,11 @@
 import { Context } from 'hono';
 import { githubApp } from '../core/github';
 import { webhooks } from '../core/webhooks';
-import { SERVICE_NAME } from '../util/env';
+import { SERVICE_NAME, GITHUB_OWNER, GITHUB_REPO } from '../util/env';
 import type { AppBindings, AppRouteHandler } from '../util/types';
 import * as routes from './routes';
 import { normalizeRepoUrl } from '../util';
+import { Octokit } from '@octokit/core';
 
 export const verifyRepo: AppRouteHandler<routes.VerifyRepoRoute> = async (c) => {
 	const log = c.get('log');
@@ -281,5 +282,49 @@ export const githubWebhook = async (c: Context<AppBindings>) => {
 	} catch (err) {
 		log.warn({ err, deliveryId }, 'Webhook verification failed');
 		return c.json({ error: 'Webhook verification failed' }, 401);
+	}
+};
+
+export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) => {
+	const log = c.get('log');
+	const body = await c.req.json();
+	const { title, description, userId } = body;
+
+	if (!title || !description || !userId) {
+		log.warn('Missing required fields in report issue request');
+		return c.json({ error: 'title, description, and userId are required' }, 400);
+	}
+
+	const reporter = `\n\nReported by User ID: ${userId}`;
+	const mentions = `\n\n@YoussefKhalidAli @kofta999 @AdhamAyad`;
+
+	try {
+		if (!GITHUB_OWNER || !GITHUB_REPO) {
+			log.error('Missing required GITHUB_OWNER or GITHUB_REPO environment variables');
+			return c.json({ error: 'GitHub service repository is not configured' }, 500);
+		}
+
+		let octokit: Octokit;
+
+		log.info({ owner: GITHUB_OWNER, repo: GITHUB_REPO }, 'Resolving GitHub App installation for repository');
+		const { data: installation } = await githubApp.octokit.request(
+			'GET /repos/{owner}/{repo}/installation',
+			{ owner: GITHUB_OWNER, repo: GITHUB_REPO }
+		);
+		octokit = await githubApp.getInstallationOctokit(installation.id);
+
+		const response = await octokit.request('POST /repos/{owner}/{repo}/issues', {
+			owner: GITHUB_OWNER,
+			repo: GITHUB_REPO,
+			title: title,
+			body: description + reporter + mentions,
+			labels: ['bug', 'report']
+		});
+
+		log.info({ issueNumber: response.data.number }, 'GitHub issue reported successfully');
+		return c.json({ success: true, issueNumber: response.data.number }, 200);
+	} catch (err: any) {
+		log.error({ err }, 'Error reporting GitHub issue');
+		return c.json({ error: err.message || 'Failed to report issue' }, 500);
 	}
 };
