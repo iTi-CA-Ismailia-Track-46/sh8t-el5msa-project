@@ -7,7 +7,9 @@ import {
 	GetRepositoriesResponseSchema,
 	GetUserResponseSchema,
 	GetTokenRequestSchema,
-	GetTokenResponseSchema
+	GetTokenResponseSchema,
+	ReportIssueRequestSchema,
+	ReportIssueResponseSchema
 } from './schemas';
 
 export const verifyRepo = createRoute({
@@ -198,6 +200,47 @@ export const getToken = createRoute({
 	}
 });
 
+export const reportIssue = createRoute({
+	method: 'post',
+	summary: 'Report GitHub Issue',
+	path: '/github/report',
+	request: {
+		body: {
+			content: {
+				'application/json': {
+					schema: ReportIssueRequestSchema
+				}
+			}
+		}
+	},
+	responses: {
+		200: {
+			description: 'Issue reported successfully',
+			content: {
+				'application/json': {
+					schema: ReportIssueResponseSchema
+				}
+			}
+		},
+		400: {
+			description: 'Bad request',
+			content: {
+				'application/json': {
+					schema: ErrorResponseSchema
+				}
+			}
+		},
+		500: {
+			description: 'Internal Server Error',
+			content: {
+				'application/json': {
+					schema: ErrorResponseSchema
+				}
+			}
+		}
+	}
+});
+
 export type VerifyRepoRoute = typeof verifyRepo;
 
 export type GetRepositoriesRoute = typeof getRepositories;
@@ -205,3 +248,5 @@ export type GetRepositoriesRoute = typeof getRepositories;
 export type GetUserRoute = typeof getUser;
 
 export type GetTokenRoute = typeof getToken;
+
+export type ReportIssueRoute = typeof reportIssue;
