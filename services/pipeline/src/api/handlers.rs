@@ -34,7 +34,7 @@ pub async fn delete_app_handler(
     info!(
         correlationId = %correlation_id,
         app_name = %app_name,
-        "received request to delete app images"
+        "received request to delete application resources"
     );
 
     handle_delete_request(context, &app_name, params.has_image).await?;
@@ -42,7 +42,7 @@ pub async fn delete_app_handler(
     info!(
         correlationId = %correlation_id,
         app_name = %app_name,
-        "successfully deleted app images from registry"
+        "successfully deleted application resources"
     );
 
     Ok(StatusCode::NO_CONTENT)
