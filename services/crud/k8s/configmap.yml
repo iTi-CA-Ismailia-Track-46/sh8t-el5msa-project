@@ -10,7 +10,7 @@ data:
   # TODO: Use migrations later
   SPRING_JPA_HIBERNATE_DDL_AUTO: "update"
   SPRINGDOC_SWAGGER-UI_ENABLED: "true" # From springdoc.swagger-ui.enabled
-  AUTH_SERVICE_SERVICE-URL: "http://auth.sh8t-el5msa.svc.cluster.local/api/v1" # From auth.service.auth-url
+  AUTH_SERVICE_SERVER-URL: "http://auth.sh8t-el5msa.svc.cluster.local/api/v1" # From auth.service.service-url
   PIPELINE_SERVICE_SERVER-URL: "http://pipeline.sh8t-el5msa.svc.cluster.local" # From pipeline.service.server-url
   GITHUB_SERVICE_SERVER-URL: "http://github.sh8t-el5msa.svc.cluster.local" # From github.service.server-url
   GITHUB_APP-CREATION-URL: "https://github.com/apps/sh8t-el5msa-platform/installations/new" # From github.app-creation-url
