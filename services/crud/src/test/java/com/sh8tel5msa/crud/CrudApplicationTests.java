@@ -1,10 +1,9 @@
 package com.sh8tel5msa.crud;
 
+import com.sh8tel5msa.crud.integration.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class CrudApplicationTests {
+class CrudApplicationTests extends BaseIntegrationTest {
 
     @Test
     void contextLoads() {}

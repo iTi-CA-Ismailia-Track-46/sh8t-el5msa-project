@@ -11,6 +11,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -22,6 +23,27 @@ public class GlobalExceptionHandler {
 
     @Value("${github.app-creation-url}")
     private String appCreationUrl;
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ProblemDetail> handleAuthenticationException(
+        AuthenticationException ex,
+        HttpServletRequest request
+    ) {
+        log.atWarn()
+            .setMessage("Authentication failed")
+            .addKeyValue("action", "error_response")
+            .addKeyValue("status", HttpStatus.UNAUTHORIZED.value())
+            .addKeyValue("path", request.getRequestURI())
+            .addKeyValue("error_message", ex.getMessage())
+            .log();
+        var problem = buildProblemDetail(
+            HttpStatus.UNAUTHORIZED,
+            ex.getMessage(),
+            request
+        );
+
+        return new ResponseEntity<>(problem, HttpStatus.UNAUTHORIZED);
+    }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ProblemDetail> handleSoftwareEngineerNotFound(
