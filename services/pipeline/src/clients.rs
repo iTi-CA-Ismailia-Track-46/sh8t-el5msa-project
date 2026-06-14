@@ -246,6 +246,10 @@ impl RegistryApiClient {
         if !resp.status().is_success() {
             let status = resp.status();
 
+            if matches!(status, StatusCode::NOT_FOUND) {
+                return Ok(Vec::new());
+            }
+
             error!(
                 %status,
                 image = %app_name,
