@@ -151,7 +151,7 @@ class AppControllerIntegrationTest extends BaseIntegrationTest {
             .andExpect(jsonPath("$.app.appName").value("static-app"))
             .andExpect(jsonPath("$.deployment.jobName").value("job-static"));
 
-        var appInDb = appRepository
+       var appInDb = appRepository
             .findAll()
             .stream()
             .filter(a -> a.getAppName().equals("static-app"))
@@ -255,7 +255,7 @@ class AppControllerIntegrationTest extends BaseIntegrationTest {
 
         doNothing()
             .when(pipelineService)
-            .deleteApp(any(), eq("to-delete"), true);
+            .deleteApp(any(), eq("to-delete"), eq(true));
 
         // Act & Assert
         mockMvc
