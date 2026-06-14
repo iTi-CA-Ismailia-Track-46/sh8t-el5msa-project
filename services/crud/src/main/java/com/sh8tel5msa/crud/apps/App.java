@@ -1,5 +1,6 @@
 package com.sh8tel5msa.crud.apps;
 
+import com.sh8tel5msa.crud.apps.appdatabase.AppDatabase;
 import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.BaseAuditableEntity;
@@ -88,9 +89,20 @@ public class App extends BaseAuditableEntity {
     )
     private Set<Deployment> deployments = new HashSet<>();
 
+    @OneToMany(
+        mappedBy = "app",
+        cascade = CascadeType.ALL,
+        orphanRemoval = true
+    )
+    private Set<AppDatabase> appDatabases = new HashSet<>();
+
     public void addEnvVar(EnvVar envVar) {
         envVar.setApp(this);
         envVars.add(envVar);
+    }
+
+    public void deleteEnvVar(String key) {
+        envVars.removeIf(env -> env.getName().equals(key));
     }
 
     public void addDeployment(Deployment deployment) {
@@ -98,7 +110,8 @@ public class App extends BaseAuditableEntity {
         deployments.add(deployment);
     }
 
-    public void deleteEnvVar(String key) {
-        envVars.removeIf(env -> env.getName().equals(key));
+    public void addAppDatabase(AppDatabase appDatabase) {
+        appDatabase.setApp(this);
+        appDatabases.add(appDatabase);
     }
 }
