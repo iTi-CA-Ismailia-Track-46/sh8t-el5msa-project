@@ -151,7 +151,7 @@ class AppControllerIntegrationTest extends BaseIntegrationTest {
             .andExpect(jsonPath("$.app.appName").value("static-app"))
             .andExpect(jsonPath("$.deployment.jobName").value("job-static"));
 
-        var appInDb = appRepository
+       var appInDb = appRepository
             .findAll()
             .stream()
             .filter(a -> a.getAppName().equals("static-app"))
@@ -243,7 +243,7 @@ class AppControllerIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(username = "testuser")
-    void deleteApp_ShouldDeleteFromDbAndKube() throws Exception {
+    void deleteApp_ShouldDeleteFromDbAndPipeline() throws Exception {
         // Arrange
         App app = new App();
         app.setAppName("to-delete");
@@ -254,8 +254,8 @@ class AppControllerIntegrationTest extends BaseIntegrationTest {
         app = appRepository.saveAndFlush(app);
 
         doNothing()
-            .when(kubeService)
-            .deleteAppFromCluster(eq("apps"), eq("to-delete"));
+            .when(pipelineService)
+            .deleteApp(any(), eq("to-delete"), eq(true));
 
         // Act & Assert
         mockMvc

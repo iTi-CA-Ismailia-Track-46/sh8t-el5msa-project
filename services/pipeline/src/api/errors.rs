@@ -7,7 +7,7 @@ use serde::Serialize;
 use serde_json::json;
 use utoipa::ToSchema;
 
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Serialize, ToSchema, Clone)]
 pub enum AppError {
     KubeError(String),
     Validation(String),
@@ -22,13 +22,15 @@ pub struct ErrorResponseDto {
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let (status, message) = match self {
-            AppError::KubeError(msg) => (StatusCode::BAD_GATEWAY, msg),
-            AppError::Validation(msg) => (StatusCode::UNPROCESSABLE_ENTITY, msg),
-            AppError::Internal(msg) => (StatusCode::INTERNAL_SERVER_ERROR, msg),
+            AppError::KubeError(ref msg) => (StatusCode::BAD_GATEWAY, msg.clone()),
+            AppError::Validation(ref msg) => (StatusCode::UNPROCESSABLE_ENTITY, msg.clone()),
+            AppError::Internal(ref msg) => (StatusCode::INTERNAL_SERVER_ERROR, msg.clone()),
         };
 
         let body = Json(json!({ "error": message }));
-        (status, body).into_response()
+        let mut response = (status, body).into_response();
+        response.extensions_mut().insert(self);
+        response
     }
 }
 

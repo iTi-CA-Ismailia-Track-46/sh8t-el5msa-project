@@ -10,12 +10,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sh8tel5msa.crud.apps.App;
 import com.sh8tel5msa.crud.apps.AppRepository;
 import com.sh8tel5msa.crud.apps.AppType;
+import com.sh8tel5msa.crud.apps.appdatabase.AppDatabase;
+import com.sh8tel5msa.crud.apps.appdatabase.AppDatabaseRepository;
 import com.sh8tel5msa.crud.apps.deployments.BuildStatus;
 import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentRepository;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.dto.CreateAppDto;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig;
+import com.sh8tel5msa.crud.databases.DatabaseInstance;
+import com.sh8tel5msa.crud.databases.DatabaseRepository;
 import com.sh8tel5msa.crud.github.GitHubService;
 import com.sh8tel5msa.crud.github.dto.InternalGithubVerifyPost200Response;
 import java.util.List;
@@ -36,6 +40,12 @@ class PostgresIntegrityIntegrationTest extends BaseIntegrationTest {
     private DeploymentRepository deploymentRepository;
 
     @Autowired
+    private AppDatabaseRepository appDatabaseRepository;
+
+    @Autowired
+    private DatabaseRepository databaseRepository;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
     @MockitoBean
@@ -52,18 +62,35 @@ class PostgresIntegrityIntegrationTest extends BaseIntegrationTest {
         app.setUser(testUser);
         appRepository.save(app);
 
-        var serverConfig = new AppConfig.ServerConfig(8080, "Dockerfile", "https://github.com/repo", "main", null, ".");
-        var duplicateReq = new CreateAppDto("unique-app", AppType.SERVER, List.of(), serverConfig);
+        var serverConfig = new AppConfig.ServerConfig(
+            8080,
+            "Dockerfile",
+            "https://github.com/repo",
+            "main",
+            null,
+            "."
+        );
+        var duplicateReq = new CreateAppDto(
+            "unique-app",
+            AppType.SERVER,
+            List.of(),
+            serverConfig
+        );
 
         // Mock GitHub to allow request to reach AppService.createApp
         var githubResponse = new InternalGithubVerifyPost200Response();
         githubResponse.setCommitSha("sha123");
-        when(gitHubService.verify(any(), any())).thenReturn(ResponseEntity.ok(githubResponse));
+        when(gitHubService.verify(any(), any())).thenReturn(
+            ResponseEntity.ok(githubResponse)
+        );
 
         // Act & Assert
-        mockMvc.perform(post("/apps")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(duplicateReq)))
+        mockMvc
+            .perform(
+                post("/apps")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(duplicateReq))
+            )
             .andExpect(status().isConflict());
     }
 
@@ -77,19 +104,22 @@ class PostgresIntegrityIntegrationTest extends BaseIntegrationTest {
         app.setUser(testUser);
         app = appRepository.saveAndFlush(app);
 
-        String jsonContent = "{\"KEY1\": \"VAL1\", \"NESTED\": {\"K2\": \"V2\"}}";
-        
+        String jsonContent =
+            "{\"KEY1\": \"VAL1\", \"NESTED\": {\"K2\": \"V2\"}}";
+
         Deployment deployment = new Deployment();
         deployment.setApp(app);
         deployment.setJobName("jsonb-job");
         deployment.setStatus(BuildStatus.SUCCESS);
         deployment.setTriggeredBy(TriggerType.INITIAL);
         deployment.setEnvSnapshot(jsonContent);
-        
+
         deployment = deploymentRepository.saveAndFlush(deployment);
 
         // Act
-        Deployment retrieved = deploymentRepository.findById(deployment.getId()).orElseThrow();
+        Deployment retrieved = deploymentRepository
+            .findById(deployment.getId())
+            .orElseThrow();
 
         // Assert
         assertThat(retrieved.getEnvSnapshot()).isEqualTo(jsonContent);
@@ -108,7 +138,7 @@ class PostgresIntegrityIntegrationTest extends BaseIntegrationTest {
         d.setJobName("cascade-job");
         d.setStatus(BuildStatus.SUCCESS);
         d.setTriggeredBy(TriggerType.INITIAL);
-        
+
         app.addDeployment(d);
         app = appRepository.saveAndFlush(app);
 
@@ -119,6 +149,50 @@ class PostgresIntegrityIntegrationTest extends BaseIntegrationTest {
 
         // Assert
         assertThat(appRepository.findById(appId)).isEmpty();
-        assertThat(deploymentRepository.findFirstByJobNameOrderByCreatedAtDesc("cascade-job")).isEmpty();
+        assertThat(
+            deploymentRepository.findFirstByJobNameOrderByCreatedAtDesc(
+                "cascade-job"
+            )
+        ).isEmpty();
+    }
+
+    @Test
+    @Transactional
+    void deletingApp_ShouldCascadeDeleteAppDatabases() {
+        // Arrange
+        App app = new App();
+        app.setAppName("cascade-db-app");
+        app.setAppType(AppType.SERVER);
+        app.setUser(testUser);
+        app = appRepository.saveAndFlush(app);
+
+        DatabaseInstance db = new DatabaseInstance();
+        db.setDbName("test-db");
+        db.setUser(testUser);
+        db.setPassword("p_db");
+        db = databaseRepository.saveAndFlush(db);
+
+        AppDatabase appDatabase = new AppDatabase();
+        appDatabase.setApp(app);
+        appDatabase.setDb(db);
+        appDatabase.setAlias("my-db");
+
+        app.addAppDatabase(appDatabase);
+        app = appRepository.saveAndFlush(app);
+        Integer appDatabaseId = app
+            .getAppDatabases()
+            .stream()
+            .findFirst()
+            .get()
+            .getId();
+
+        // Act
+        Integer appId = app.getId();
+        appRepository.delete(app);
+        appRepository.flush();
+
+        // Assert
+        assertThat(appRepository.findById(appId)).isEmpty();
+        assertThat(appDatabaseRepository.findById(appDatabaseId)).isEmpty();
     }
 }

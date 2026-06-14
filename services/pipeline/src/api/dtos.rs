@@ -98,7 +98,7 @@ pub struct DeployRequestDto {
     pub strategy: DeployStrategyDto,
 }
 
-impl From<DeployRequestDto> for engine::types::DeploymentTaskParams {
+impl From<DeployRequestDto> for engine::types::DeploymentRequestParams {
     fn from(value: DeployRequestDto) -> Self {
         fn get_reference(source: &GitSourceDto) -> String {
             if let Some(ref sha) = source.commit_sha {
@@ -161,4 +161,10 @@ pub enum BuildStatusDto {
     Running { url: String },
     /// Build failed
     Failed { reason: String },
+}
+
+#[derive(Deserialize)]
+pub struct ImageFilterQuery {
+    #[serde(rename = "hasImage")]
+    pub has_image: bool,
 }
