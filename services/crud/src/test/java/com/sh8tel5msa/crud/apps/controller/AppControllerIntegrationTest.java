@@ -243,7 +243,7 @@ class AppControllerIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(username = "testuser")
-    void deleteApp_ShouldDeleteFromDbAndKube() throws Exception {
+    void deleteApp_ShouldDeleteFromDbAndPipeline() throws Exception {
         // Arrange
         App app = new App();
         app.setAppName("to-delete");
@@ -254,8 +254,8 @@ class AppControllerIntegrationTest extends BaseIntegrationTest {
         app = appRepository.saveAndFlush(app);
 
         doNothing()
-            .when(kubeService)
-            .deleteAppFromCluster(eq("apps"), eq("to-delete"));
+            .when(pipelineService)
+            .deleteApp(any(), eq("to-delete"), true);
 
         // Act & Assert
         mockMvc

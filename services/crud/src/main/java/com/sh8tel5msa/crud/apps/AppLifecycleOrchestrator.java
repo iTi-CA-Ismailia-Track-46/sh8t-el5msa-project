@@ -8,7 +8,6 @@ import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.errors.GitHubValidationException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
-import com.sh8tel5msa.crud.common.kube.KubeService;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
 import com.sh8tel5msa.crud.common.pipeline.PipelineService;
 import com.sh8tel5msa.crud.common.storage.StorageService;
@@ -34,7 +33,6 @@ public class AppLifecycleOrchestrator {
     private final DatabaseService databaseService;
     private final DeploymentService deploymentService;
     private final StorageService storageService;
-    private final KubeService kubeService;
     private final GitHubService gitHubService;
     private final PipelineService pipelineService;
     private final DeploymentOrchestrator deploymentOrchestrator;
@@ -55,10 +53,10 @@ public class AppLifecycleOrchestrator {
         switch (app.getAppType()) {
             case SERVER -> {
                 try {
-                    kubeService.deleteAppFromCluster("apps", app.getAppName());
                     pipelineService.deleteApp(
                         CorrelationIdContext.getOrCreate(),
-                        app.getAppName()
+                        app.getAppName(),
+                        true
                     );
                     log.atInfo()
                         .setMessage("Deleted Kubernetes resources")
@@ -87,7 +85,11 @@ public class AppLifecycleOrchestrator {
             }
             case DOCKER_IMAGE -> {
                 try {
-                    kubeService.deleteAppFromCluster("apps", app.getAppName());
+                    pipelineService.deleteApp(
+                        CorrelationIdContext.getOrCreate(),
+                        app.getAppName(),
+                        false
+                    );
                     log.atInfo()
                         .setMessage("Deleted Kubernetes resources")
                         .addKeyValue("action", "delete_kube_resources_success")
