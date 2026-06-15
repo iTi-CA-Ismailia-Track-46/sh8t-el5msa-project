@@ -52,6 +52,7 @@
 					{#if crumb.isLast}
 						<Breadcrumb.Page>{crumb.label}</Breadcrumb.Page>
 					{:else}
+						<!-- eslint-disable-next-line @typescript-eslint/no-explicit-any -->
 						<Breadcrumb.Link href={resolve(crumb.href as any)}>{crumb.label}</Breadcrumb.Link>
 					{/if}
 				</Breadcrumb.Item>

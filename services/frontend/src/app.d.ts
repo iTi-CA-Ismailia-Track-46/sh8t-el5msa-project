@@ -14,6 +14,7 @@ declare global {
 		// interface PageData {}
 		// interface PageState {}
 
+		// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 		interface Platform extends AdapterPlatform {}
 	}
 }

@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { cn, type WithElementRef } from '$lib/utils.js';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import { type VariantProps, tv } from 'tailwind-variants';
@@ -72,7 +73,8 @@
 		href={disabled
 			? undefined
 			: typeof href === 'string' && href.startsWith('/') && !href.includes('[')
-				? resolve(href as any)
+				? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+					resolve(href as any)
 				: href}
 		aria-disabled={disabled}
 		role={disabled ? 'link' : undefined}

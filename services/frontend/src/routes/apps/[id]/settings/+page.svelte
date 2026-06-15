@@ -2,13 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import {
-		deleteApp,
-		deleteAppEnvVar,
-		getAppEnvVars,
-		setAppEnvVar,
-		updateApp
-	} from '$lib/api/apps';
+	import { deleteApp, deleteAppEnvVar, setAppEnvVar, updateApp } from '$lib/api/apps';
 	import { ApiError } from '$lib/api/error';
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import { Button } from '$lib/components/ui/button';
@@ -22,7 +16,6 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { SelectContent, SelectItem, SelectTrigger, Root } from '$lib/components/ui/select';
-	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { toast } from 'svelte-sonner';
 	import { Check, Copy, Eye, EyeOff, Trash2 } from 'lucide-svelte';
 	import type { components } from '$lib/types/generated';
@@ -225,7 +218,7 @@
 				await goto(resolve('/login'));
 				return;
 			}
-			const message = showApiErrorToast(err, 'Failed to remove environment variable');
+			showApiErrorToast(err, 'Failed to remove environment variable');
 		} finally {
 			deletingEnvVarName = null;
 		}

@@ -663,7 +663,7 @@ export interface components {
 			deployment: components['schemas']['DeploymentDto'];
 		};
 		GetTerminalDto: {
-			connectionUrl?: string;
+			connectionUrl: string;
 		};
 		Pageable: {
 			/** Format: int32 */
