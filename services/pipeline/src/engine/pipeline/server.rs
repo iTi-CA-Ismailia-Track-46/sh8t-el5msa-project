@@ -11,7 +11,7 @@ use crate::{
 
 /// Orchestration for server apps: build image → deploy → create route
 #[instrument(
-    name = "pipeline.watch_and_deploy",
+    name = "pipeline.server_build",
     skip(context, deployer),
     fields(job_name = ?job_name)
 )]

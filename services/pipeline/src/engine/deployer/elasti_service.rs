@@ -3,10 +3,12 @@ use kube::{
     api::{ApiResource, DeleteParams, DynamicObject, GroupVersionKind, Patch, PatchParams},
 };
 use serde_json::json;
+use tracing::instrument;
 
 use crate::engine::deployer::Deployer;
 
 impl Deployer {
+    #[instrument(skip_all, fields(app_name = %self.app_name))]
     pub async fn create_elasti_service(
         &self,
         prom_url: &str,
@@ -66,6 +68,7 @@ impl Deployer {
         Ok(())
     }
 
+    #[instrument(skip_all, fields(app_name = %self.app_name))]
     pub async fn delete_elasti_service(&self) -> anyhow::Result<()> {
         let api: Api<DynamicObject> = Api::namespaced_with(
             self.client.clone(),
