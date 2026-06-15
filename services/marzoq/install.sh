@@ -38,22 +38,29 @@ fi
 # ── shell completion ──────────────────────────────────────────────────────────
 info "Setting up shell completion..."
 if [[ "$SHELL" == */zsh ]]; then
-    pipx runpip marzoq show marzoq &>/dev/null  # ensure installed
     mkdir -p ~/.zfunc
-    marzoq --show-completion zsh > ~/.zfunc/_marzoq 2>/dev/null || true
+    marzoq --show-completion zsh > ~/.zfunc/_marzoq
     if ! grep -q "fpath.*zfunc" "$RC_FILE" 2>/dev/null; then
         echo 'fpath+=~/.zfunc; autoload -Uz compinit && compinit' >> "$RC_FILE"
     fi
 else
-    # bash
-    marzoq --show-completion bash > /tmp/_marzoq_completion 2>/dev/null || true
-    COMP_FILE="$HOME/.bash_completions"
-    mkdir -p "$COMP_FILE"
-    mv /tmp/_marzoq_completion "$COMP_FILE/marzoq" 2>/dev/null || true
+    # bash — always regenerate so new commands are picked up
+    COMP_DIR="$HOME/.bash_completions"
+    mkdir -p "$COMP_DIR"
+    marzoq --show-completion bash > "$COMP_DIR/marzoq"
+
     if ! grep -q "bash_completions" "$RC_FILE" 2>/dev/null; then
         echo "" >> "$RC_FILE"
         echo "# marzoq completion" >> "$RC_FILE"
         echo "for f in \$HOME/.bash_completions/*; do source \$f 2>/dev/null; done" >> "$RC_FILE"
+    fi
+
+    # trailing space fix — write once, idempotent
+    if ! grep -q "nospace.*mzq" "$RC_FILE" 2>/dev/null; then
+        echo "" >> "$RC_FILE"
+        echo "# marzoq trailing space fix" >> "$RC_FILE"
+        echo "complete -o nospace -F _mzq_completion mzq 2>/dev/null || true" >> "$RC_FILE"
+        echo "complete -o nospace -F _marzoq_completion marzoq 2>/dev/null || true" >> "$RC_FILE"
     fi
 fi
 ok "Completion set up."
