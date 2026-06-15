@@ -4,7 +4,7 @@ import { api } from './api/index';
 import { correlationIdMiddleware, requestLogger } from './api/middlewares';
 import type { AppBindings } from './util/types';
 import { OpenAPIHono } from '@hono/zod-openapi';
-import { githubWebhook, health } from './api/handlers';
+import { githubWebhook, githubInternalWebhook, health } from './api/handlers';
 
 const PORT = Number(process.env.PORT) || 3001;
 
@@ -18,6 +18,7 @@ app.route('/internal', api);
 // Routes
 app.get('/health', health);
 app.post('/webhook/github', githubWebhook);
+app.post('/webhook/github/internal', githubInternalWebhook);
 
 // OpenAPI JSON
 app.doc('/openapi.json', {

@@ -29,6 +29,11 @@ spec:
                 secretKeyRef:
                   name: github-webhook-secret
                   key: webhook-secret
+            - name: GITHUB_INTERNAL_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: github-webhook-secret
+                  key: internal-webhook-secret
           volumeMounts:
             - name: github-private-key
               mountPath: /run/secrets/github-app-key.pem

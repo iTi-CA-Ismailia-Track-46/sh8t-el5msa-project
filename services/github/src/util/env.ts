@@ -13,3 +13,4 @@ export const GITHUB_OWNER = process.env.GITHUB_OWNER;
 export const GITHUB_REPO = process.env.GITHUB_REPO;
 export const GITHUB_INTERNAL_APP_ID = String(process.env.GITHUB_INTERNAL_APP_ID);
 export const GITHUB_INTERNAL_PRIVATE_KEY_PATH = process.env.GITHUB_INTERNAL_PRIVATE_KEY_PATH!;
+export const GITHUB_INTERNAL_WEBHOOK_SECRET = String(process.env.GITHUB_INTERNAL_WEBHOOK_SECRET);
