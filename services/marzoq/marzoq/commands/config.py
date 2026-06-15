@@ -159,11 +159,11 @@ def _show_config() -> None:
     rows = [
         ("root-dir",   cfg["MARZOQ_ROOT_DIR"],  "MARZOQ_ROOT_DIR"),
         ("bot-url",    cfg["MARZOQ_BOT_URL"],   "MARZOQ_BOT_URL"),
-        ("registry",    cfg["REGISTRY"],   "REGISTRY"),
+        ("registry",   cfg["REGISTRY"],         "REGISTRY"),
     ]
 
     for label, value, env_key in rows:
-        source = "saved" if env_key in stored and stored[env_key] else "default"
+        source = "default" if stored.get(env_key) == DEFAULTS.get(env_key) else "custom"
         table.add_row(label, value, source)
 
     console.print()
