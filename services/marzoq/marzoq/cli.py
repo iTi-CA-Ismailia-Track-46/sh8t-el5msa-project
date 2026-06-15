@@ -1,6 +1,7 @@
 import typer
 from rich.console import Console
 from marzoq.commands import config
+from marzoq.commands import copy
 from marzoq.commands.build import build_cmd
 
 app = typer.Typer(
@@ -13,6 +14,7 @@ app = typer.Typer(
 console = Console()
 
 app.add_typer(config.app, name="config")
+app.add_typer(copy.app, name="copy")
 app.command(name="build")(build_cmd)
 
 if __name__ == "__main__":
