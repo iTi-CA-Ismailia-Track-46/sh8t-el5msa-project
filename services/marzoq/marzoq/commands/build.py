@@ -15,7 +15,7 @@ def _run(cmd: list[str]) -> None:
     console.print(f"[dim]$ {' '.join(cmd)}[/dim]")
     result = subprocess.run(cmd)
     if result.returncode != 0:
-        console.print(f"[bold red]✖  Command failed (exit {result.returncode})[/bold red]")
+        console.print(f"[bold red]Command failed (exit {result.returncode})[/bold red]")
         raise typer.Exit(result.returncode)
 
 @app.command()
@@ -60,4 +60,4 @@ def build_cmd(
         console.rule(f"[cyan]{label}[/cyan]")
         _run(cmd)
     console.print()
-    console.print(f"[green]✔[/green]  [bold]{service}[/bold] pushed as [cyan]{registry_image}[/cyan]")
+    console.print(f"[green]passed[/green]  [bold]{service}[/bold] pushed as [cyan]{registry_image}[/cyan]")

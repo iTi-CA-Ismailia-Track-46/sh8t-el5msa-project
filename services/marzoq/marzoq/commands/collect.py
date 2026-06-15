@@ -55,7 +55,7 @@ def collect_cmd(
     resolved_path = Path(path).expanduser().resolve()
 
     if not resolved_path.is_dir():
-        console.print(f"[bold red]✖[/bold red]  Not a directory: {resolved_path}")
+        console.print(f"[bold red]failed[/bold red]Not a directory: {resolved_path}")
         raise typer.Exit(1)
 
     resolved_output = Path(output).expanduser().resolve() if output else resolved_path / "combined_files_output.txt"
@@ -70,4 +70,4 @@ def collect_cmd(
     
     count = collect_code(resolved_path, resolved_output)
 
-    console.print(f"[green][/green]  {count} files written to [bold]{resolved_output}[/bold]")
+    console.print(f"[green]passed[/green]  {count} files written to [bold]{resolved_output}[/bold]")

@@ -70,4 +70,4 @@ def copy_secret(
     # ── apply ────────────────────────────────────────────────────────────────
     result2 = _kubectl(["apply", "-n", to_ns, "-f", "-"], input=json.dumps(resource))
     console.print(result2.stdout)
-    console.print(f"\n[green]✔[/green]  secret [bold]{name}[/bold] copied to namespace [cyan]{to_ns}[/cyan]")
+    console.print(f"\n[green]passed[/green]  secret [bold]{name}[/bold] copied to namespace [cyan]{to_ns}[/cyan]")

@@ -98,17 +98,17 @@ def config_cmd(
     if root_dir is not None:
         expanded = str(Path(root_dir).expanduser().resolve())
         _write_key("MARZOQ_ROOT_DIR", expanded)
-        console.print(f"[green]✔[/green]  root-dir  →  [bold]{expanded}[/bold]")
+        console.print(f"[green]passed[/green]  root-dir  →  [bold]{expanded}[/bold]")
         updated = True
 
     if bot_url is not None:
         _write_key("MARZOQ_BOT_URL", bot_url)
-        console.print(f"[green]✔[/green]  bot-url   →  [bold]{bot_url}[/bold]")
+        console.print(f"[green]passed[/green]  bot-url   →  [bold]{bot_url}[/bold]")
         updated = True
     
     if registry is not None:
         _write_key("REGISTRY", registry)
-        console.print(f"[green]✔[/green]  bot-url   →  [bold]{registry}[/bold]")
+        console.print(f"[green]passed[/green]  bot-url   →  [bold]{registry}[/bold]")
         updated = True
 
     if updated:
@@ -134,7 +134,7 @@ def reset_cmd(
     _ensure_config_file()
     for key, value in DEFAULTS.items():
         set_key(str(CONFIG_FILE), key, value)
-    console.print("[green]✔[/green]  Config reset to defaults.")
+    console.print("[green]passed[/green]  Config reset to defaults.")
     _show_config()
 
 
