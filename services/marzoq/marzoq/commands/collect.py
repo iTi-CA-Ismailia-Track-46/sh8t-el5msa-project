@@ -6,7 +6,7 @@ from rich.console import Console
 app = typer.Typer(help="Collect all the code in current directory and it's childen. Can be used to immediatly inform the robot of current context")
 console = Console()
 
-EXCLUDED_DIRS = {"node_modules", ".git", "__pycache__", ".venv", "venv", "build", "dist", ".mypy_cache"}
+EXCLUDED_DIRS = {"node_modules", ".git", "__pycache__", ".venv", "venv", "build", "dist", ".mypy_cache", ".env"}
 
 def collect_code(path: Path, output: Path) -> int:
     """Walk path, concatenate all files into output. Returns file count."""
@@ -40,6 +40,7 @@ def collect_code(path: Path, output: Path) -> int:
 def collect_cmd(
     path: str = typer.Argument(..., help="Path of the directory to collect. Defaults to current directory."),
     output: str = typer.Option(None, "--output", "-o", help="Output file path (default: <path>/combined_files_output.txt)."),
+    exclude: list[str] = typer.Option(None, "--exclude", "-e", help="Dirs and files to exclude from collection"),
 ) -> None:
     """
     Collect all code in a directory into a single file.
@@ -49,6 +50,7 @@ def collect_cmd(
       mzq collect
       mzq collect services/auth
       mzq collect services/auth -o /tmp/auth_context.txt
+      mzq collect services/auth -e secrets -e .gitignore,noshow
     """
     resolved_path = Path(path).expanduser().resolve()
 
@@ -60,6 +62,12 @@ def collect_cmd(
 
     console.print(f"\nCollecting [cyan]{resolved_path}[/cyan] → [bold]{resolved_output}[/bold]\n")
 
+    if exclude:
+        global EXCLUDED_DIRS
+        for item in exclude:
+            split_items = [i.strip() for i in item.split(",")]
+            EXCLUDED_DIRS.update(split_items)
+    
     count = collect_code(resolved_path, resolved_output)
 
-    console.print(f"[green]✔[/green]  {count} files written to [bold]{resolved_output}[/bold]")
+    console.print(f"[green][/green]  {count} files written to [bold]{resolved_output}[/bold]")
