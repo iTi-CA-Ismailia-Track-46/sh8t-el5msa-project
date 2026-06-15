@@ -27,20 +27,37 @@ def _clean_metadata(resource: dict) -> dict:
     resource["metadata"] = meta
     return resource
 
+def _complete_namespaces() -> list[str]:
+    result = subprocess.run(
+        ["kubectl", "get", "namespaces", "-o", "jsonpath={.items[*].metadata.name}"],
+        capture_output=True, text=True
+    )
+    return result.stdout.split()
+
+
+def _complete_secrets(ctx: typer.Context) -> list[str]:
+    ns = ctx.params.get("from_ns")
+    if not ns:
+        return []
+    result = subprocess.run(
+        ["kubectl", "get", "secrets", "-n", ns, "-o", "jsonpath={.items[*].metadata.name}"],
+        capture_output=True, text=True
+    )
+    return result.stdout.split()
 
 @app.command("secret")
 def copy_secret(
-    name: str = typer.Argument(..., help="Name of the secret to copy."),
-    from_ns: str = typer.Argument(..., help="Source namespace."),
-    to_ns: str = typer.Argument(..., help="Destination namespace."),
+    from_ns: str = typer.Argument(..., help="Source namespace.", autocompletion=_complete_namespaces),
+    name: str = typer.Argument(..., help="Name of the secret to copy.", autocompletion=_complete_secrets),
+    to_ns: str = typer.Argument(..., help="Destination namespace.", autocompletion=_complete_namespaces),
 ) -> None:
     """
     Copy a Kubernetes secret from one namespace to another.
 
     \b
     Examples:
-      mzq copy secret mysecret ns1 ns2
-      mzq copy secret db-creds staging production
+      mzq copy secret ns1 mysecret ns2
+      mzq copy secret staging db-creds production
     """
     # ── fetch ────────────────────────────────────────────────────────────────
     console.print(f"\nCopying secret [bold]{name}[/bold] from [cyan]{from_ns}[/cyan] → [cyan]{to_ns}[/cyan]\n")
