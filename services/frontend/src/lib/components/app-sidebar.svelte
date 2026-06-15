@@ -29,14 +29,14 @@
 	const appNavItems = [
 		{ label: 'Apps', href: '/apps', icon: LayoutGrid },
 		{ label: 'New App', href: '/apps/new', icon: PlusCircle }
-	];
+	] as const;
 
-	const databaseNavItems = [{ label: 'Databases', href: '/databases', icon: Database }];
+	const databaseNavItems = [{ label: 'Databases', href: '/databases', icon: Database }] as const;
 
 	const workspaceNavItems = [
 		{ label: 'Documentation', href: '/docs', icon: BookOpen },
 		{ label: 'Global Settings', href: '/settings', icon: Settings }
-	];
+	] as const;
 
 	const currentPath = $derived(page.url.pathname);
 	const isDarkMode = $derived(mode.current === 'dark');
@@ -76,7 +76,7 @@
 					<Sidebar.MenuItem>
 						<Sidebar.MenuButton isActive={isActiveRoute(item.href)} tooltipContent={item.label}>
 							{#snippet child({ props })}
-								<a {...props} href={resolve(item.href as any)}>
+								<a {...props} href={resolve(item.href)}>
 									<Icon />
 									<span>{item.label}</span>
 								</a>
@@ -96,7 +96,7 @@
 					<Sidebar.MenuItem>
 						<Sidebar.MenuButton isActive={isActiveRoute(item.href)} tooltipContent={item.label}>
 							{#snippet child({ props })}
-								<a {...props} href={resolve(item.href as any)}>
+								<a {...props} href={resolve(item.href)}>
 									<Icon />
 									<span>{item.label}</span>
 								</a>
@@ -116,7 +116,7 @@
 					<Sidebar.MenuItem>
 						<Sidebar.MenuButton isActive={isActiveRoute(item.href)} tooltipContent={item.label}>
 							{#snippet child({ props })}
-								<a {...props} href={resolve(item.href as any)}>
+								<a {...props} href={resolve(item.href)}>
 									<Icon />
 									<span>{item.label}</span>
 								</a>

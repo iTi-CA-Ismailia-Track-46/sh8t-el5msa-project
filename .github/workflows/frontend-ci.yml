@@ -1,0 +1,40 @@
+name: Frontend Service CI
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "services/frontend/**"
+  pull_request:
+    branches: [master]
+    paths:
+      - "services/frontend/**"
+
+# Cancel in-progress runs for the same PR to save build minutes
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-and-lint:
+    name: Check and Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        working-directory: services/frontend
+        run: bun install --frozen-lockfile
+
+      - name: Run Check
+        working-directory: services/frontend
+        run: bun run check
+
+      - name: Run Lint
+        working-directory: services/frontend
+        run: bun run lint

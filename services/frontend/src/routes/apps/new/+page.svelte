@@ -25,6 +25,7 @@
 	const { form, enhance, errors, delayed } = superForm(data.form, {
 		validators: zod4Client(createAppSchema),
 		onResult: ({ result }) => {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
 			if (result.type === 'redirect') goto(result.location);
 		},
 		onUpdated: ({ form }) => {
@@ -76,7 +77,7 @@
 	}
 </script>
 
-<div class="mx-auto max-w-2xl">
+<div class="mx-auto max-w-3xl">
 	<!-- Back button -->
 	<a
 		href={resolve('/apps')}

@@ -4,7 +4,7 @@
 	import { Terminal } from '@xterm/xterm';
 	import { AttachAddon } from '@xterm/addon-attach';
 	import { FitAddon } from '@xterm/addon-fit';
-	import { Terminal as TerminalIcon, ShieldAlert, Wifi, WifiOff, RefreshCw } from 'lucide-svelte';
+	import { Terminal as TerminalIcon, ShieldAlert, WifiOff, RefreshCw } from 'lucide-svelte';
 	import '@xterm/xterm/css/xterm.css';
 	import { getAppSshUrl } from '$lib/api/apps';
 	import { createApiClient } from '$lib/api/client';
@@ -41,10 +41,10 @@
 				const api = createApiClient(fetch);
 				const { connectionUrl } = await getAppSshUrl(api, appId);
 				currentConnectionUrl = connectionUrl;
-			} catch (err: any) {
+			} catch (err) {
 				console.error('Failed to get fresh SSH URL:', err);
 				status = 'error';
-				errorMessage = err.message || 'Failed to refresh terminal token.';
+				errorMessage = (err as Error).message || 'Failed to refresh terminal token.';
 				return;
 			}
 		}
@@ -114,7 +114,9 @@
 						setTimeout(() => {
 							try {
 								fitAddon?.fit();
-							} catch (e) {}
+							} catch {
+								/* empty */
+							}
 						}, 100);
 						term.focus();
 					}
@@ -135,10 +137,10 @@
 					`\r\n\r\n\x1b[33m[Session closed: ${event.code} ${event.reason || 'No reason provided'}]\x1b[0m\r\n`
 				);
 			};
-		} catch (err: any) {
+		} catch (err: unknown) {
 			console.error('Terminal initialization failed:', err);
 			status = 'error';
-			errorMessage = err.message || 'Failed to initialize connection.';
+			errorMessage = (err as Error).message || 'Failed to initialize connection.';
 		}
 	}
 
@@ -158,7 +160,7 @@
 	});
 </script>
 
-<div class="mx-auto max-w-6xl space-y-6">
+<div class="mx-auto w-full max-w-6xl space-y-6">
 	<!-- Glassmorphic Header -->
 	<div class="rounded-xl border border-border/60 bg-card/70 p-5 shadow-xs backdrop-blur">
 		<div class="flex flex-wrap items-center justify-between gap-4">

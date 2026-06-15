@@ -1,4 +1,3 @@
-import { ACCESS_COOKIE } from '$lib/auth/cookies';
 import { getOrCreateCorrelationId, logHttp, setCorrelationHeaders } from '$lib/server/logger';
 import type { RequestEvent } from '@sveltejs/kit';
 

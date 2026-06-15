@@ -23,13 +23,13 @@
 			{ label: 'Deployments', value: 'deployments', href: `/apps/${appId}/deployments` },
 			{ label: 'Logs', value: 'logs', href: `/apps/${appId}/logs` },
 			{ label: 'Settings', value: 'settings', href: `/apps/${appId}/settings` }
-		];
+		] as const;
 	});
 
 	const handleTabChange = async (value: string) => {
-		const target = tabs.find((tab: any) => tab.value === value);
+		const target = tabs.find((tab) => tab.value === value);
 		if (!target) return;
-		await goto(resolve(target.href as any));
+		await goto(resolve(target.href));
 	};
 </script>
 

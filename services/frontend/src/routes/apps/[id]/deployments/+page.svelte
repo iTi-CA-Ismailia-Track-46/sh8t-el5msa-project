@@ -83,6 +83,7 @@
 		<CardContent>
 			{#if !deploymentsPage}
 				<div class="space-y-3">
+					<!-- eslint-disable-next-line @typescript-eslint/no-unused-vars -->
 					{#each Array.from({ length: 4 }) as _, i (i)}
 						<Skeleton class="h-10 w-full" />
 					{/each}
@@ -199,7 +200,7 @@
 											<Button
 												variant="ghost"
 												size="sm"
-												href={resolve(`/apps/${appId}/deployments/${dep.id}/logs` as any)}
+												href={resolve(`/apps/${appId}/deployments/${dep.id}/logs`)}
 											>
 												<Terminal class="mr-2 h-4 w-4" />
 												Logs
