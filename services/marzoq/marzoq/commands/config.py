@@ -23,6 +23,7 @@ CONFIG_FILE = CONFIG_DIR / "config.env"
 DEFAULTS = {
     "MARZOQ_ROOT_DIR":    str(Path.home() / "sh8t-el5msa-project"),
     "MARZOQ_BOT_URL":     "marzoq.github.svc.cluster.local",
+    "REGISTRY":           "zot.registry.svc.cluster.local:5000/sh8t-el5msa"
 }
 
 console = Console()
@@ -69,6 +70,12 @@ def config_cmd(
         help="URL of the marzoq GitHub bot.",
         show_default=False,
     ),
+    registry: Optional[str] = typer.Option(
+        None,
+        "--registry",
+        help="Image registry marzoq pushes to",
+        show_default=False,
+    ),
 ) -> None:
     """
     Set or show the current marzoq context.
@@ -97,6 +104,11 @@ def config_cmd(
     if bot_url is not None:
         _write_key("MARZOQ_BOT_URL", bot_url)
         console.print(f"[green]✔[/green]  bot-url   →  [bold]{bot_url}[/bold]")
+        updated = True
+    
+    if registry is not None:
+        _write_key("REGISTRY", registry)
+        console.print(f"[green]✔[/green]  bot-url   →  [bold]{registry}[/bold]")
         updated = True
 
     if updated:
@@ -147,6 +159,7 @@ def _show_config() -> None:
     rows = [
         ("root-dir",   cfg["MARZOQ_ROOT_DIR"],  "MARZOQ_ROOT_DIR"),
         ("bot-url",    cfg["MARZOQ_BOT_URL"],   "MARZOQ_BOT_URL"),
+        ("registry",    cfg["REGISTRY"],   "REGISTRY"),
     ]
 
     for label, value, env_key in rows:
