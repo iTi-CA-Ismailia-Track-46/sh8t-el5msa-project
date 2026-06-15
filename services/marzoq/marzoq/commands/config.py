@@ -66,7 +66,7 @@ def config_cmd(
     ),
     bot_url: Optional[str] = typer.Option(
         None,
-        "--marzoq-bot-url",
+        "--bot-url",
         help="URL of the marzoq GitHub bot.",
         show_default=False,
     ),
@@ -87,7 +87,7 @@ def config_cmd(
     Examples:
       mzq config
       mzq config --root-dir ~/projects/cool-thing
-      mzq config --marzoq-bot-url http://my-bot.internal
+      mzq config --bot-url http://my-bot.internal
     """
     # If a sub-command was invoked (e.g. `mzq config reset`) let it run.
     if ctx.invoked_subcommand is not None:
