@@ -1,6 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { redirect } from '@sveltejs/kit';
-import { getAppDeployments, getAppDetails } from '$lib/api/apps';
+import { getAppDeployments } from '$lib/api/apps';
 import { ApiError } from '$lib/api/error';
 import { clearAuthCookies } from '$lib/auth/cookies';
 import { requireAuth } from '$lib/auth/guards';

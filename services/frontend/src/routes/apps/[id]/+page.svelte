@@ -124,7 +124,7 @@
 			}
 
 			lastStatus = currentStatus;
-		} catch (err) {
+		} catch {
 			// Silently fail on polling errors
 		}
 	};

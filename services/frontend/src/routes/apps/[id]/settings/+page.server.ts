@@ -8,7 +8,7 @@ import { requireAuth } from '$lib/auth/guards';
 import { writeLog } from '$lib/server/logger';
 
 export const load: PageServerLoad = async (event) => {
-	const token = requireAuth(event);
+	requireAuth(event);
 	const appId = event.params.id;
 	writeLog('info', { message: 'Loading app settings', appId, pathname: event.url.pathname });
 	try {

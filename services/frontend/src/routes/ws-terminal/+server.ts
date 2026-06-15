@@ -27,9 +27,9 @@ export const GET: RequestHandler = async ({ request, locals, platform }) => {
 				}
 			}, 20000); // 20 seconds
 
-			// @ts-expect-error
+			// @ts-expect-error Should be there
 			ws.data.targetWs = targetWs;
-			// @ts-expect-error
+			// @ts-expect-error Should be there
 			ws.data.pingInterval = pingInterval;
 
 			targetWs.addEventListener('message', (event) => {
@@ -51,14 +51,14 @@ export const GET: RequestHandler = async ({ request, locals, platform }) => {
 			});
 		},
 		message(ws, message) {
-			// @ts-expect-error
+			// @ts-expect-error Should be there
 			const { targetWs } = ws.data;
 			if (targetWs.readyState === targetWs.OPEN) {
 				targetWs.send(message);
 			}
 		},
 		close(ws, code, reason) {
-			// @ts-expect-error
+			// @ts-expect-error Should be there
 			const { targetWs, pingInterval } = ws.data;
 			if (pingInterval) clearInterval(pingInterval);
 

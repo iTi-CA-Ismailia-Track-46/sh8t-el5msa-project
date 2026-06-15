@@ -8,7 +8,7 @@ import { clearAuthCookies } from '$lib/auth/cookies';
 import { writeLog } from '$lib/server/logger';
 
 export const load: PageServerLoad = async (event) => {
-	const token = requireAuth(event);
+	requireAuth(event);
 	writeLog('info', { message: 'Loading settings', pathname: event.url.pathname });
 
 	let installation = null;

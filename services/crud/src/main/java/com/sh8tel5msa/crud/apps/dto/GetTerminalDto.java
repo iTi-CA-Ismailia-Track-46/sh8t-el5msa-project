@@ -1,3 +1,5 @@
 package com.sh8tel5msa.crud.apps.dto;
 
-public record GetTerminalDto(String connectionUrl) {}
+import jakarta.validation.constraints.NotBlank;
+
+public record GetTerminalDto(@NotBlank String connectionUrl) {}

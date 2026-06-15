@@ -105,6 +105,7 @@ export const getAppDeployments = async (
 			path: { appId: parseInt(appId) },
 			// OpenAPI client does not support deeply nested objects
 			// and pagination works fine this way anyway
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			query: { page, size, sort: 'createdAt,desc' } as any
 		}
 	});
@@ -184,9 +185,9 @@ export const getAppSshUrl = async (
 	api: Client<paths>,
 	appId: string
 ): Promise<{ connectionUrl: string }> => {
-	const { data, error, response } = await api.GET('/apps/{appId}/terminal' as any, {
+	const { data, error, response } = await api.GET('/apps/{appId}/terminal', {
 		params: { path: { appId: parseInt(appId) } }
 	});
-	if (error) throw new ApiError(response.status, error as any);
+	if (error) throw new ApiError(response.status, error);
 	return data as NonNullable<typeof data>;
 };
