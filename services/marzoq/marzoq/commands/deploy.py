@@ -6,10 +6,11 @@ from rich import box
 from rich.table import Table
 from pathlib import Path
 from marzoq.commands.config import _read_config
-from marzoq.commands.build import build_cmd
+from marzoq.commands.build import _build
 
 app = typer.Typer(help="Deploy a service to Kubernetes.")
 console = Console()
+
 
 def _kubectl(args: list[str]) -> None:
     """Run a kubectl command, streaming output live. Exits on failure."""
@@ -44,7 +45,8 @@ def deploy_cmd(
       mzq deploy frontend -p microservices -c manifests
     """
     cfg = _read_config()
-    root_dir = cfg["MARZOQ_ROOT_DIR"]
+    root_dir  = cfg["MARZOQ_ROOT_DIR"]
+    registry  = cfg["REGISTRY"]
     manifests = str(Path(root_dir) / parent / service / child)
 
     table = Table(box=box.ROUNDED, show_header=False, border_style="bright_black", pad_edge=True)
@@ -62,7 +64,7 @@ def deploy_cmd(
 
     if build:
         console.rule("[cyan]Build[/cyan]")
-        build_cmd(service=service)
+        _build(service, tag="latest", registry=registry)
 
     console.rule("[cyan]Apply[/cyan]")
     _kubectl(["apply", "-f", manifests])
