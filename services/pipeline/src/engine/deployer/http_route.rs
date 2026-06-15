@@ -68,6 +68,7 @@ impl Deployer {
         http_routes
             .patch(
                 &self.app_namespace,
+                &self.app_name,
                 &kube::api::PatchParams::apply("pipeline-service"),
                 &kube::api::Patch::Apply(http_route),
             )
