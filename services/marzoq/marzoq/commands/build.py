@@ -1,9 +1,7 @@
 from __future__ import annotations
 import subprocess
-import sys
 from pathlib import Path
 import typer
-from typing import Optional
 from rich.console import Console
 from rich import box
 from rich.table import Table
@@ -24,7 +22,7 @@ def _run(cmd: list[str]) -> None:
 def build_cmd(
     service: str = typer.Argument(..., help="Name of the service to build."),
     tag: str = typer.Option("latest", "--tag", "-t", help="Image tag (default: latest)."),
-    registry: Optional[str] = typer.Option(None, "--registry", "-r", help="upload registry (default: from config)."),
+    registry: str = typer.Option(None, "--registry", "-r", help="upload registry (default: from config)."),
 ) -> None:
     """
     Build, tag, and push a service image.
