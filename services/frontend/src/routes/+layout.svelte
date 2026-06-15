@@ -33,7 +33,6 @@
 <Toaster
 	position="top-right"
 	theme={mode.current}
-	containerStyle="z-index: 99999; pointer-events: auto;"
 	toastOptions={{
 		style:
 			mode.current === 'dark'

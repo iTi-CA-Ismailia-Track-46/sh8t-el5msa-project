@@ -76,7 +76,7 @@
 	}
 </script>
 
-<div class="mx-auto max-w-2xl">
+<div class="mx-auto max-w-3xl">
 	<!-- Back button -->
 	<a
 		href={resolve('/apps')}

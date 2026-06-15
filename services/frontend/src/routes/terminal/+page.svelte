@@ -158,7 +158,7 @@
 	});
 </script>
 
-<div class="mx-auto max-w-6xl space-y-6">
+<div class="mx-auto w-full max-w-6xl space-y-6">
 	<!-- Glassmorphic Header -->
 	<div class="rounded-xl border border-border/60 bg-card/70 p-5 shadow-xs backdrop-blur">
 		<div class="flex flex-wrap items-center justify-between gap-4">

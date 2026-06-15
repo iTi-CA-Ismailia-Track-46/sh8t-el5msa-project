@@ -21,7 +21,9 @@
 		History,
 		RotateCcw,
 		Terminal,
-		User
+		User,
+		FileText,
+		BookOpen
 	} from 'lucide-svelte';
 	import {
 		getStatusLabel,
@@ -177,7 +179,7 @@
 			window.open(terminalUrl, '_blank', 'noopener,noreferrer');
 		} catch (err) {
 			const message = err instanceof ApiError ? err.message : 'Failed to get SSH URL';
-			toast.error(message);
+			showApiErrorToast(err, message);
 		} finally {
 			isGettingSshUrl = false;
 		}
@@ -354,12 +356,12 @@
 			</CardContent>
 		</Card>
 
-		<Card class="bg-card/70">
-			<CardHeader class="space-y-2">
+		<Card class="flex h-full flex-col border-border/50 bg-card/70 shadow-sm">
+			<CardHeader class="pb-4">
 				<div class="flex items-center justify-between">
-					<CardTitle>Current Status</CardTitle>
+					<CardTitle class="text-lg font-semibold tracking-tight">Current Status</CardTitle>
 					<span
-						class={`rounded-full border px-2.5 py-1 text-xs font-semibold ${getStatusStyles(
+						class={`rounded-full border px-2.5 py-0.5 text-xs font-medium shadow-sm transition-colors ${getStatusStyles(
 							details.deployment.status
 						)}`}
 					>
@@ -368,66 +370,77 @@
 				</div>
 				<CardDescription>Real-time deployment tracking.</CardDescription>
 			</CardHeader>
-			<CardContent class="space-y-4">
-				<div class="space-y-2">
-					<Label class="text-xs text-muted-foreground">Triggered By</Label>
-					<div class="flex items-center gap-2">
-						<span
-							class={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getTriggerStyles(
-								details.deployment.triggeredBy
-							)}`}
-						>
-							{getTriggerLabel(details.deployment.triggeredBy)}
-						</span>
+
+			<CardContent class="flex grow flex-col gap-6">
+				<div
+					class="mb-9 flex items-center justify-between rounded-lg border border-border/50 bg-muted/30 p-3"
+				>
+					<div class="space-y-1">
+						<Label class="mb-3 text-xs font-medium tracking-wider text-muted-foreground uppercase">
+							Triggered By
+						</Label>
+						<div class="flex items-center">
+							<span
+								class={`rounded-full border bg-background px-2 py-0.5 text-xs font-medium shadow-sm ${getTriggerStyles(
+									details.deployment.triggeredBy
+								)}`}
+							>
+								{getTriggerLabel(details.deployment.triggeredBy)}
+							</span>
+						</div>
 					</div>
 				</div>
-				<div class="flex flex-wrap gap-2">
-					<Button
-						variant="outline"
-						size="sm"
-						class="flex-1"
-						href={resolve(`/apps/${page.params.id}/deployments` as any)}
-					>
-						<History class="mr-2 h-4 w-4" />
-						History
-					</Button>
-					<Button
-						variant="outline"
-						size="sm"
-						class="flex-1"
-						href={resolve(
-							`/apps/${page.params.id}/deployments/${details.deployment.id}/logs` as any
-						)}
-					>
-						<Terminal class="mr-2 h-4 w-4" />
-						Build Logs
-					</Button>
-					<Button
-						variant="outline"
-						size="sm"
-						class="flex-1"
-						href={resolve(`/apps/${page.params.id}/logs` as any)}
-					>
-						<Terminal class="mr-2 h-4 w-4" />
-						Logs
-					</Button>
-					{#if details.app.appType !== 'STATIC'}
+
+				<div class="border-t border-border/50 pt-6">
+					<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 						<Button
 							variant="outline"
 							size="sm"
-							class="flex-1"
-							onclick={onSsh}
-							disabled={isGettingSshUrl}
+							class="w-full shadow-sm"
+							href={resolve(`/apps/${page.params.id}/deployments`)}
 						>
-							<Terminal class="mr-2 h-4 w-4" />
-							{isGettingSshUrl ? 'Connecting...' : 'SSH'}
+							<History class="mr-2 h-4 w-4 text-muted-foreground" />
+							History
 						</Button>
-					{/if}
+						<Button
+							variant="outline"
+							size="sm"
+							class="w-full shadow-sm"
+							href={resolve(`/apps/${page.params.id}/deployments/${details.deployment.id}/logs`)}
+						>
+							<FileText class="mr-2 h-4 w-4 text-muted-foreground" />
+							Build Logs
+						</Button>
+						<Button
+							variant="outline"
+							size="sm"
+							class={`w-full shadow-sm ${details.app.appType === 'STATIC' ? 'md:col-span-2' : ''}`}
+							href={resolve(`/apps/${page.params.id}/logs`)}
+						>
+							<BookOpen class="mr-2 h-4 w-4 text-muted-foreground" />
+							Logs
+						</Button>
+						{#if details.app.appType !== 'STATIC'}
+							<Button
+								variant="outline"
+								size="sm"
+								class="w-full shadow-sm"
+								onclick={onSsh}
+								disabled={isGettingSshUrl}
+							>
+								<Terminal class="mr-2 h-4 w-4 text-muted-foreground" />
+								{isGettingSshUrl ? 'Connecting...' : 'SSH'}
+							</Button>
+						{/if}
+					</div>
 				</div>
-				<Button onclick={onRedeploy} disabled={redeploying} class="w-full">
-					<RotateCcw class="mr-2 h-4 w-4" />
-					{redeploying ? 'Redeploying...' : 'Redeploy'}
-				</Button>
+
+				<div class="mt-auto border-t border-border/50 pt-8">
+					<Button onclick={onRedeploy} disabled={redeploying} class="w-full shadow-sm">
+						<RotateCcw class={`mr-2 h-4 w-4 ${redeploying ? 'animate-spin' : ''}`} />
+						{redeploying ? 'Redeploying...' : 'Redeploy'}
+					</Button>
+				</div>
 			</CardContent>
 		</Card>
 	</div>
