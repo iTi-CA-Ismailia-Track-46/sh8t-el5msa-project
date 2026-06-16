@@ -10,3 +10,4 @@ configMapGenerator:
       - dashboards/unified-service-logs.json
 generatorOptions:
   disableNameSuffixHash: true
+# Test kapp kustomization behavior
