@@ -67,7 +67,7 @@
     - name: (Infra) Setup observability
       role: observability
       vars:
-        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/observability"
+        work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s"
     - name: (Infra) Setup apps
       role: apps
       vars:
