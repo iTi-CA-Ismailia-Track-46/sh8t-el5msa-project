@@ -36,8 +36,8 @@ async function getCloneToken(installationId: number): Promise<string> {
 	return data.token;
 }
 
-async function cloneOrPull(installationId: number): Promise<void> {
-	const log = logger.child({ fn: 'cloneOrPull' });
+export async function cloneRepo(installationId: number): Promise<void> {
+	const log = logger.child({ fn: 'cloneRepo' });
 	const url = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}.git`;
 
 	const onAuth = async () => {
@@ -116,7 +116,7 @@ function deployHelm(
 function deployKustomize(appName: string, folderPath: string, log: ReturnType<typeof logger.child>): KappResult {
 	log.info({ appName }, 'Running kubectl kustomize');
 
-	const kustomize = run('kubectl', ['kustomize', folderPath]);
+	const kustomize = run('kustomize', ['build', folderPath])
 	if (!kustomize.success) return kustomize;
 
 	return run(
@@ -145,8 +145,6 @@ export async function deployInfraFolder(
 	installationId: number
 ): Promise<void> {
 	const log = logger.child({ fn: 'deployInfraFolder', rootDirectory });
-
-	await cloneOrPull(installationId);
 
 	const folderPath = join(REPO_DIR, rootDirectory);
 	if (!fs.existsSync(folderPath)) {

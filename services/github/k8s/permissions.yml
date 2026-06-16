@@ -19,7 +19,24 @@ rules:
       - persistentvolumeclaims
       - pods
       - endpoints
+      - nodes
+      - nodes/metrics
+      - nodes/proxy
+      - pods/log
+      - limitranges
+      - persistentvolumes
+      - replicationcontrollers
+      - resourcequotas
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["list", "watch"]
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    verbs: ["list", "watch"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses", "volumeattachments"]
+    verbs: ["list", "watch"]
   # Apps
   - apiGroups: ["apps"]
     resources:
