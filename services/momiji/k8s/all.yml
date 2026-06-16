@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: pipeline
+  name: momiji
   namespace: sh8t-el5msa
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: pipeline-build
+  name: momiji-build
   namespace: build-pipeline
 rules:
   - apiGroups: ["batch"]
@@ -17,21 +17,21 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: pipeline-build
+  name: momiji-build
   namespace: build-pipeline
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: pipeline-build
+  name: momiji-build
 subjects:
   - kind: ServiceAccount
-    name: pipeline
+    name: momiji
     namespace: sh8t-el5msa
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: pipeline-apps
+  name: momiji-apps
   namespace: apps
 rules:
   - apiGroups: ["apps"]
@@ -50,21 +50,21 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: pipeline-apps
+  name: momiji-apps
   namespace: apps
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: pipeline-apps
+  name: momiji-apps
 subjects:
   - kind: ServiceAccount
-    name: pipeline
+    name: momiji
     namespace: sh8t-el5msa
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: pipeline-databases
+  name: momiji-databases
   namespace: databases
 rules:
   - apiGroups: [""]
@@ -83,7 +83,7 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: pipeline-databases
+  name: momiji-databases
   namespace: databases
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -97,7 +97,7 @@ subjects:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: pipeline-config
+  name: momiji-config
   namespace: sh8t-el5msa
 data:
   RUST_LOG: "info"
@@ -114,11 +114,16 @@ data:
   MINIO_SERVER_URL: "http://rustfs-svc.storage.svc.cluster.local:9000"
   ELASTISERVICE_PROM_URL: "http://victoriametrics.observability.svc.cluster.local:8428"
   ELASTISERVICE_COOLDOWN_PERIOD: "300"
+  DB_POSTGRES_POD_NAME: "postgres-db-0"
+  DB_POSTGRES_SECRET_NAME: "postgres-db-secret"
+  DB_MYSQL_POD_NAME: "mysql-db-0"
+  DB_MYSQL_SECRET_NAME: "mysql-db-secret"
+  DB_DEPLOY_NAMESPACE: "databases"
 ---
 apiVersion: bitnami.com/v1alpha1
 kind: SealedSecret
 metadata:
-  name: pipeline-minio-secret
+  name: momiji-minio-secret
   namespace: sh8t-el5msa
 spec:
   encryptedData:
@@ -126,31 +131,31 @@ spec:
     MINIO_SECRET_KEY: AQAg35iyAeITz/fO3v95WlKEhC14UE8cMWotXFtZhykan0uq04GVN6c4mEZROy3nbSQXwtbAF5qV0PT8fTPfUMX6rb7hoJy3EsVbTzEsSNg6CQOXHEOC87GLbj7Bi1y6lGQe6jJAQnBpbBC1d4vX7VgMbo4JGSwR9joaZfLkW7ektYNsigJRgjzhJ0L5N9faOE3Q90SStvusJuQthvAx6fhyzApTTQznT0FbKRbtQztlLfJn836j9aPadIDn1Zv6O4gGFdNrpwki19IFSdQ9DN7hfmULujcr6dMAxOw3Go4DGc+POllXW4pi5Eh8zFhCXT9QPRV0IBfGihYzEll3OwLE/kvpf/BkbSVdsYkKyFlMwZb66INV4+WbubuRVgfsDa4=
   template:
     metadata:
-      name: pipeline-minio-secret
+      name: momiji-minio-secret
       namespace: sh8t-el5msa
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: pipeline
+  name: momiji
   namespace: sh8t-el5msa
   annotations:
     reloader.stakater.com/auto: "true"
   labels:
-    app: pipeline
+    app: momiji
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: pipeline
+      app: momiji
   template:
     metadata:
       labels:
-        app: pipeline
+        app: momiji
     spec:
-      serviceAccountName: pipeline
+      serviceAccountname: momiji
       containers:
-        - name: pipeline
+        - name: momiji
           image: zot.registry.svc.cluster.local:5000/sh8t-el5msa/pipeline:latest
           imagePullPolicy: Always
           ports:
@@ -158,9 +163,9 @@ spec:
               name: http
           envFrom:
             - configMapRef:
-                name: pipeline-config
+                name: momiji-config
             - secretRef:
-                name: pipeline-minio-secret
+                name: momiji-minio-secret
           volumeMounts:
             - name: zot-ca-volume
               mountPath: "/etc/ssl/custom-certs"
@@ -185,13 +190,13 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: pipeline
+  name: momiji
   namespace: sh8t-el5msa
   labels:
-    app: pipeline
+    app: momiji
 spec:
   selector:
-    app: pipeline
+    app: momiji
   ports:
     - name: http
       port: 80
