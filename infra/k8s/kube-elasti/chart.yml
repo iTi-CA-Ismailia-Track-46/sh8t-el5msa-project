@@ -1,0 +1,4 @@
+chart: elasti
+repo: oci://tfy.jfrog.io/tfy-helm
+namespace: elasti
+version: 0.1.25
