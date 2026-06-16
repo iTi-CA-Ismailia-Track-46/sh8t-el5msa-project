@@ -5,8 +5,8 @@ import com.sh8tel5msa.crud.common.auth.UserContext;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
-import com.sh8tel5msa.crud.common.pipeline.CreateDatabaseRequest;
-import com.sh8tel5msa.crud.common.pipeline.PipelineService;
+import com.sh8tel5msa.crud.common.momiji.CreateDatabaseRequest;
+import com.sh8tel5msa.crud.common.momiji.MomijiService;
 import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserService;
 import java.security.SecureRandom;
@@ -22,7 +22,7 @@ public class DatabaseService {
     private final DatabaseRepository databaseRepository;
     private final AppDatabaseRepository appDatabaseRepository;
     private final UserService userService;
-    private final PipelineService pipelineService;
+    private final MomijiService momijiService;
     private final UserContext userContext;
 
     public DatabaseInstance createDatabase(DatabaseType dbType, String dbName) {
@@ -63,7 +63,7 @@ public class DatabaseService {
             dbPassword,
             dbType
         );
-        pipelineService.createDatabase(
+        momijiService.createDatabase(
             CorrelationIdContext.getOrCreate(),
             request
         );
@@ -86,7 +86,7 @@ public class DatabaseService {
             );
         }
 
-        pipelineService.deleteDatabase(
+        momijiService.deleteDatabase(
             CorrelationIdContext.getOrCreate(),
             db.getDbName(),
             db.getUsername(),

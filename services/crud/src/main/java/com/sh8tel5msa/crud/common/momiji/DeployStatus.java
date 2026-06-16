@@ -1,4 +1,4 @@
-package com.sh8tel5msa.crud.common.pipeline;
+package com.sh8tel5msa.crud.common.momiji;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;

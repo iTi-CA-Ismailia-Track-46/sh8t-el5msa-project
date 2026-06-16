@@ -10,7 +10,7 @@ import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentOrchestrator;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentService;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
-import com.sh8tel5msa.crud.common.pipeline.PipelineService;
+import com.sh8tel5msa.crud.common.momiji.MomijiService;
 import com.sh8tel5msa.crud.common.storage.StorageService;
 import com.sh8tel5msa.crud.databases.DatabaseMapper;
 import com.sh8tel5msa.crud.databases.DatabaseService;
@@ -44,7 +44,7 @@ class AppLifecycleOrchestratorTest {
     private GitHubService gitHubService;
 
     @Mock
-    private PipelineService pipelineService;
+    private MomijiService momijiService;
 
     @Mock
     private DeploymentOrchestrator deploymentOrchestrator;
@@ -68,7 +68,7 @@ class AppLifecycleOrchestratorTest {
 
         orchestrator.deleteApplication(1);
 
-        verify(pipelineService).deleteApp(any(), eq("test-app"), eq(true));
+        verify(momijiService).deleteApp(any(), eq("test-app"), eq(true));
         verify(appService).deleteAppFromDb(1);
     }
 

@@ -9,8 +9,8 @@ import com.sh8tel5msa.crud.apps.appdatabase.AppDatabaseRepository;
 import com.sh8tel5msa.crud.common.auth.UserContext;
 import com.sh8tel5msa.crud.common.errors.ResourceAlreadyExistsException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
-import com.sh8tel5msa.crud.common.pipeline.CreateDatabaseRequest;
-import com.sh8tel5msa.crud.common.pipeline.PipelineService;
+import com.sh8tel5msa.crud.common.momiji.CreateDatabaseRequest;
+import com.sh8tel5msa.crud.common.momiji.MomijiService;
 import com.sh8tel5msa.crud.users.User;
 import com.sh8tel5msa.crud.users.UserService;
 import java.util.Optional;
@@ -35,7 +35,7 @@ class DatabaseServiceTest {
     private UserService userService;
 
     @Mock
-    private PipelineService pipelineService;
+    private MomijiService momijiService;
 
     @Mock
     private UserContext userContext;
@@ -81,7 +81,7 @@ class DatabaseServiceTest {
         ArgumentCaptor<CreateDatabaseRequest> requestCaptor =
             ArgumentCaptor.forClass(CreateDatabaseRequest.class);
 
-        verify(pipelineService).createDatabase(
+        verify(momijiService).createDatabase(
             anyString(),
             requestCaptor.capture()
         );
@@ -125,7 +125,7 @@ class DatabaseServiceTest {
 
         databaseService.deleteDatabase(1);
 
-        verify(pipelineService).deleteDatabase(
+        verify(momijiService).deleteDatabase(
             anyString(),
             eq("to-delete"),
             eq("user"),

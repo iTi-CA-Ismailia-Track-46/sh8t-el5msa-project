@@ -11,8 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sh8tel5msa.crud.common.pipeline.CreateDatabaseRequest;
-import com.sh8tel5msa.crud.common.pipeline.PipelineService;
+import com.sh8tel5msa.crud.common.momiji.CreateDatabaseRequest;
+import com.sh8tel5msa.crud.common.momiji.MomijiService;
 import com.sh8tel5msa.crud.integration.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +28,7 @@ class DatabaseControllerIntegrationTest extends BaseIntegrationTest {
     private DatabaseRepository databaseRepository;
 
     @MockitoBean
-    private PipelineService pipelineService;
+    private MomijiService momijiService;
 
     @Test
     void createDatabase_ShouldCreateAndReturn201() throws Exception {
@@ -38,7 +38,7 @@ class DatabaseControllerIntegrationTest extends BaseIntegrationTest {
             "test-db"
         );
         doNothing()
-            .when(pipelineService)
+            .when(momijiService)
             .createDatabase(anyString(), any(CreateDatabaseRequest.class));
 
         // Act & Assert
@@ -85,7 +85,7 @@ class DatabaseControllerIntegrationTest extends BaseIntegrationTest {
         db = databaseRepository.save(db);
 
         doNothing()
-            .when(pipelineService)
+            .when(momijiService)
             .deleteDatabase(
                 anyString(),
                 eq("to-delete"),

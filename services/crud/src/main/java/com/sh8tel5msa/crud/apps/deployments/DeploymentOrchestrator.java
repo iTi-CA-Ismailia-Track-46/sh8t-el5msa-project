@@ -6,15 +6,16 @@ import com.sh8tel5msa.crud.apps.AppService;
 import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
-import com.sh8tel5msa.crud.common.pipeline.AppConfig;
-import com.sh8tel5msa.crud.common.pipeline.AppConfig.DockerImageConfig;
-import com.sh8tel5msa.crud.common.pipeline.AppConfig.ServerConfig;
-import com.sh8tel5msa.crud.common.pipeline.AppConfig.StaticConfig;
-import com.sh8tel5msa.crud.common.pipeline.DeployRequest;
-import com.sh8tel5msa.crud.common.pipeline.DeployResponse;
-import com.sh8tel5msa.crud.common.pipeline.DeployStatus;
-import com.sh8tel5msa.crud.common.pipeline.DeployStrategy;
-import com.sh8tel5msa.crud.common.pipeline.PipelineService;
+import com.sh8tel5msa.crud.common.momiji.AppConfig;
+import com.sh8tel5msa.crud.common.momiji.DeployRequest;
+import com.sh8tel5msa.crud.common.momiji.DeployResponse;
+import com.sh8tel5msa.crud.common.momiji.DeployStatus;
+import com.sh8tel5msa.crud.common.momiji.DeployStrategy;
+import com.sh8tel5msa.crud.common.momiji.MomijiService;
+import com.sh8tel5msa.crud.common.momiji.AppConfig.DockerImageConfig;
+import com.sh8tel5msa.crud.common.momiji.AppConfig.ServerConfig;
+import com.sh8tel5msa.crud.common.momiji.AppConfig.StaticConfig;
+
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +31,7 @@ public class DeploymentOrchestrator {
 
     // Must use as we communicate with external services
     private final AppMapper appMapper;
-    private final PipelineService pipelineService;
+    private final MomijiService momijiService;
     private final DeploymentService deploymentService;
     private final ObjectMapper objectMapper;
     private final AppService appService;
@@ -246,7 +247,7 @@ public class DeploymentOrchestrator {
             strategy
         );
 
-        return pipelineService.deploy(
+        return momijiService.deploy(
             CorrelationIdContext.getOrCreate(),
             deployRequest
         );

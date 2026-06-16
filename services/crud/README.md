@@ -50,7 +50,7 @@ Environment variables are used to configure external integrations. For local dev
 
 - `spring.datasource.*`: Postgres connection details.
 - `auth.service.auth-url`: Internal URL for token verification.
-- `pipeline.service.url`: Internal URL for triggering builds.
+- `momiji.service.url`: Internal URL for triggering builds.
 - `kube.service.url`: Internal URL for database provisioning.
 - `github.*`: OAuth App and App creation details.
 

@@ -23,10 +23,10 @@ import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.dto.CreateAppDto;
 import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
 import com.sh8tel5msa.crud.apps.dto.UpdateAppDto;
-import com.sh8tel5msa.crud.common.pipeline.AppConfig;
-import com.sh8tel5msa.crud.common.pipeline.DeployResponse;
-import com.sh8tel5msa.crud.common.pipeline.DeployStatus;
-import com.sh8tel5msa.crud.common.pipeline.PipelineService;
+import com.sh8tel5msa.crud.common.momiji.AppConfig;
+import com.sh8tel5msa.crud.common.momiji.DeployResponse;
+import com.sh8tel5msa.crud.common.momiji.DeployStatus;
+import com.sh8tel5msa.crud.common.momiji.MomijiService;
 import com.sh8tel5msa.crud.github.GitHubService;
 import com.sh8tel5msa.crud.github.dto.InternalGithubVerifyPost200Response;
 import com.sh8tel5msa.crud.integration.BaseIntegrationTest;
@@ -53,7 +53,7 @@ class AppControllerIntegrationTest extends BaseIntegrationTest {
     private GitHubService gitHubService;
 
     @MockitoBean
-    private PipelineService pipelineService;
+    private MomijiService momijiService;
 
     @Test
     @WithMockUser(username = "testuser")
@@ -84,7 +84,7 @@ class AppControllerIntegrationTest extends BaseIntegrationTest {
             ResponseEntity.ok(githubResponse)
         );
 
-        when(pipelineService.deploy(any(), any())).thenReturn(
+        when(momijiService.deploy(any(), any())).thenReturn(
             new DeployResponse("job-123", new DeployStatus.Building())
         );
 
@@ -132,7 +132,7 @@ class AppControllerIntegrationTest extends BaseIntegrationTest {
             ResponseEntity.ok(githubResponse)
         );
 
-        when(pipelineService.deploy(any(), any())).thenReturn(
+        when(momijiService.deploy(any(), any())).thenReturn(
             new DeployResponse("job-static", new DeployStatus.Building())
         );
 
@@ -250,7 +250,7 @@ class AppControllerIntegrationTest extends BaseIntegrationTest {
         app = appRepository.saveAndFlush(app);
 
         doNothing()
-            .when(pipelineService)
+            .when(momijiService)
             .deleteApp(any(), eq("to-delete"), eq(true));
 
         // Act & Assert

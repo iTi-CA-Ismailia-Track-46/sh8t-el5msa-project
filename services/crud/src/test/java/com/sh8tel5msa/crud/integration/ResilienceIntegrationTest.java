@@ -13,8 +13,8 @@ import com.sh8tel5msa.crud.apps.AppType;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentOrchestrator;
 import com.sh8tel5msa.crud.apps.dto.CreateAppDto;
 import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
-import com.sh8tel5msa.crud.common.pipeline.AppConfig;
-import com.sh8tel5msa.crud.common.pipeline.PipelineService;
+import com.sh8tel5msa.crud.common.momiji.AppConfig;
+import com.sh8tel5msa.crud.common.momiji.MomijiService;
 import com.sh8tel5msa.crud.databases.CreateDatabaseDto;
 import com.sh8tel5msa.crud.databases.DatabaseRepository;
 import com.sh8tel5msa.crud.databases.DatabaseType;
@@ -53,7 +53,7 @@ class ResilienceIntegrationTest extends BaseIntegrationTest {
     private GitHubService gitHubService;
 
     @MockitoBean
-    private PipelineService pipelineService;
+    private MomijiService momijiService;
 
     @MockitoBean
     private DeploymentOrchestrator deploymentOrchestrator;
@@ -65,7 +65,7 @@ class ResilienceIntegrationTest extends BaseIntegrationTest {
         // Arrange
         var request = new CreateDatabaseDto(DatabaseType.POSTGRES, dbName);
         doThrow(new RuntimeException("Kube cluster unreachable"))
-            .when(pipelineService)
+            .when(momijiService)
             .createDatabase(any(), any());
 
         // Act & Assert

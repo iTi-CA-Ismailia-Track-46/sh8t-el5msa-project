@@ -1,4 +1,4 @@
-package com.sh8tel5msa.crud.common.pipeline;
+package com.sh8tel5msa.crud.common.momiji;
 
 import com.sh8tel5msa.crud.databases.DatabaseType;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -9,8 +9,8 @@ import org.springframework.web.service.annotation.DeleteExchange;
 import org.springframework.web.service.annotation.HttpExchange;
 import org.springframework.web.service.annotation.PostExchange;
 
-@HttpExchange(url = "${pipeline.service.server-url}")
-public interface PipelineService {
+@HttpExchange(url = "${momiji.service.server-url}")
+public interface MomijiService {
     @PostExchange("/deploy")
     DeployResponse deploy(
         @RequestHeader("x-correlation-id") String correlationId,
