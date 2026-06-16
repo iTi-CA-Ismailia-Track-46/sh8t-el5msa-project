@@ -10,7 +10,8 @@ import com.sh8tel5msa.crud.apps.AppRepository;
 import com.sh8tel5msa.crud.apps.AppStatus;
 import com.sh8tel5msa.crud.common.auth.UserContext;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
-import com.sh8tel5msa.crud.common.pipeline.DeployStatus;
+import com.sh8tel5msa.crud.common.momiji.DeployStatus;
+
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

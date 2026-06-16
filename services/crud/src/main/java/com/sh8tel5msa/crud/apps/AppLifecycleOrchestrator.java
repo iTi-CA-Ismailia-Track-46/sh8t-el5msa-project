@@ -9,7 +9,7 @@ import com.sh8tel5msa.crud.apps.envvars.EnvVar;
 import com.sh8tel5msa.crud.common.errors.GitHubValidationException;
 import com.sh8tel5msa.crud.common.errors.ResourceNotFoundException;
 import com.sh8tel5msa.crud.common.logging.CorrelationIdContext;
-import com.sh8tel5msa.crud.common.pipeline.PipelineService;
+import com.sh8tel5msa.crud.common.momiji.MomijiService;
 import com.sh8tel5msa.crud.common.storage.StorageService;
 import com.sh8tel5msa.crud.databases.DatabaseMapper;
 import com.sh8tel5msa.crud.databases.DatabaseService;
@@ -34,7 +34,7 @@ public class AppLifecycleOrchestrator {
     private final DeploymentService deploymentService;
     private final StorageService storageService;
     private final GitHubService gitHubService;
-    private final PipelineService pipelineService;
+    private final MomijiService momijiService;
     private final DeploymentOrchestrator deploymentOrchestrator;
     private final AppDatabaseRepository appDatabaseRepository;
     private final DatabaseMapper databaseMapper;
@@ -53,7 +53,7 @@ public class AppLifecycleOrchestrator {
         switch (app.getAppType()) {
             case SERVER -> {
                 try {
-                    pipelineService.deleteApp(
+                    momijiService.deleteApp(
                         CorrelationIdContext.getOrCreate(),
                         app.getAppName(),
                         true
@@ -85,7 +85,7 @@ public class AppLifecycleOrchestrator {
             }
             case DOCKER_IMAGE -> {
                 try {
-                    pipelineService.deleteApp(
+                    momijiService.deleteApp(
                         CorrelationIdContext.getOrCreate(),
                         app.getAppName(),
                         false
