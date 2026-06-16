@@ -15,7 +15,8 @@
 		PlusCircle,
 		Settings,
 		Sun,
-		UserCircle
+		UserCircle,
+		MessageSquare
 	} from 'lucide-svelte';
 
 	interface Props {
@@ -35,7 +36,8 @@
 
 	const workspaceNavItems = [
 		{ label: 'Documentation', href: '/docs', icon: BookOpen },
-		{ label: 'Global Settings', href: '/settings', icon: Settings }
+		{ label: 'Global Settings', href: '/settings', icon: Settings },
+		{ label: 'Contact Us', href: '/contact', icon: MessageSquare }
 	] as const;
 
 	const currentPath = $derived(page.url.pathname);
