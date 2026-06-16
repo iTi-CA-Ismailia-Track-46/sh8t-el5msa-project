@@ -46,7 +46,9 @@ export const GetTokenResponseSchema = z.object({
 export const ReportIssueRequestSchema = z.object({
 	title: z.string(),
 	description: z.string(),
-	userId: z.string()
+	label: z.enum(['bug', 'feature-request']),
+	userId: z.string(),
+	appId: z.int().optional()
 });
 
 export const ReportIssueResponseSchema = z.object({

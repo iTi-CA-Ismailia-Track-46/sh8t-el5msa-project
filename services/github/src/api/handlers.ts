@@ -313,10 +313,10 @@ export const githubInternalWebhook = async (c: Context<AppBindings>) => {
 
 export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) => {
 	const log = c.get('log');
-	const body = await c.req.valid('json');
-	const { title, description, userId } = body;
+	const body = c.req.valid('json');
+	const { title, description, userId, appId, label } = body;
 
-	const reporter = `\n\nReported by User ID: ${userId}`;
+	const reporter = `\n\nReported by User ID: ${userId}${appId && ` on AppId ${appId}`}`;
 	const mentions = `\n\n@YoussefKhalidAli @kofta999 @AdhamAyad`;
 
 	try {
@@ -342,7 +342,7 @@ export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) =
 			repo: GITHUB_REPO,
 			title: title,
 			body: description + reporter + mentions,
-			labels: ['bug', 'report']
+			labels: ['report', label]
 		});
 
 		log.info({ issueNumber: response.data.number }, 'GitHub issue reported successfully');
