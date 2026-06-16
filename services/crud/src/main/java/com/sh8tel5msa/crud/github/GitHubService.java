@@ -36,7 +36,7 @@ public interface GitHubService {
         @RequestParam(name = "installationId") String installationId
     );
 
-    @PostExchange("/internal/github/github/report")
+    @PostExchange("/internal/github/report")
     ResponseEntity<InternalGithubReportPost200Response> submitReport(
         @RequestHeader("x-correlation-id") String correlationId,
         @RequestBody InternalGithubReportPostRequest request
