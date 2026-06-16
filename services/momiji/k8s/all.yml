@@ -88,10 +88,10 @@ metadata:
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: crud-secret-reader
+  name: momiji-databases
 subjects:
   - kind: ServiceAccount
-    name: crud
+    name: momiji
     namespace: sh8t-el5msa
 ---
 apiVersion: v1
@@ -156,7 +156,7 @@ spec:
       serviceAccountName: momiji
       containers:
         - name: momiji
-          image: zot.registry.svc.cluster.local:5000/sh8t-el5msa/pipeline:latest
+          image: zot.registry.svc.cluster.local:5000/sh8t-el5msa/momiji:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 6969

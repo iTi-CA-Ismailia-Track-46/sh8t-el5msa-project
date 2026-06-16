@@ -41,10 +41,10 @@ impl DatabaseProvider for PostgresDb {
             "export PGPASSWORD='{admin_password}'; \
             psql -U {admin_username} -d postgres \
             -c \"CREATE DATABASE {};\" \
-            -c \"CREATE USER {} WITH PASSWORD '{}';\" \
-            -c \"GRANT ALL PRIVILEGES ON DATABASE {} TO {};\"
+            -c \"CREATE USER \"{}\" WITH PASSWORD '{}';\" \
+            -c \"GRANT ALL PRIVILEGES ON DATABASE {} TO \"{}\";\"
             ",
-            self.name, self.username, pwd, self.name, pwd,
+            self.name, self.username, pwd, self.name, self.username,
         );
 
         Ok(cmd)
@@ -60,7 +60,7 @@ impl DatabaseProvider for PostgresDb {
             "export PGPASSWORD='{admin_password}'; \
             psql -U {admin_username} -d postgres \
             -c \"DROP DATABASE IF EXISTS {};\" \
-            -c \"DROP USER IF EXISTS {};\"",
+            -c \"DROP USER IF EXISTS \"{}\";\"",
             self.name, self.username
         );
 
