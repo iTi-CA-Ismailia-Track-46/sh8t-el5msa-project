@@ -25,8 +25,9 @@ def _kubectl(args: list[str]) -> None:
 @app.command()
 def deploy_cmd(
     services: list[str] = typer.Argument(..., help="Name of the service to deploy."),
-    wait: bool = typer.Option(False, "--wait", "-w", help="Wait for rollout to complete (60s timeout)."),
+    wait: bool = typer.Option(False, "--wait", "-w", help="Wait for rollout to complete."),
     build: bool = typer.Option(False, "--build", "-b", help="Build and push the image before deploying."),
+    timeout: int = typer.Option(60, "--timeout", "-t", help="wait timeout. Only used with --wait flag. (default: 60s)."),
     namespace: str = typer.Option("sh8t-el5msa", "--namespace", "-n", help="Namespace of the service to deploy. (default: sh8t-el5msa)."),
     parent: str = typer.Option("services", "--parent", "-p", help="Parent dir of the service. (default: services)."),
     child: str = typer.Option("k8s", "--child", "-c", help="Child dir of the service that holds k8s manifests. (default: k8s)."),
@@ -77,7 +78,7 @@ def deploy_cmd(
 
         if wait:
             console.rule("[cyan]Rollout Status[/cyan]")
-            _kubectl(["rollout", "status", f"deployment/{service}", "-n", namespace, "--timeout=60s"])
+            _kubectl(["rollout", "status", f"deployment/{service}", "-n", namespace, f"--timeout={timeout}s"])
 
         console.print()
         console.print(f"[green]passed[/green]  [bold]{service}[/bold] deployed to namespace [cyan]{namespace}[/cyan]")
