@@ -1,6 +1,6 @@
 import { Context } from 'hono';
-import { githubApp, githubInternalApp  } from '../core/github';
-import { webhooks, internalWebhooks  } from '../core/webhooks';
+import { githubApp, githubInternalApp } from '../core/github';
+import { webhooks, internalWebhooks } from '../core/webhooks';
 import { SERVICE_NAME, GITHUB_OWNER, GITHUB_REPO } from '../util/env';
 import type { AppBindings, AppRouteHandler } from '../util/types';
 import * as routes from './routes';
@@ -286,35 +286,35 @@ export const githubWebhook = async (c: Context<AppBindings>) => {
 };
 
 export const githubInternalWebhook = async (c: Context<AppBindings>) => {
-    const log = c.get('log');
-    const deliveryId = c.req.header('x-github-delivery');
-    const signature = c.req.header('x-hub-signature-256');
+	const log = c.get('log');
+	const deliveryId = c.req.header('x-github-delivery');
+	const signature = c.req.header('x-hub-signature-256');
 
-    log.debug({ deliveryId }, 'GitHub internal webhook received');
+	log.debug({ deliveryId }, 'GitHub internal webhook received');
 
-    try {
-        const body = await c.req.json();
+	try {
+		const body = await c.req.json();
 
-        await internalWebhooks.verify(JSON.stringify(body), signature!);
-        log.info({ deliveryId }, 'Internal webhook signature verified');
+		await internalWebhooks.verify(JSON.stringify(body), signature!);
+		log.info({ deliveryId }, 'Internal webhook signature verified');
 
-        await internalWebhooks.receive({
-            id: deliveryId!,
-            name: 'push',
-            payload: body
-        });
+		await internalWebhooks.receive({
+			id: deliveryId!,
+			name: 'push',
+			payload: body
+		});
 
-        return c.json({ message: 'Internal webhook received and processed' });
-    } catch (err) {
-        log.warn({ err, deliveryId }, 'Internal webhook verification failed');
-        return c.json({ error: 'Webhook verification failed' }, 401);
-    }
+		return c.json({ message: 'Internal webhook received and processed' });
+	} catch (err) {
+		log.warn({ err, deliveryId }, 'Internal webhook verification failed');
+		return c.json({ error: 'Webhook verification failed' }, 401);
+	}
 };
 
 export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) => {
 	const log = c.get('log');
 	const body = await c.req.valid('json');
-	const { title, description, userId } = body;	
+	const { title, description, userId } = body;
 
 	const reporter = `\n\nReported by User ID: ${userId}`;
 	const mentions = `\n\n@YoussefKhalidAli @kofta999 @AdhamAyad`;
@@ -327,7 +327,10 @@ export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) =
 
 		let octokit: Octokit;
 
-		log.info({ owner: GITHUB_OWNER, repo: GITHUB_REPO }, 'Resolving GitHub App installation for repository');
+		log.info(
+			{ owner: GITHUB_OWNER, repo: GITHUB_REPO },
+			'Resolving GitHub App installation for repository'
+		);
 		const { data: installation } = await githubInternalApp.octokit.request(
 			'GET /repos/{owner}/{repo}/installation',
 			{ owner: GITHUB_OWNER, repo: GITHUB_REPO }
@@ -343,7 +346,7 @@ export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) =
 		});
 
 		log.info({ issueNumber: response.data.number }, 'GitHub issue reported successfully');
-		return c.json({ success: true, issueNumber: response.data.number }, 200);
+		return c.json({ issueNumber: response.data.number }, 200);
 	} catch (err: any) {
 		log.error({ err }, 'Error reporting GitHub issue');
 		return c.json({ error: err.message || 'Failed to report issue' }, 500);

@@ -1,7 +1,12 @@
 import { Webhooks } from '@octokit/webhooks';
 import { logger } from '../util/logger';
 import { randomUUID } from 'crypto';
-import { GITHUB_WEBHOOK_SECRET, GITHUB_INTERNAL_WEBHOOK_SECRET, DEPLOY_TARGET_URL, CORRELATION_ID_HEADER } from '../util/env';
+import {
+	GITHUB_WEBHOOK_SECRET,
+	GITHUB_INTERNAL_WEBHOOK_SECRET,
+	DEPLOY_TARGET_URL,
+	CORRELATION_ID_HEADER
+} from '../util/env';
 import { deployInfraFolder, cloneRepo } from './kapp';
 import { normalizeRepoUrl } from '../util';
 
@@ -129,7 +134,10 @@ internalWebhooks.on('push', async (event) => {
 		}
 	}
 
-	log.info({ touchedServices: [...touchedServices], touchedInfra: [...touchedInfra] }, 'Resolved changed roots');
+	log.info(
+		{ touchedServices: [...touchedServices], touchedInfra: [...touchedInfra] },
+		'Resolved changed roots'
+	);
 
 	const serviceDeployments = [...touchedServices].map(async (rootDirectory) => {
 		const payload = {
@@ -190,5 +198,5 @@ internalWebhooks.on('push', async (event) => {
 });
 
 internalWebhooks.onError((error) => {
-    logger.error({ err: error }, 'Unhandled internal webhook error');
+	logger.error({ err: error }, 'Unhandled internal webhook error');
 });

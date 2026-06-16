@@ -1,13 +1,13 @@
 import { spawnSync, type SpawnSyncReturns } from 'child_process';
 import fs from 'fs';
 import { join } from 'path';
-import { parse as parseYaml, parseAllDocuments  } from 'yaml';
+import { parse as parseYaml, parseAllDocuments } from 'yaml';
 import git from 'isomorphic-git';
 import http from 'isomorphic-git/http/node';
 import { logger } from '../util/logger';
 import { githubInternalApp } from './github';
 import { GITHUB_OWNER, GITHUB_REPO } from '../util/env';
-import { type KappResult } from "../util/types"
+import { type KappResult } from '../util/types';
 
 const REPO_DIR = '/tmp/repo';
 
@@ -26,26 +26,27 @@ function run(cmd: string, args: string[], input?: string): KappResult {
 }
 
 function getNamespace(folderPath: string): string {
-    let namespace = 'sh8t-el5msa';
+	let namespace = 'sh8t-el5msa';
 
-    if (fs.existsSync(join(folderPath, 'chart.yml'))) {
-        const { namespace: ns } = parseYaml(fs.readFileSync(join(folderPath, 'chart.yml'), 'utf8')) as { namespace: string };
-        return ns;
-    }
+	if (fs.existsSync(join(folderPath, 'chart.yml'))) {
+		const { namespace: ns } = parseYaml(fs.readFileSync(join(folderPath, 'chart.yml'), 'utf8')) as {
+			namespace: string;
+		};
+		return ns;
+	}
 
-    const excluded = new Set(['chart.yml', 'helm.yml', 'kustomization.yml']);
-    const yamls = fs.readdirSync(folderPath)
-        .filter(f => f.endsWith('.yml') && !excluded.has(f));
+	const excluded = new Set(['chart.yml', 'helm.yml', 'kustomization.yml']);
+	const yamls = fs.readdirSync(folderPath).filter((f) => f.endsWith('.yml') && !excluded.has(f));
 
-    for (const file of yamls) {
-        const docs = parseAllDocuments(fs.readFileSync(join(folderPath, file), 'utf8'));
-        for (const doc of docs) {
-            const ns = (doc.toJS() as any)?.metadata?.namespace;
-            if (ns) return ns;
-        }
-    }
+	for (const file of yamls) {
+		const docs = parseAllDocuments(fs.readFileSync(join(folderPath, file), 'utf8'));
+		for (const doc of docs) {
+			const ns = (doc.toJS() as any)?.metadata?.namespace;
+			if (ns) return ns;
+		}
+	}
 
-    return namespace;
+	return namespace;
 }
 
 async function getCloneToken(installationId: number): Promise<string> {
@@ -105,9 +106,12 @@ function deployHelm(
 	const chartFile = join(folderPath, 'chart.yml');
 	const valuesFile = join(folderPath, 'helm.yml');
 
-	const { chart, repo, namespace, version } = parseYaml(
-		fs.readFileSync(chartFile, 'utf8')
-	) as { chart: string; repo: string; namespace: string; version: string };
+	const { chart, repo, namespace, version } = parseYaml(fs.readFileSync(chartFile, 'utf8')) as {
+		chart: string;
+		repo: string;
+		namespace: string;
+		version: string;
+	};
 
 	log.info({ chart, repo, namespace, version }, 'Rendering Helm chart');
 
@@ -119,9 +123,13 @@ function deployHelm(
 	run('helm', ['repo', 'update']);
 
 	const templateArgs = [
-		'template', appName, `${appName}/${chart}`,
-		'--version', version,
-		'--namespace', namespace,
+		'template',
+		appName,
+		`${appName}/${chart}`,
+		'--version',
+		version,
+		'--namespace',
+		namespace,
 		'--skip-tests',
 		...(fs.existsSync(valuesFile) ? ['-f', valuesFile] : [])
 	];
@@ -136,31 +144,35 @@ function deployHelm(
 	);
 }
 
-function deployKustomize(appName: string, folderPath: string, log: ReturnType<typeof logger.child>): KappResult {
+function deployKustomize(
+	appName: string,
+	folderPath: string,
+	log: ReturnType<typeof logger.child>
+): KappResult {
 	log.info({ appName }, 'Running kubectl kustomize');
 
-	const kustomize = run('kustomize', ['build', folderPath])
+	const kustomize = run('kustomize', ['build', folderPath]);
 	if (!kustomize.success) return kustomize;
 
-	return run(
-		'kapp',
-		['deploy', '-a', appName, '-f', '-', '-y'],
-		kustomize.stdout
-	);
+	return run('kapp', ['deploy', '-a', appName, '-f', '-', '-y'], kustomize.stdout);
 }
 
 function deployPlain(appName: string, folderPath: string, namespace: string): KappResult {
-    const excluded = new Set(['chart.yml', 'helm.yml', 'kustomization.yml']);
-    const files = fs.readdirSync(folderPath)
-        .filter(f => f.endsWith('.yml') && !excluded.has(f))
-        .map(f => join(folderPath, f));
+	const excluded = new Set(['chart.yml', 'helm.yml', 'kustomization.yml']);
+	const files = fs
+		.readdirSync(folderPath)
+		.filter((f) => f.endsWith('.yml') && !excluded.has(f))
+		.map((f) => join(folderPath, f));
 
-    return run('kapp', [
-        'deploy', '-a', appName,
-		'--namespace', namespace,
-        ...files.flatMap(f => ['-f', f]),
-        '-y'
-    ]);
+	return run('kapp', [
+		'deploy',
+		'-a',
+		appName,
+		'--namespace',
+		namespace,
+		...files.flatMap((f) => ['-f', f]),
+		'-y'
+	]);
 }
 
 export async function deployInfraFolder(
@@ -177,16 +189,12 @@ export async function deployInfraFolder(
 
 	const appName = rootDirectory.split('/').at(-1)!;
 	const isHelm = fs.existsSync(join(folderPath, 'chart.yml'));
-	const isKustomize =
-		fs.existsSync(join(folderPath, 'kustomization.yml'))
+	const isKustomize = fs.existsSync(join(folderPath, 'kustomization.yml'));
 	const hasRawYamls = fs
 		.readdirSync(folderPath)
 		.some(
 			(f) =>
-				(f.endsWith('.yml')) &&
-				f !== 'chart.yml' &&
-				f !== 'helm.yml' &&
-				f !== 'kustomization.yml'
+				f.endsWith('.yml') && f !== 'chart.yml' && f !== 'helm.yml' && f !== 'kustomization.yml'
 		);
 
 	log.info({ isHelm, isKustomize, hasRawYamls, appName }, 'Starting deploy');
@@ -210,8 +218,7 @@ export async function deployInfraFolder(
 	}
 
 	if (hasRawYamls) {
-		
-		const namespace = getNamespace(folderPath)
+		const namespace = getNamespace(folderPath);
 
 		const result = deployPlain(isHelm ? `${appName}-plain` : appName, folderPath, namespace);
 		if (!result.success) {

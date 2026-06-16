@@ -50,6 +50,5 @@ export const ReportIssueRequestSchema = z.object({
 });
 
 export const ReportIssueResponseSchema = z.object({
-	success: z.boolean(),
 	issueNumber: z.number()
 });
