@@ -8,10 +8,12 @@ use kube::{
     Api,
     api::{DeleteParams, ObjectMeta},
 };
+use tracing::instrument;
 
 use crate::engine::deployer::Deployer;
 
 impl Deployer {
+    #[instrument(skip_all, fields(app_name = %self.app_name))]
     pub async fn create_http_route(&self, domain_name: &str) -> anyhow::Result<String> {
         let deploy_url = format!("{}.{domain_name}", &self.app_name);
         let public_url = Self::generate_app_url(&self.app_name, domain_name);
@@ -67,7 +69,7 @@ impl Deployer {
 
         http_routes
             .patch(
-                &self.app_namespace,
+                &self.app_name,
                 &kube::api::PatchParams::apply("pipeline-service"),
                 &kube::api::Patch::Apply(http_route),
             )
@@ -76,6 +78,7 @@ impl Deployer {
         Ok(public_url)
     }
 
+    #[instrument(skip_all, fields(app_name = %self.app_name))]
     pub async fn delete_http_route(&self) -> anyhow::Result<()> {
         let http_routes: Api<HTTPRoute> = Api::namespaced(self.client.clone(), &self.app_namespace);
         http_routes

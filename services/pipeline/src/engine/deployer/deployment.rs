@@ -8,10 +8,12 @@ use k8s_openapi::apimachinery::pkg::apis::meta::v1::LabelSelector;
 use kube::Api;
 use kube::api::{DeleteParams, ObjectMeta};
 use std::collections::BTreeMap;
+use tracing::instrument;
 
 use crate::engine::{deployer::Deployer, types::EnvVar};
 
 impl Deployer {
+    #[instrument(skip_all, fields(app_name = %self.app_name))]
     pub async fn create_deployment(
         &self,
         image_name: &str,
@@ -104,6 +106,7 @@ impl Deployer {
         Ok(())
     }
 
+    #[instrument(skip_all, fields(app_name = %self.app_name))]
     pub async fn delete_deployment(&self) -> anyhow::Result<()> {
         let deployments: Api<Deployment> =
             Api::namespaced(self.client.clone(), &self.app_namespace);

@@ -6,7 +6,7 @@ use crate::{
 };
 
 /// Orchestration for docker image apps: deploy → create route
-#[instrument(name = "pipeline.watch_and_deploy", skip(context, deployer))]
+#[instrument(name = "pipeline.docker_image_build", skip(context, deployer))]
 pub async fn orchestrate(
     context: &Context,
     env_vars: &[crate::engine::types::EnvVar],

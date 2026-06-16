@@ -163,9 +163,8 @@
 								{/if}
 							</p>
 						</div>
-
-						{#if $form.appType === 'SERVER' || $form.appType === 'STATIC'}
-							<div class="space-y-2">
+						<div class="space-y-2">
+							{#if $form.appType === 'SERVER' || $form.appType === 'STATIC'}
 								<div class="flex items-center justify-between">
 									<Label for="repoUrl" class="text-sm font-medium">GitHub Repository</Label>
 									<button
@@ -257,8 +256,30 @@
 										{$errors.repoUrl}
 									</p>
 								{/if}
-							</div>
-						{/if}
+							{:else if $form.appType === 'DOCKER_IMAGE'}
+								<div class="space-y-2">
+									<Label for="imageRef" class="text-sm font-medium">Image Reference</Label>
+									<Input
+										id="imageRef"
+										name="imageRef"
+										placeholder="nginx:latest"
+										bind:value={$form.imageRef}
+										disabled={$delayed}
+										class={$errors.imageRef ? 'border-destructive' : ''}
+									/>
+									{#if $errors.imageRef}
+										<p class="flex items-center gap-1 text-xs text-destructive">
+											<AlertCircle class="h-3 w-3" />
+											{$errors.imageRef}
+										</p>
+									{/if}
+									<p class="text-xs text-muted-foreground/80">
+										The full reference to the docker image (e.g. nginx:latest,
+										my-registry/my/image:tag).
+									</p>
+								</div>
+							{/if}
+						</div>
 					</div>
 
 					{#if $form.appType === 'SERVER' || $form.appType === 'STATIC'}
@@ -352,28 +373,6 @@
 							{/if}
 							<p class="text-xs text-muted-foreground/80">
 								The directory where your build process outputs static files.
-							</p>
-						</div>
-					{:else if $form.appType === 'DOCKER_IMAGE'}
-						<div class="space-y-2">
-							<Label for="imageRef" class="text-sm font-medium">Image Reference</Label>
-							<Input
-								id="imageRef"
-								name="imageRef"
-								placeholder="nginx:latest"
-								bind:value={$form.imageRef}
-								disabled={$delayed}
-								class={$errors.imageRef ? 'border-destructive' : ''}
-							/>
-							{#if $errors.imageRef}
-								<p class="flex items-center gap-1 text-xs text-destructive">
-									<AlertCircle class="h-3 w-3" />
-									{$errors.imageRef}
-								</p>
-							{/if}
-							<p class="text-xs text-muted-foreground/80">
-								The full reference to the docker image (e.g. nginx:latest,
-								my-registry/my/image:tag).
 							</p>
 						</div>
 					{/if}

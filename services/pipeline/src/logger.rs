@@ -26,6 +26,7 @@ pub fn initialize_logger(log_format: &str, env_filter: EnvFilter) {
         fmt()
             .with_env_filter(env_filter)
             .fmt_fields(JsonFields::new())
+            .with_span_events(FmtSpan::NEW | FmtSpan::CLOSE)
             .event_format(LogstashEventFormatter)
             .init();
     }
