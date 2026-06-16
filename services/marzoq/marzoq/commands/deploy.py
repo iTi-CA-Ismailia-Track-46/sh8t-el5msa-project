@@ -24,7 +24,7 @@ def _kubectl(args: list[str]) -> None:
 
 @app.command()
 def deploy_cmd(
-    service: str = typer.Argument(..., help="Name of the service to deploy."),
+    services: list[str] = typer.Argument(..., help="Name of the service to deploy."),
     wait: bool = typer.Option(False, "--wait", "-w", help="Wait for rollout to complete (60s timeout)."),
     build: bool = typer.Option(False, "--build", "-b", help="Build and push the image before deploying."),
     namespace: str = typer.Option("sh8t-el5msa", "--namespace", "-n", help="Namespace of the service to deploy. (default: sh8t-el5msa)."),
@@ -47,34 +47,37 @@ def deploy_cmd(
     cfg = _read_config()
     root_dir  = cfg["MARZOQ_ROOT_DIR"]
     registry  = cfg["REGISTRY"]
-    manifests = str(Path(root_dir) / parent / service / child)
+    
+    for service in services:
+    
+        manifests = str(Path(root_dir) / parent / service / child)
 
-    table = Table(box=box.ROUNDED, show_header=False, border_style="bright_black", pad_edge=True)
-    table.add_column(style="dim")
-    table.add_column(style="bold white")
-    table.add_row("service",    service)
-    table.add_row("namespace",  namespace)
-    table.add_row("manifests",  manifests)
-    table.add_row("build",      "yes" if build else "no")
-    table.add_row("wait",       "yes" if wait else "no")
-    console.print()
-    console.print("[bold cyan]marzoq deploy[/bold cyan]")
-    console.print(table)
-    console.print()
+        table = Table(box=box.ROUNDED, show_header=False, border_style="bright_black", pad_edge=True)
+        table.add_column(style="dim")
+        table.add_column(style="bold white")
+        table.add_row("service",    service)
+        table.add_row("namespace",  namespace)
+        table.add_row("manifests",  manifests)
+        table.add_row("build",      "yes" if build else "no")
+        table.add_row("wait",       "yes" if wait else "no")
+        console.print()
+        console.print("[bold cyan]marzoq deploy[/bold cyan]")
+        console.print(table)
+        console.print()
 
-    if build:
-        console.rule("[cyan]Build[/cyan]")
-        _build(service, tag="latest", registry=registry)
+        if build:
+            console.rule("[cyan]Build[/cyan]")
+            _build(service, tag="latest", registry=registry)
 
-    console.rule("[cyan]Apply[/cyan]")
-    _kubectl(["apply", "-f", manifests])
+        console.rule("[cyan]Apply[/cyan]")
+        _kubectl(["apply", "-f", manifests])
 
-    console.rule("[cyan]Restart[/cyan]")
-    _kubectl(["rollout", "restart", f"deployment/{service}", "-n", namespace])
+        console.rule("[cyan]Restart[/cyan]")
+        _kubectl(["rollout", "restart", f"deployment/{service}", "-n", namespace])
 
-    if wait:
-        console.rule("[cyan]Rollout Status[/cyan]")
-        _kubectl(["rollout", "status", f"deployment/{service}", "-n", namespace, "--timeout=60s"])
+        if wait:
+            console.rule("[cyan]Rollout Status[/cyan]")
+            _kubectl(["rollout", "status", f"deployment/{service}", "-n", namespace, "--timeout=60s"])
 
-    console.print()
-    console.print(f"[green]passed[/green]  [bold]{service}[/bold] deployed to namespace [cyan]{namespace}[/cyan]")
+        console.print()
+        console.print(f"[green]passed[/green]  [bold]{service}[/bold] deployed to namespace [cyan]{namespace}[/cyan]")

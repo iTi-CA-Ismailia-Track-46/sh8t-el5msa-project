@@ -55,7 +55,7 @@ def _build(service: str, tag: str, registry: str) -> None:
 
 @app.command()
 def build_cmd(
-    service: str = typer.Argument(..., help="Name of the service to build."),
+    services: list[str] = typer.Argument(..., help="Name of the service to build."),
     tag: str = typer.Option("latest", "--tag", "-t", help="Image tag (default: latest)."),
     registry: str = typer.Option(None, "--registry", "-r", help="Upload registry (default: from config)."),
 ) -> None:
@@ -68,4 +68,6 @@ def build_cmd(
       mzq build worker --registry dev
     """
     cfg = _read_config()
-    _build(service, tag, registry or cfg["REGISTRY"])
+    for service in services:
+
+        _build(service, tag, registry or cfg["REGISTRY"])
