@@ -1,0 +1,4 @@
+chart: rustfs
+repo: https://rustfs.github.io/helm/
+namespace: storage
+version: 0.8.0

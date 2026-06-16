@@ -1,0 +1,4 @@
+chart: zot
+repo: http://zotregistry.dev/helm-charts
+namespace: registry
+version: 0.1.117
