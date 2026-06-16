@@ -2,6 +2,7 @@ import { Webhooks } from '@octokit/webhooks';
 import { logger } from '../util/logger';
 import { randomUUID } from 'crypto';
 import { GITHUB_WEBHOOK_SECRET, GITHUB_INTERNAL_WEBHOOK_SECRET, DEPLOY_TARGET_URL, CORRELATION_ID_HEADER } from '../util/env';
+import { deployInfraFolder } from './kapp';
 import { normalizeRepoUrl } from '../util';
 
 export const webhooks = new Webhooks({ secret: GITHUB_WEBHOOK_SECRET });
@@ -173,8 +174,14 @@ internalWebhooks.on('push', async (event) => {
 
 	const infraDeployments = [...touchedInfra].map(async (rootDirectory) => {
 		const k8sLog = log.child({ rootDirectory });
-		k8sLog.info('K8s change detected — send logic not yet implemented');
-		// Revisit
+		k8sLog.info('K8s infra change detected, deploying');
+
+		try {
+			await deployInfraFolder(rootDirectory, installationId!);
+			k8sLog.info('Infra deploy completed successfully');
+		} catch (err) {
+			k8sLog.error({ err }, 'Infra deploy failed');
+		}
 	});
 
 	await Promise.all([...serviceDeployments, ...infraDeployments]);

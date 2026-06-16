@@ -1,0 +1,170 @@
+import { spawnSync, type SpawnSyncReturns } from 'child_process';
+import fs from 'fs';
+import { join } from 'path';
+import { parse as parseYaml } from 'yaml';
+import git from 'isomorphic-git';
+import http from 'isomorphic-git/http/node';
+import { logger } from '../util/logger';
+import { githubInternalApp } from './github';
+import { GITHUB_OWNER, GITHUB_REPO } from '../util/env';
+import { type KappResult } from "../util/types"
+
+const REPO_DIR = '/tmp/repo';
+
+function run(cmd: string, args: string[], input?: string): KappResult {
+	const result: SpawnSyncReturns<string> = spawnSync(cmd, args, {
+		encoding: 'utf8',
+		env: { ...process.env, HOME: '/root' },
+		...(input !== undefined && { input })
+	});
+
+	return {
+		success: result.status === 0,
+		stdout: result.stdout ?? '',
+		stderr: result.stderr ?? ''
+	};
+}
+
+async function getCloneToken(installationId: number): Promise<string> {
+	const { data } = await githubInternalApp.octokit.request(
+		'POST /app/installations/{installation_id}/access_tokens',
+		{
+			installation_id: installationId,
+			repositories: [GITHUB_REPO!]
+		}
+	);
+	return data.token;
+}
+
+async function cloneOrPull(installationId: number): Promise<void> {
+	const log = logger.child({ fn: 'cloneOrPull' });
+	const url = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}.git`;
+
+	const onAuth = async () => {
+		const token = await getCloneToken(installationId);
+		return { username: 'x-access-token', password: token };
+	};
+
+	if (fs.existsSync(join(REPO_DIR, '.git'))) {
+		log.info('Repo exists, pulling');
+		await git.pull({
+			fs,
+			http,
+			dir: REPO_DIR,
+			url,
+			ref: 'master',
+			singleBranch: true,
+			onAuth
+		});
+		log.info('Pull succeeded');
+	} else {
+		log.info('Cloning repo');
+		fs.mkdirSync(REPO_DIR, { recursive: true });
+		await git.clone({
+			fs,
+			http,
+			dir: REPO_DIR,
+			url,
+			ref: 'master',
+			singleBranch: true,
+			depth: 1,
+			onAuth
+		});
+		log.info('Clone succeeded');
+	}
+}
+
+function deployHelm(
+	appName: string,
+	folderPath: string,
+	log: ReturnType<typeof logger.child>
+): KappResult {
+	const chartFile = join(folderPath, 'chart.yaml');
+	const valuesFile = join(folderPath, 'helm.yml');
+
+	const { chart, repo, namespace, version } = parseYaml(
+		fs.readFileSync(chartFile, 'utf8')
+	) as { chart: string; repo: string; namespace: string; version: string };
+
+	log.info({ chart, repo, namespace, version }, 'Rendering Helm chart');
+
+	const addRepo = run('helm', ['repo', 'add', appName, repo]);
+	if (!addRepo.success && !addRepo.stderr.includes('already exists')) {
+		return addRepo;
+	}
+
+	run('helm', ['repo', 'update']);
+
+	const templateArgs = [
+		'template', appName, `${appName}/${chart}`,
+		'--version', version,
+		'--namespace', namespace,
+		...(fs.existsSync(valuesFile) ? ['-f', valuesFile] : [])
+	];
+
+	const template = run('helm', templateArgs);
+	if (!template.success) return template;
+
+	return run(
+		'kapp',
+		['deploy', '-a', appName, '-f', '-', '-y', '--namespace', namespace],
+		template.stdout
+	);
+}
+
+function deployKustomize(appName: string, folderPath: string, log: ReturnType<typeof logger.child>): KappResult {
+	log.info({ appName }, 'Running kubectl kustomize');
+
+	const kustomize = run('kubectl', ['kustomize', folderPath]);
+	if (!kustomize.success) return kustomize;
+
+	return run(
+		'kapp',
+		['deploy', '-a', appName, '-f', '-', '-y'],
+		kustomize.stdout
+	);
+}
+
+function deployPlain(appName: string, folderPath: string): KappResult {
+	return run('kapp', [
+		'deploy', '-a', appName,
+		'-f', folderPath,
+		'-y'
+	]);
+}
+
+export async function deployInfraFolder(
+	rootDirectory: string,
+	installationId: number
+): Promise<void> {
+	const log = logger.child({ fn: 'deployInfraFolder', rootDirectory });
+
+	await cloneOrPull(installationId);
+
+	const folderPath = join(REPO_DIR, rootDirectory);
+	if (!fs.existsSync(folderPath)) {
+		log.warn('Folder does not exist in repo, skipping');
+		return;
+	}
+
+	const appName = rootDirectory.split('/').at(-1)!;
+	const isHelm = fs.existsSync(join(folderPath, 'chart.yaml'));
+    const isKustomize =
+        fs.existsSync(join(folderPath, 'kustomization.yml')) ||
+        fs.existsSync(join(folderPath, 'kustomization.yaml'));
+
+    log.info({ isHelm, isKustomize, appName }, 'Starting deploy');
+
+    const result = isHelm
+        ? deployHelm(appName, folderPath, log)
+        : isKustomize
+            ? deployKustomize(appName, folderPath, log)
+            : deployPlain(appName, folderPath);
+
+	if (result.success) {
+		log.info({ stdout: result.stdout }, 'Deploy succeeded');
+	} else {
+		log.error({ stderr: result.stderr, stdout: result.stdout }, 'Deploy failed');
+		throw new Error(`kapp deploy failed for ${appName}: ${result.stderr}`);
+	}
+}

@@ -15,6 +15,7 @@ spec:
       labels:
         app: github
     spec:
+      serviceAccountName: github-deployer
       containers:
         - name: github
           image: zot.registry.svc.cluster.local:5000/sh8t-el5msa/github:latest
