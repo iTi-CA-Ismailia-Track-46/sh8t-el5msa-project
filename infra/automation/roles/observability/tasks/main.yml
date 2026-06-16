@@ -26,11 +26,10 @@
     search_dir: "{{ work_dir }}/o11y-victoriametrics"
 
 - name: Apply grafana kustomization
-  command: kubectl --kubeconfig {{ kubeconfig }} create -k . 
-  args:
-    chdir: "{{ work_dir }}/o11y-grafana"
-  ignore_errors: true
-
+  kubernetes.core.k8s:
+    definition: "{{ lookup('kubernetes.core.kustomize', dir=work_dir ~ '/o11y-grafana') }}"
+    state: present
+    
 - name: Apply grafana manifests
   include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
   vars:
