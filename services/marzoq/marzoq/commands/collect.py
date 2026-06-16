@@ -1,4 +1,5 @@
 from __future__ import annotations
+import os
 import typer
 from pathlib import Path
 from rich.console import Console
@@ -7,6 +8,36 @@ app = typer.Typer(help="Collect all the code in current directory and it's child
 console = Console()
 
 EXCLUDED_DIRS = {"node_modules", ".git", "__pycache__", ".venv", "venv", "build", "dist", ".mypy_cache", ".env"}
+
+def autocomplete_path(incomplete: str) -> list[str]:
+    """Dynamically yields matching file and directory paths for shell tab-completion."""
+    if not incomplete:
+        base_dir = Path(".")
+        prefix = ""
+    else:
+        path_obj = Path(incomplete)
+        if incomplete.endswith(os.sep):
+            base_dir = path_obj
+            prefix = ""
+        else:
+            base_dir = path_obj.parent if path_obj.parent else Path(".")
+            prefix = path_obj.name
+
+    if not base_dir.is_dir():
+        return []
+
+    completions = []
+    try:
+        for entry in base_dir.iterdir():
+            if entry.name.startswith(prefix):
+                display_path = str(entry)
+                if entry.is_dir():
+                    display_path += os.sep
+                completions.append(display_path)
+    except PermissionError:
+        pass
+
+    return completions
 
 def collect_code(path: Path, output: Path) -> int:
     """Walk path, concatenate all files into output. Returns file count."""
@@ -38,7 +69,15 @@ def collect_code(path: Path, output: Path) -> int:
 
 @app.command()
 def collect_cmd(
-    path: str = typer.Argument(..., help="Path of the directory to collect. Defaults to current directory."),
+    path: Path = typer.Argument(
+        Path("."), 
+        exists=True, 
+        file_okay=False, 
+        dir_okay=True, 
+        resolve_path=True,
+        autocompletion=autocomplete_path,
+        help="Path of the directory to collect. Defaults to current directory."
+    ),
     output: str = typer.Option(None, "--output", "-o", help="Output file path (default: <path>/combined_files_output.txt)."),
     exclude: list[str] = typer.Option(None, "--exclude", "-e", help="Dirs and files to exclude from collection"),
 ) -> None:
@@ -52,11 +91,7 @@ def collect_cmd(
       mzq collect services/auth -o /tmp/auth_context.txt
       mzq collect services/auth -e secrets -e .gitignore,noshow
     """
-    resolved_path = Path(path).expanduser().resolve()
-
-    if not resolved_path.is_dir():
-        console.print(f"[bold red]failed[/bold red]Not a directory: {resolved_path}")
-        raise typer.Exit(1)
+    resolved_path = path
 
     resolved_output = Path(output).expanduser().resolve() if output else resolved_path / "combined_files_output.txt"
 
