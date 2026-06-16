@@ -317,7 +317,7 @@ export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) =
 	const { title, description, userId, appId, label } = body;
 
 	const reporter = `\n\nReported by User ID: ${userId}${appId && ` on AppId ${appId}`}`;
-	const mentions = `\n\n@YoussefKhalidAli @kofta999 @AdhamAyad`;
+	const mentions = ''; // `\n\n@YoussefKhalidAli @kofta999 @AdhamAyad`;
 
 	try {
 		if (!GITHUB_OWNER || !GITHUB_REPO) {
@@ -342,7 +342,7 @@ export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) =
 			repo: GITHUB_REPO,
 			title: title,
 			body: description + reporter + mentions,
-			labels: ['report', label]
+			labels: ['report', ...label]
 		});
 
 		log.info({ issueNumber: response.data.number }, 'GitHub issue reported successfully');
