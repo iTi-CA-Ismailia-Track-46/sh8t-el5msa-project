@@ -148,23 +148,49 @@ export async function deployInfraFolder(
 	}
 
 	const appName = rootDirectory.split('/').at(-1)!;
-	const isHelm = fs.existsSync(join(folderPath, 'chart.yaml'));
-    const isKustomize =
-        fs.existsSync(join(folderPath, 'kustomization.yml')) ||
-        fs.existsSync(join(folderPath, 'kustomization.yaml'));
+	const isHelm = fs.existsSync(join(folderPath, 'chart.yml'));
+	const isKustomize =
+		fs.existsSync(join(folderPath, 'kustomization.yml'))
+	const hasRawYamls = fs
+		.readdirSync(folderPath)
+		.some(
+			(f) =>
+				(f.endsWith('.yml')) &&
+				f !== 'chart.yml' &&
+				f !== 'helm.yml' &&
+				f !== 'kustomization.yml'
+		);
 
-    log.info({ isHelm, isKustomize, appName }, 'Starting deploy');
+	log.info({ isHelm, isKustomize, hasRawYamls, appName }, 'Starting deploy');
 
-    const result = isHelm
-        ? deployHelm(appName, folderPath, log)
-        : isKustomize
-            ? deployKustomize(appName, folderPath, log)
-            : deployPlain(appName, folderPath);
+	if (isHelm) {
+		const result = deployHelm(`${appName}-helm`, folderPath, log);
+		if (!result.success) {
+			log.error({ stderr: result.stderr, stdout: result.stdout }, 'Helm deploy failed');
+			throw new Error(`kapp helm deploy failed for ${appName}: ${result.stderr}`);
+		}
+		log.info('Helm deploy succeeded');
+	}
 
-	if (result.success) {
-		log.info({ stdout: result.stdout }, 'Deploy succeeded');
-	} else {
-		log.error({ stderr: result.stderr, stdout: result.stdout }, 'Deploy failed');
-		throw new Error(`kapp deploy failed for ${appName}: ${result.stderr}`);
+	if (isKustomize) {
+		const result = deployKustomize(`${appName}-kustomize`, folderPath, log);
+		if (!result.success) {
+			log.error({ stderr: result.stderr, stdout: result.stdout }, 'Kustomize deploy failed');
+			throw new Error(`kapp kustomize deploy failed for ${appName}: ${result.stderr}`);
+		}
+		log.info('Kustomize deploy succeeded');
+	}
+
+	if (hasRawYamls) {
+		const result = deployPlain(appName, folderPath);
+		if (!result.success) {
+			log.error({ stderr: result.stderr, stdout: result.stdout }, 'Plain deploy failed');
+			throw new Error(`kapp plain deploy failed for ${appName}: ${result.stderr}`);
+		}
+		log.info('Plain deploy succeeded');
+	}
+
+	if (!isHelm && !isKustomize && !hasRawYamls) {
+		log.warn('No deployable resources found in folder, skipping');
 	}
 }
