@@ -61,6 +61,10 @@ rules:
     resources:
       - customresourcedefinitions
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["bitnami.com"]
+    resources:
+      - sealedsecrets
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   # kapp stores its state in ConfigMaps — needs this cluster-wide
   - apiGroups: [""]
     resources:
