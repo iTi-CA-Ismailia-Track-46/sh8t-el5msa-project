@@ -1,0 +1,4 @@
+chart: kubeview
+repo: https://code.benco.io/kubeview/deploy/helm
+namespace: observability
+version: 2.2.0

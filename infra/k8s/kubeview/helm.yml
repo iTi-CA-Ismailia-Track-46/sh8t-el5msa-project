@@ -1,0 +1,7 @@
+config:
+  customTitle: "sh8t-el5msa Cluster Map"
+  limitNamespace: ""
+
+service:
+  type: ClusterIP
+  port: 80
