@@ -1,4 +1,5 @@
-use anyhow::Ok;
+use crate::engine::Result;
+use crate::engine::{deployer::Deployer, types::EnvVar};
 use k8s_openapi::api::apps::v1::DeploymentSpec;
 use k8s_openapi::api::core::v1::{
     Container, ContainerPort, PodSpec, PodTemplateSpec, SeccompProfile, SecurityContext,
@@ -10,8 +11,6 @@ use kube::api::{DeleteParams, ObjectMeta};
 use std::collections::BTreeMap;
 use tracing::instrument;
 
-use crate::engine::{deployer::Deployer, types::EnvVar};
-
 impl Deployer {
     #[instrument(skip_all, fields(app_name = %self.app_name))]
     pub async fn create_deployment(
@@ -19,7 +18,7 @@ impl Deployer {
         image_name: &str,
         port: u16,
         env_vars: &[EnvVar],
-    ) -> anyhow::Result<()> {
+    ) -> Result<()> {
         let mut env: Vec<K8sEnvVar> = env_vars
             .iter()
             .filter(|EnvVar { name, .. }| name != "PORT")
@@ -107,7 +106,7 @@ impl Deployer {
     }
 
     #[instrument(skip_all, fields(app_name = %self.app_name))]
-    pub async fn delete_deployment(&self) -> anyhow::Result<()> {
+    pub async fn delete_deployment(&self) -> Result<()> {
         let deployments: Api<Deployment> =
             Api::namespaced(self.client.clone(), &self.app_namespace);
 

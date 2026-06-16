@@ -10,11 +10,11 @@ use kube::{
 };
 use tracing::instrument;
 
-use crate::engine::deployer::Deployer;
+use crate::engine::{Result, deployer::Deployer};
 
 impl Deployer {
     #[instrument(skip_all, fields(app_name = %self.app_name))]
-    pub async fn create_service(&self, port: u16) -> anyhow::Result<()> {
+    pub async fn create_service(&self, port: u16) -> Result<()> {
         let mut pod_labels = BTreeMap::new();
         pod_labels.insert("app".to_string(), self.app_name.to_string());
         pod_labels.insert(
@@ -53,7 +53,7 @@ impl Deployer {
     }
 
     #[instrument(skip_all, fields(app_name = %self.app_name))]
-    pub async fn delete_service(&self) -> anyhow::Result<()> {
+    pub async fn delete_service(&self) -> Result<()> {
         let services: Api<Service> = Api::namespaced(self.client.clone(), &self.app_namespace);
 
         services

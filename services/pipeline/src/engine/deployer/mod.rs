@@ -2,6 +2,7 @@ use kube::Client;
 
 use crate::api::Context;
 
+pub mod database;
 mod deployment;
 mod elasti_service;
 mod http_route;

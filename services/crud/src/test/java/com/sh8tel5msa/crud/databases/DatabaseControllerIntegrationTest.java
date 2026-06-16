@@ -1,6 +1,8 @@
 package com.sh8tel5msa.crud.databases;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,7 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sh8tel5msa.crud.common.kube.KubeService;
+import com.sh8tel5msa.crud.common.pipeline.CreateDatabaseRequest;
+import com.sh8tel5msa.crud.common.pipeline.PipelineService;
 import com.sh8tel5msa.crud.integration.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,7 +28,7 @@ class DatabaseControllerIntegrationTest extends BaseIntegrationTest {
     private DatabaseRepository databaseRepository;
 
     @MockitoBean
-    private KubeService kubeService;
+    private PipelineService pipelineService;
 
     @Test
     void createDatabase_ShouldCreateAndReturn201() throws Exception {
@@ -35,8 +38,8 @@ class DatabaseControllerIntegrationTest extends BaseIntegrationTest {
             "test-db"
         );
         doNothing()
-            .when(kubeService)
-            .createPostgresDatabase(anyString(), anyString(), anyString());
+            .when(pipelineService)
+            .createDatabase(anyString(), any(CreateDatabaseRequest.class));
 
         // Act & Assert
         mockMvc
@@ -82,8 +85,13 @@ class DatabaseControllerIntegrationTest extends BaseIntegrationTest {
         db = databaseRepository.save(db);
 
         doNothing()
-            .when(kubeService)
-            .deletePostgresDatabase("to-delete", "u_to-delete");
+            .when(pipelineService)
+            .deleteDatabase(
+                anyString(),
+                eq("to-delete"),
+                eq("u_to-delete"),
+                eq(DatabaseType.POSTGRES)
+            );
 
         // Act & Assert
         mockMvc

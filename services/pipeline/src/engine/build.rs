@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
+use crate::engine::Result;
 use crate::engine::types::{ServerBuildParams, StaticBuildParams};
-use anyhow::Ok;
 use k8s_openapi::api::batch::v1::{Job, JobSpec};
 use k8s_openapi::api::core::v1::{
     Container, EnvVar, KeyToPath, PodSpec, PodTemplateSpec, SecretVolumeSource, Volume, VolumeMount,
@@ -281,10 +281,7 @@ impl<'a> BuildConfig for StaticBuildParams<'a> {
 }
 
 /// Creates a build job for any build configuration type
-pub async fn create_build_job(
-    client: &Client,
-    config: &impl BuildConfig,
-) -> anyhow::Result<String> {
+pub async fn create_build_job(client: &Client, config: &impl BuildConfig) -> Result<String> {
     let job_name = format!("{}-{}", config.app_name(), &Uuid::new_v4().to_string()[..8]);
 
     let mut container = Container {

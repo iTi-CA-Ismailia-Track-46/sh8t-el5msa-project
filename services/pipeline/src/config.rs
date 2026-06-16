@@ -15,12 +15,23 @@ pub struct Config {
     /// Used to get GitHub Token from GitHub API, must include the full URL path
     pub github_token_url: String,
     pub base_domain_name: String,
+
+    // S3
     pub minio_server_url: String,
     pub minio_access_key: String,
     pub minio_secret_key: String,
     pub deployment_wait_timeout: u64,
+
+    // KubeElasti Services
     pub elastiservice_prom_url: String,
     pub elastiservice_cooldown_period: u64,
+
+    // Databases
+    pub db_deploy_namespace: String,
+    pub db_postgres_pod_name: String,
+    pub db_postgres_secret_name: String,
+    pub db_mysql_pod_name: String,
+    pub db_mysql_secret_name: String,
 }
 
 impl Config {

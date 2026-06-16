@@ -1,10 +1,16 @@
 use crate::{
     api::{
         Context,
-        dtos::{DeployRequestDto, DeployResponseDto, ImageFilterQuery},
+        dtos::{
+            CreateDbRequestDto, DatabaseTypeDto, DeleteDatabaseQuery, DeployRequestDto,
+            DeployResponseDto, ImageFilterQuery,
+        },
         errors::{AppError, ErrorResponseDto},
     },
-    engine::{self, handle_delete_request, types::DeploymentRequestParams},
+    engine::{
+        self, handle_create_db_request, handle_delete_db_request, handle_delete_request,
+        types::DeploymentRequestParams,
+    },
 };
 use axum::{
     body::Bytes,
@@ -15,10 +21,89 @@ use axum::{
 use tracing::{error, info};
 
 #[utoipa::path(
+    post,
+    path = "/databases",
+    request_body = CreateDbRequestDto,
+    responses(
+        (status = 201, description = "Database created successfully"),
+        (status = 422, description = "Invalid request body", body = ErrorResponseDto),
+        (status = 500, description = "Internal server error", body = ErrorResponseDto)
+    )
+)]
+pub async fn create_db_handler(
+    State(context): State<Context>,
+    Extension(correlation_id): Extension<String>,
+    body: Bytes,
+) -> Result<StatusCode, AppError> {
+    let body_text = String::from_utf8_lossy(&body);
+    info!(
+        correlationId = %correlation_id,
+        payload = %body_text,
+        "received create db request payload"
+    );
+
+    let req: CreateDbRequestDto = serde_json::from_slice(&body).map_err(|error| {
+        error!(
+            correlationId = %correlation_id,
+            error = %error,
+            payload = %body_text,
+            "failed to deserialize create db request body"
+        );
+        AppError::Validation(format!(
+            "Failed to deserialize the JSON body into the target type: {error}"
+        ))
+    })?;
+
+    handle_create_db_request(context, req).await?;
+
+    Ok(StatusCode::CREATED)
+}
+
+#[utoipa::path(
+    delete,
+    path = "/databases/{dbName}",
+    params(
+        ("dbName" = String, Path, description = "Name of the database to delete"),
+        ("username" = String, Query, description = "The username for the database"),
+        ("type" = DatabaseTypeDto, Query, description = "The type of database"),
+    ),
+    responses(
+        (status = 204, description = "Database deleted successfully"),
+        (status = 422, description = "Invalid request body", body = ErrorResponseDto),
+        (status = 500, description = "Internal server error", body = ErrorResponseDto)
+    )
+)]
+pub async fn delete_db_handler(
+    State(context): State<Context>,
+    Path(db_name): Path<String>,
+    Query(params): Query<DeleteDatabaseQuery>,
+    Extension(correlation_id): Extension<String>,
+) -> Result<StatusCode, AppError> {
+    info!(
+        correlationId = %correlation_id,
+        db_name = %db_name,
+        username = %params.username,
+        db_type = ?params.db_type,
+        "received request to delete database"
+    );
+
+    handle_delete_db_request(context, &db_name, &params.username, params.db_type).await?;
+
+    info!(
+        correlationId = %correlation_id,
+        db_name = %db_name,
+        "successfully deleted database"
+    );
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
     delete,
     path = "/apps/{appName}",
     params(
-        ("appName" = String, Path, description = "Name of the application to delete")
+        ("appName" = String, Path, description = "Name of the application to delete"),
+        ("hasImage" = bool, Query, description = "Set to true to delete the container image as well")
     ),
     responses(
         (status = 204, description = "Application images successfully scheduled for deletion"),
@@ -122,7 +207,7 @@ pub async fn readyz_handler(State(context): State<Context>) -> Result<&'static s
             error = %e,
             "Readiness check failed: Kubernetes API server unreachable"
         );
-        AppError::Internal("Kubernetes API unreachable".to_string())
+        AppError::Internal(anyhow::anyhow!("Kubernetes API unreachable"))
     })?;
 
     Ok("OK")

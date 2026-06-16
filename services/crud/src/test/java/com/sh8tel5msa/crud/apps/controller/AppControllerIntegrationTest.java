@@ -23,7 +23,6 @@ import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.dto.CreateAppDto;
 import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
 import com.sh8tel5msa.crud.apps.dto.UpdateAppDto;
-import com.sh8tel5msa.crud.common.kube.KubeService;
 import com.sh8tel5msa.crud.common.pipeline.AppConfig;
 import com.sh8tel5msa.crud.common.pipeline.DeployResponse;
 import com.sh8tel5msa.crud.common.pipeline.DeployStatus;
@@ -55,9 +54,6 @@ class AppControllerIntegrationTest extends BaseIntegrationTest {
 
     @MockitoBean
     private PipelineService pipelineService;
-
-    @MockitoBean
-    private KubeService kubeService;
 
     @Test
     @WithMockUser(username = "testuser")
@@ -151,7 +147,7 @@ class AppControllerIntegrationTest extends BaseIntegrationTest {
             .andExpect(jsonPath("$.app.appName").value("static-app"))
             .andExpect(jsonPath("$.deployment.jobName").value("job-static"));
 
-       var appInDb = appRepository
+        var appInDb = appRepository
             .findAll()
             .stream()
             .filter(a -> a.getAppName().equals("static-app"))

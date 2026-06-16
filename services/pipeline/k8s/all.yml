@@ -61,6 +61,39 @@ subjects:
     name: pipeline
     namespace: sh8t-el5msa
 ---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pipeline-databases
+  namespace: databases
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["postgres-db-secret", "mysql-db-secret"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    resourceNames: ["postgres-db-0", "mysql-db-0"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    resourceNames: ["postgres-db-0", "mysql-db-0"]
+    verbs: ["create", "get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pipeline-databases
+  namespace: databases
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: crud-secret-reader
+subjects:
+  - kind: ServiceAccount
+    name: crud
+    namespace: sh8t-el5msa
+---
 apiVersion: v1
 kind: ConfigMap
 metadata:

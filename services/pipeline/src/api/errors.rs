@@ -5,13 +5,26 @@ use axum::{
 };
 use serde::Serialize;
 use serde_json::json;
+use thiserror::Error;
 use utoipa::ToSchema;
 
-#[derive(Debug, Serialize, ToSchema, Clone)]
+#[derive(Debug, Error)]
 pub enum AppError {
-    KubeError(String),
+    #[error("Kubernetes API error: {0}")]
+    Kube(#[from] kube::Error),
+
+    #[error("Validation error: {0}")]
     Validation(String),
-    Internal(String),
+
+    #[error("Resource conflict: {0}")]
+    Conflict(String),
+
+    #[error("I/O error: {0}")]
+    Io(#[from] std::io::Error),
+
+    // This is a catch-all for other internal errors
+    #[error("Internal server error: {0}")]
+    Internal(#[from] anyhow::Error),
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -19,24 +32,22 @@ pub struct ErrorResponseDto {
     pub error: String,
 }
 
+#[derive(Clone, Debug)]
+pub struct LoggableError(pub String);
+
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        let (status, message) = match self {
-            AppError::KubeError(ref msg) => (StatusCode::BAD_GATEWAY, msg.clone()),
-            AppError::Validation(ref msg) => (StatusCode::UNPROCESSABLE_ENTITY, msg.clone()),
-            AppError::Internal(ref msg) => (StatusCode::INTERNAL_SERVER_ERROR, msg.clone()),
+        let message = self.to_string();
+        let status = match &self {
+            AppError::Kube(_) => StatusCode::BAD_GATEWAY,
+            AppError::Validation(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            AppError::Conflict(_) => StatusCode::CONFLICT,
+            AppError::Io(_) | AppError::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
 
-        let body = Json(json!({ "error": message }));
+        let body = Json(json!({ "error": &message }));
         let mut response = (status, body).into_response();
-        response.extensions_mut().insert(self);
+        response.extensions_mut().insert(LoggableError(message));
         response
-    }
-}
-
-// Allow using '?' on anyhow::Result
-impl From<anyhow::Error> for AppError {
-    fn from(err: anyhow::Error) -> Self {
-        Self::Internal(err.to_string())
     }
 }

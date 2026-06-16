@@ -5,15 +5,14 @@ use kube::{
 use serde_json::json;
 use tracing::instrument;
 
-use crate::engine::deployer::Deployer;
+use crate::{
+    api::errors::AppError,
+    engine::{Result, deployer::Deployer},
+};
 
 impl Deployer {
     #[instrument(skip_all, fields(app_name = %self.app_name))]
-    pub async fn create_elasti_service(
-        &self,
-        prom_url: &str,
-        cooldown_period: u64,
-    ) -> anyhow::Result<()> {
+    pub async fn create_elasti_service(&self, prom_url: &str, cooldown_period: u64) -> Result<()> {
         let elasti_service_name = self.get_elasti_service_name();
         let query = format!(
             "sum(envoy_cluster_upstream_rq_active{{envoy_cluster_name=\"httproute/{}/{}/rule/0\"}})",
@@ -50,7 +49,8 @@ impl Deployer {
             },
         });
 
-        let elasti_service: DynamicObject = serde_json::from_value(elasti_service_json)?;
+        let elasti_service: DynamicObject = serde_json::from_value(elasti_service_json)
+            .map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?;
 
         let api: Api<DynamicObject> = Api::namespaced_with(
             self.client.clone(),
@@ -69,7 +69,7 @@ impl Deployer {
     }
 
     #[instrument(skip_all, fields(app_name = %self.app_name))]
-    pub async fn delete_elasti_service(&self) -> anyhow::Result<()> {
+    pub async fn delete_elasti_service(&self) -> Result<()> {
         let api: Api<DynamicObject> = Api::namespaced_with(
             self.client.clone(),
             &self.app_namespace,

@@ -1,14 +1,19 @@
-use crate::api::dtos::BuildStatusDto;
+use crate::api::dtos::{BuildStatusDto, CreateDbRequestDto, DatabaseTypeDto};
 use crate::api::dtos::{DeployResponseDto, DeployStrategyDto};
 use crate::api::{Context, errors::AppError};
 use crate::engine::deployer::Deployer;
+use crate::engine::deployer::database::mysql::MysqlDb;
+use crate::engine::deployer::database::postgres::PostgresDb;
+use crate::engine::deployer::database::{DatabaseDeployer, DatabaseProvider};
 use crate::engine::types::{
     AppConfig, DeploymentRequestParams, ServerBuildParams, StaticBuildParams,
 };
 use crate::engine::watch::wait_for_deployment;
-use tracing::{error, info};
+use anyhow::anyhow;
+use tracing::{error, info, instrument};
 
 pub use build::create_build_job;
+pub type Result<T> = std::result::Result<T, AppError>;
 
 mod build;
 mod deployer;
@@ -16,11 +21,70 @@ mod pipeline;
 pub mod types;
 mod watch;
 
+#[instrument(skip(context, req), fields(db_name = %req.name, db_username = %req.username, db_type = ?req.db_type))]
+pub async fn handle_create_db_request(context: Context, req: CreateDbRequestDto) -> Result<()> {
+    let db: Box<dyn DatabaseProvider> = match req.db_type {
+        DatabaseTypeDto::Postgres => Box::new(PostgresDb::new(
+            &req.name,
+            &req.username,
+            Some(&req.password),
+            &context.config.db_postgres_pod_name,
+            &context.config.db_postgres_secret_name,
+        )),
+        DatabaseTypeDto::MySQL => Box::new(MysqlDb::new(
+            &req.name,
+            &req.username,
+            Some(&req.password),
+            &context.config.db_mysql_pod_name,
+            &context.config.db_mysql_secret_name,
+        )),
+    };
+
+    let db_deployer =
+        DatabaseDeployer::new(context.kube_client, &context.config.db_deploy_namespace);
+
+    db_deployer.create(db).await?;
+
+    Ok(())
+}
+
+#[instrument(skip(context), fields(db_name = %db_name, db_username = %username, db_type = ?db_type))]
+pub async fn handle_delete_db_request(
+    context: Context,
+    db_name: &str,
+    username: &str,
+    db_type: DatabaseTypeDto,
+) -> Result<()> {
+    let db: Box<dyn DatabaseProvider> = match db_type {
+        DatabaseTypeDto::Postgres => Box::new(PostgresDb::new(
+            &db_name,
+            &username,
+            None,
+            &context.config.db_postgres_pod_name,
+            &context.config.db_postgres_secret_name,
+        )),
+        DatabaseTypeDto::MySQL => Box::new(MysqlDb::new(
+            &db_name,
+            &username,
+            None,
+            &context.config.db_mysql_pod_name,
+            &context.config.db_mysql_secret_name,
+        )),
+    };
+
+    let db_deployer =
+        DatabaseDeployer::new(context.kube_client, &context.config.db_deploy_namespace);
+
+    db_deployer.delete(db).await?;
+
+    Ok(())
+}
+
 pub async fn handle_delete_request(
     context: Context,
     app_name: &str,
     has_image: bool,
-) -> Result<(), AppError> {
+) -> Result<()> {
     let deployer = Deployer::new(
         context.kube_client,
         app_name,
@@ -56,7 +120,11 @@ pub async fn handle_delete_request(
                     error = %e,
                     "failed to delete images from registry"
                 );
-                AppError::Internal(format!("Failed to delete images for {}: {}", app_name, e))
+                AppError::Internal(anyhow::anyhow!(
+                    "Failed to delete images for {}: {}",
+                    app_name,
+                    e
+                ))
             })?;
     }
 
@@ -68,7 +136,7 @@ pub async fn handle_deployment_request(
     deploy_params: DeploymentRequestParams,
     deploy_strategy: DeployStrategyDto,
     correlation_id: String,
-) -> Result<DeployResponseDto, AppError> {
+) -> Result<DeployResponseDto> {
     let deployer = Deployer::new(
         context.kube_client.clone(),
         &deploy_params.app_name,
@@ -112,7 +180,7 @@ pub async fn handle_deployment_request(
                 context.config.deployment_wait_timeout,
             )
             .await
-            .map_err(AppError::Internal)?;
+            .map_err(|e| AppError::Internal(anyhow!(e)))?;
 
             info!(app_name = %deploy_params.app_name, "fast-path deployment successful");
 
@@ -184,7 +252,7 @@ pub async fn handle_deployment_request(
             app_name = %deploy_params.app_name,
             "failed to create build job"
         );
-        AppError::KubeError(format!("Failed to create build job: {e}"))
+        e
     })?;
 
     info!(?job_name, "build job created; spawning background pipeline");

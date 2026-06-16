@@ -23,10 +23,16 @@ mod handlers;
 #[derive(OpenApi)]
 #[openapi(
     paths(
-        handlers::deploy_handler,
         handlers::healthz_handler,
         handlers::readyz_handler,
-        handlers::delete_app_handler
+
+        // Apps
+        handlers::deploy_handler,
+        handlers::delete_app_handler,
+
+        // Databases
+        handlers::create_db_handler,
+        handlers::delete_db_handler
     ),
     components(schemas(
         dtos::EnvVarDto,
@@ -35,6 +41,8 @@ mod handlers;
         dtos::StaticConfigDto,
         dtos::DeployRequestDto,
         dtos::DeployResponseDto,
+        dtos::CreateDbRequestDto,
+        dtos::DatabaseTypeDto,
         dtos::BuildStatusDto,
         errors::ErrorResponseDto
     )),
@@ -113,18 +121,18 @@ async fn correlation_logging_middleware(mut request: Request, next: Next) -> Res
     let status = response.status();
     let duration_ms = started_at.elapsed().as_millis();
     let level_message = "http_request_completed";
-    let app_error = response.extensions().get::<errors::AppError>();
+    let loggable_error = response.extensions().get::<errors::LoggableError>();
 
     macro_rules! log_request_completed {
         ($log_macro:ident) => {
-            if let Some(err) = app_error {
+            if let Some(err) = loggable_error {
                 $log_macro!(
                     correlationId = %correlation_id,
                     method = %method,
                     path = %path,
                     status = status.as_u16(),
                     durationMs = duration_ms,
-                    error = ?err,
+                    error = %err.0,
                     "{level_message}"
                 )
             } else {
@@ -161,6 +169,8 @@ pub async fn create_router(config: Config) -> anyhow::Result<Router> {
     Ok(Router::new()
         .route("/deploy", post(handlers::deploy_handler))
         .route("/apps/{appName}", delete(handlers::delete_app_handler))
+        .route("/databases", post(handlers::create_db_handler))
+        .route("/databases/{dbName}", delete(handlers::delete_db_handler))
         .route("/healthz", get(handlers::healthz_handler))
         .route("/readyz", get(handlers::readyz_handler))
         .route(

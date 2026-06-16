@@ -168,3 +168,28 @@ pub struct ImageFilterQuery {
     #[serde(rename = "hasImage")]
     pub has_image: bool,
 }
+
+#[derive(Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateDbRequestDto {
+    // TODO: Add validation
+    pub name: String,
+    pub username: String,
+    pub password: String,
+    pub db_type: DatabaseTypeDto,
+}
+
+#[derive(Deserialize, ToSchema, Debug)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum DatabaseTypeDto {
+    Postgres,
+    #[serde(rename = "MYSQL")]
+    MySQL,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct DeleteDatabaseQuery {
+    pub username: String,
+    #[serde(rename = "type")]
+    pub db_type: DatabaseTypeDto,
+}

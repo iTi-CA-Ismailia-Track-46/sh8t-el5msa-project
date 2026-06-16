@@ -10,11 +10,11 @@ use kube::{
 };
 use tracing::instrument;
 
-use crate::engine::deployer::Deployer;
+use crate::engine::{Result, deployer::Deployer};
 
 impl Deployer {
     #[instrument(skip_all, fields(app_name = %self.app_name))]
-    pub async fn create_http_route(&self, domain_name: &str) -> anyhow::Result<String> {
+    pub async fn create_http_route(&self, domain_name: &str) -> Result<String> {
         let deploy_url = format!("{}.{domain_name}", &self.app_name);
         let public_url = Self::generate_app_url(&self.app_name, domain_name);
 
