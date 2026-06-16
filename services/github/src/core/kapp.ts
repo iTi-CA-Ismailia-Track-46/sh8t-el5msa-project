@@ -79,7 +79,7 @@ function deployHelm(
 	folderPath: string,
 	log: ReturnType<typeof logger.child>
 ): KappResult {
-	const chartFile = join(folderPath, 'chart.yaml');
+	const chartFile = join(folderPath, 'chart.yml');
 	const valuesFile = join(folderPath, 'helm.yml');
 
 	const { chart, repo, namespace, version } = parseYaml(
@@ -99,6 +99,7 @@ function deployHelm(
 		'template', appName, `${appName}/${chart}`,
 		'--version', version,
 		'--namespace', namespace,
+		'--skip-tests',
 		...(fs.existsSync(valuesFile) ? ['-f', valuesFile] : [])
 	];
 
@@ -125,12 +126,18 @@ function deployKustomize(appName: string, folderPath: string, log: ReturnType<ty
 	);
 }
 
-function deployPlain(appName: string, folderPath: string): KappResult {
-	return run('kapp', [
-		'deploy', '-a', appName,
-		'-f', folderPath,
-		'-y'
-	]);
+function deployPlain(appName: string, folderPath: string, namespace: string): KappResult {
+    const excluded = new Set(['chart.yml', 'helm.yml', 'kustomization.yml']);
+    const files = fs.readdirSync(folderPath)
+        .filter(f => f.endsWith('.yml') && !excluded.has(f))
+        .map(f => join(folderPath, f));
+
+    return run('kapp', [
+        'deploy', '-a', appName,
+		'--namespace', namespace,
+        ...files.flatMap(f => ['-f', f]),
+        '-y'
+    ]);
 }
 
 export async function deployInfraFolder(
@@ -164,7 +171,7 @@ export async function deployInfraFolder(
 	log.info({ isHelm, isKustomize, hasRawYamls, appName }, 'Starting deploy');
 
 	if (isHelm) {
-		const result = deployHelm(`${appName}-helm`, folderPath, log);
+		const result = deployHelm(appName, folderPath, log);
 		if (!result.success) {
 			log.error({ stderr: result.stderr, stdout: result.stdout }, 'Helm deploy failed');
 			throw new Error(`kapp helm deploy failed for ${appName}: ${result.stderr}`);
@@ -173,7 +180,7 @@ export async function deployInfraFolder(
 	}
 
 	if (isKustomize) {
-		const result = deployKustomize(`${appName}-kustomize`, folderPath, log);
+		const result = deployKustomize(`${appName}-kustomization`, folderPath, log);
 		if (!result.success) {
 			log.error({ stderr: result.stderr, stdout: result.stdout }, 'Kustomize deploy failed');
 			throw new Error(`kapp kustomize deploy failed for ${appName}: ${result.stderr}`);
@@ -182,7 +189,13 @@ export async function deployInfraFolder(
 	}
 
 	if (hasRawYamls) {
-		const result = deployPlain(appName, folderPath);
+		let namespace = 'sh8t-el5msa';
+		if (fs.existsSync(join(folderPath, 'chart.yml'))) {
+			const { namespace: ns } = parseYaml(fs.readFileSync(join(folderPath, 'chart.yml'), 'utf8')) as { namespace: string };
+			namespace = ns;
+		}
+
+		const result = deployPlain(isHelm ? `${appName}-plain` : appName, folderPath, namespace);
 		if (!result.success) {
 			log.error({ stderr: result.stderr, stdout: result.stdout }, 'Plain deploy failed');
 			throw new Error(`kapp plain deploy failed for ${appName}: ${result.stderr}`);
