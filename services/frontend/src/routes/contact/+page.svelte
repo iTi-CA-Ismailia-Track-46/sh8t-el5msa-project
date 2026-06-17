@@ -19,14 +19,16 @@
 	import { resolve } from '$app/paths';
 	import { MessageSquare, Send } from 'lucide-svelte';
 
-	const feedbackTypes: Record<string, string> = {
+	const feedbackTypes = {
 		Bug: 'BUG_REPORT',
 		Suggestion: 'FEATURE_REQUEST'
-	};
+	} as const;
+
+	type FeedBackTypeKeys = keyof typeof feedbackTypes;
 
 	let title = $state('');
 	let description = $state('');
-	let feedbackTypeKey = $state(Object.keys(feedbackTypes)[0]);
+	let feedbackTypeKey = $state((Object.keys(feedbackTypes) as FeedBackTypeKeys[])[0]);
 	let submitting = $state(false);
 
 	const api = createApiClient(fetch);
@@ -68,7 +70,7 @@
 
 <div class="mx-auto w-full max-w-2xl space-y-6 py-4">
 	<div class="flex flex-col gap-1">
-		<h1 class="text-3xl font-semibold tracking-tight text-foreground flex items-center gap-2">
+		<h1 class="flex items-center gap-2 text-3xl font-semibold tracking-tight text-foreground">
 			<MessageSquare class="h-8 w-8 text-primary" />
 			Contact Us
 		</h1>
@@ -77,7 +79,7 @@
 		</p>
 	</div>
 
-	<Card class="bg-card/70 backdrop-blur-sm border-border/60 shadow-lg">
+	<Card class="border-border/60 bg-card/70 shadow-lg backdrop-blur-sm">
 		<CardHeader>
 			<CardTitle>Submit Feedback</CardTitle>
 			<CardDescription>
@@ -93,7 +95,7 @@
 							<span>{feedbackTypeKey}</span>
 						</SelectTrigger>
 						<SelectContent>
-							{#each Object.keys(feedbackTypes) as key}
+							{#each Object.keys(feedbackTypes) as key (key)}
 								<SelectItem value={key}>{key}</SelectItem>
 							{/each}
 						</SelectContent>
@@ -120,7 +122,7 @@
 						bind:value={description}
 						disabled={submitting}
 						required
-						class="w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 h-32 resize-none"
+						class="h-32 w-full min-w-0 resize-none rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
 					></textarea>
 				</div>
 
