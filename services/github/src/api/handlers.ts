@@ -313,42 +313,94 @@ export const githubInternalWebhook = async (c: Context<AppBindings>) => {
 
 export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) => {
 	const log = c.get('log');
+	const correlationId = c.get('correlationId');
 	const body = c.req.valid('json');
 	const { title, description, userId, appId, label } = body;
 
-	const reporter = `\n\nReported by User ID: ${userId}${appId && ` on AppId ${appId}`}`;
-	const mentions = ''; // `\n\n@YoussefKhalidAli @kofta999 @AdhamAyad`;
+	log.info(
+		{
+			correlationId,
+			userId,
+			appId,
+			hasDescription: !!description,
+			labelsProvided: label
+		},
+		'Processing GitHub issue report request'
+	);
 
 	try {
 		if (!GITHUB_OWNER || !GITHUB_REPO) {
-			log.error('Missing required GITHUB_OWNER or GITHUB_REPO environment variables');
+			log.error(
+				{ correlationId },
+				'Missing required GITHUB_OWNER or GITHUB_REPO environment variables'
+			);
 			return c.json({ error: 'GitHub service repository is not configured' }, 500);
 		}
 
-		let octokit: Octokit;
+		const issueLabels = ['report', label];
 
-		log.info(
-			{ owner: GITHUB_OWNER, repo: GITHUB_REPO },
-			'Resolving GitHub App installation for repository'
+		log.debug(
+			{ correlationId, owner: GITHUB_OWNER, repo: GITHUB_REPO },
+			'Resolving GitHub App installation'
 		);
-		const { data: installation } = await githubInternalApp.octokit.request(
-			'GET /repos/{owner}/{repo}/installation',
-			{ owner: GITHUB_OWNER, repo: GITHUB_REPO }
-		);
-		octokit = await githubInternalApp.getInstallationOctokit(installation.id);
+
+		let installationId: number;
+		try {
+			const { data } = await githubInternalApp.octokit.request(
+				'GET /repos/{owner}/{repo}/installation',
+				{ owner: GITHUB_OWNER, repo: GITHUB_REPO }
+			);
+			installationId = data.id;
+		} catch (installErr: any) {
+			log.error(
+				{
+					correlationId,
+					status: installErr.status,
+					message: installErr.message
+				},
+				'Failed to resolve GitHub App installation ID'
+			);
+			return c.json({ error: 'Internal configuration error with GitHub authentication' }, 500);
+		}
+
+		const octokit = await githubInternalApp.getInstallationOctokit(installationId);
+
+		const reporter = `\n\nReported by User ID: ${userId}${appId ? ` on AppId ${appId}` : ''}`;
+		const mentions = ''; // `\n\n@YoussefKhalidAli @kofta999 @AdhamAyad`;
 
 		const response = await octokit.request('POST /repos/{owner}/{repo}/issues', {
 			owner: GITHUB_OWNER,
 			repo: GITHUB_REPO,
 			title: title,
 			body: description + reporter + mentions,
-			labels: ['report', ...label]
+			labels: issueLabels
 		});
 
-		log.info({ issueNumber: response.data.number }, 'GitHub issue reported successfully');
+		log.info(
+			{ correlationId, issueNumber: response.data.number },
+			'GitHub issue reported successfully'
+		);
 		return c.json({ issueNumber: response.data.number }, 200);
 	} catch (err: any) {
-		log.error({ err }, 'Error reporting GitHub issue');
-		return c.json({ error: err.message || 'Failed to report issue' }, 500);
+		const status = err.status || 500;
+		const errorMessage = err.message || 'Unknown error occurred';
+
+		log.error(
+			{
+				correlationId,
+				status,
+				message: errorMessage,
+				githubErrors: err.response?.data?.errors
+			},
+			'Error communicating with GitHub Issues API'
+		);
+
+		const isClientError = status >= 400 && status < 500;
+		const returnStatus = isClientError ? status : 500;
+		const returnMessage = isClientError
+			? errorMessage
+			: 'Internal server error while reporting issue';
+
+		return c.json({ error: returnMessage }, returnStatus);
 	}
 };
