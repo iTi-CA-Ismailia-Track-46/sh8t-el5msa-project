@@ -301,7 +301,7 @@ def delete_cmd(
 
 @app.command("prune")
 def prune_cmd(
-    images: list[str] = typer.Argument(
+    image: str = typer.Argument(
         ...,
         help="Image name(s) to prune (e.g. auth crud).",
         autocompletion=_complete_images,
@@ -310,9 +310,15 @@ def prune_cmd(
         "latest", "--keep", "-k", help="Tag to keep (default: latest)."
     ),
     yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation prompt."),
+    force: bool = typer.Option(
+        False,
+        "--force",
+        "-f",
+        help="Delete the entire image if nothing left after prune.",
+    ),
 ) -> None:
     """
-    Delete all tags in a repo except the one specified by --keep.
+    Delete all tags in a repo except the one specified by --keep. defaults to latest.
 
     \b
     Examples:
@@ -320,81 +326,84 @@ def prune_cmd(
       mzq zot prune sh8t-el5msa/auth --keep v2.0
       mzq zot prune sh8t-el5msa/auth sh8t-el5msa/crud --yes
     """
-    for image in images:
-        console.print(f"\n[bold cyan]{image}[/bold cyan]")
 
-        data = _get(f"/v2/{image}/tags/list")
-        all_tags: list[str] = data.get("tags") or []
+    console.print(f"\n[bold cyan]{image}[/bold cyan]")
 
-        if not all_tags:
-            console.print("  [dim]No tags found — nothing to prune.[/dim]")
-            continue
+    data = _get(f"/v2/{image}/tags/list")
+    all_tags: list[str] = data.get("tags") or []
 
-        to_delete = [t for t in all_tags if t != keep]
+    if not all_tags:
+        console.print("  [dim]No tags found — nothing to prune.[/dim]")
+        raise typer.Exit(1)
 
-        if not to_delete:
-            console.print(
-                f"  [dim]Only tag is [bold]{keep}[/bold] — nothing to prune.[/dim]"
-            )
-            continue
+    to_delete = [t for t in all_tags if t != keep]
 
-        keep_digest = _get_digest(image, keep)
-
-        safe_to_delete: list[tuple[str, str]] = []
-        skipped: list[str] = []
-        for t in to_delete:
-            d = _get_digest(image, t)
-            if d == keep_digest:
-                skipped.append(t)
-            else:
-                safe_to_delete.append((t, d))
-
-        if skipped:
-            console.print(
-                f"  [dim]skipping {len(skipped)} tag(s) sharing digest with "
-                f"[bold]{keep}[/bold]: {', '.join(skipped)}[/dim]"
-            )
-
-        if not safe_to_delete:
-            console.print("[dim]Nothing left to prune after digest check.[/dim]")
-            continue
-
+    if not to_delete:
         console.print(
-            f"  keeping [green]{keep}[/green], "
-            f"deleting {len(safe_to_delete)} tag(s): "
-            f"[dim]{', '.join(t for t, _ in safe_to_delete)}[/dim]"
+            f"  [dim]Only tag is [bold]{keep}[/bold] — nothing to prune.[/dim]"
+        )
+        raise typer.Exit(1)
+
+    keep_digest = _get_digest(image, keep)
+
+    safe_to_delete: list[tuple[str, str]] = []
+    skipped: list[str] = []
+    for t in to_delete:
+        d = _get_digest(image, t)
+        if d == keep_digest:
+            skipped.append(t)
+        else:
+            safe_to_delete.append((t, d))
+
+    if skipped:
+        console.print(
+            f"  [dim]skipping {len(skipped)} tag(s) sharing digest with "
+            f"[bold]{keep}[/bold]: {', '.join(skipped)}[/dim]"
         )
 
-        if not yes:
-            typer.confirm(f"  Prune '{image}'?", abort=True)
+    if not safe_to_delete:
+        console.print("[dim]Nothing left to prune after digest check.[/dim]")
+        if force:
+            console.print("[dim]force delete selected. Deleting image[/dim]")
+            delete_cmd([image])
+        raise typer.Exit(1)
 
-        all_ok = True
-        for t, digest in safe_to_delete:
-            r = _delete(f"/v2/{image}/manifests/{digest}")
-            if r.status_code in (200, 202):
-                console.print(
-                    f"  [green]✔[/green] deleted tag [bold]{t}[/bold]  [dim]{digest[:19]}…[/dim]"
-                )
-            else:
-                console.print(
-                    f"  [red]✖[/red] failed tag [bold]{t}[/bold] ({r.status_code}): {r.text}"
-                )
-                all_ok = False
+    console.print(
+        f"  keeping [green]{keep}[/green], "
+        f"deleting {len(safe_to_delete)} tag(s): "
+        f"[dim]{', '.join(t for t, _ in safe_to_delete)}[/dim]"
+    )
 
-        if all_ok:
+    if not yes:
+        typer.confirm(f"  Prune '{image}'?", abort=True)
+
+    all_ok = True
+    for t, digest in safe_to_delete:
+        r = _delete(f"/v2/{image}/manifests/{digest}")
+        if r.status_code in (200, 202):
             console.print(
-                f"  [green]passed[/green]  pruned {len(safe_to_delete)} tag(s), kept [bold]{keep}[/bold]"
+                f"  [green]✔[/green] deleted tag [bold]{t}[/bold]  [dim]{digest[:19]}…[/dim]"
             )
         else:
             console.print(
-                "  [yellow]partial[/yellow]  some tags failed — check output above"
+                f"  [red]✖[/red] failed tag [bold]{t}[/bold] ({r.status_code}): {r.text}"
             )
-            raise typer.Exit(1)
+            all_ok = False
+
+    if all_ok:
+        console.print(
+            f"  [green]passed[/green]  pruned {len(safe_to_delete)} tag(s), kept [bold]{keep}[/bold]"
+        )
+    else:
+        console.print(
+            "  [yellow]partial[/yellow]  some tags failed — check output above"
+        )
+        raise typer.Exit(1)
 
 
 @app.command("add")
 def add_cmd(
-    image: str = typer.Argument(
+    images: list[str] = typer.Argument(
         ..., help="Image to pull into zot (e.g. nginx:latest or library/alpine:3.19)."
     ),
 ) -> None:
@@ -410,19 +419,22 @@ def add_cmd(
       mzq zot add oven/bun:1.1
     """
     cfg = _read_config()
-    full_ref = f"{cfg['REGISTRY']}/{image}"
+    for image in images:
+        full_ref = f"{cfg['REGISTRY']}/{image}"
 
-    cmd = ["podman", "pull", full_ref]
-    console.print()
-    console.print("[bold cyan]marzoq zot add[/bold cyan]")
-    console.print(f"[dim]$ {' '.join(cmd)}[/dim]\n")
+        cmd = ["podman", "pull", full_ref]
+        console.print()
+        console.print("[bold cyan]marzoq zot add[/bold cyan]")
+        console.print(f"[dim]$ {' '.join(cmd)}[/dim]\n")
 
-    result = subprocess.run(cmd)
-    if result.returncode != 0:
+        result = subprocess.run(cmd)
+        if result.returncode != 0:
+            console.print(
+                f"[bold red]podman pull failed (exit {result.returncode})[/bold red]"
+            )
+            raise typer.Exit(result.returncode)
+
+        console.print()
         console.print(
-            f"[bold red]podman pull failed (exit {result.returncode})[/bold red]"
+            f"[green]passed[/green]  [bold]{image}[/bold] pulled via zot proxy"
         )
-        raise typer.Exit(result.returncode)
-
-    console.print()
-    console.print(f"[green]passed[/green]  [bold]{image}[/bold] pulled via zot proxy")
