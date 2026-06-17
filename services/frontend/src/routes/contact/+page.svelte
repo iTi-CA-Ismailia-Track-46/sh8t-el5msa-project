@@ -54,9 +54,6 @@
 				feedbackType: feedbackTypes[feedbackTypeKey]
 			});
 			toast.success('Thank you! Your feedback has been submitted successfully.');
-			title = '';
-			description = '';
-			feedbackTypeKey = Object.keys(feedbackTypes)[0];
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
 				await goto(resolve('/login'));
