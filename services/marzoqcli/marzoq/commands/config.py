@@ -6,7 +6,6 @@ Config is stored at ~/.marzoq/config.env so it persists across sessions.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Optional
 
@@ -119,13 +118,13 @@ def config_cmd(
 
     if registry is not None:
         _write_key("REGISTRY", registry)
-        console.print(f"[green]passed[/green]  bot-url   →  [bold]{registry}[/bold]")
+        console.print(f"[green]passed[/green]  registry   →  [bold]{registry}[/bold]")
         updated = True
 
     if registry_prefix is not None:
         _write_key("REGISTRY_PREFIX", registry_prefix)
         console.print(
-            f"[green]passed[/green]  bot-url   →  [bold]{registry_prefix}[/bold]"
+            f"[green]passed[/green]  registry-prefix   →  [bold]{registry_prefix}[/bold]"
         )
         updated = True
 
