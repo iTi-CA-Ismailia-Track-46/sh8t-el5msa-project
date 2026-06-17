@@ -75,6 +75,7 @@ def deploy_cmd(
     cfg = _read_config()
     root_dir = cfg["MARZOQ_ROOT_DIR"]
     registry = cfg["REGISTRY"]
+    registry_prefix = cfg["REGISTRY_PREFIX"]
 
     for service in services:
         manifests = str(Path(root_dir) / parent / service / child)
@@ -100,7 +101,10 @@ def deploy_cmd(
         if build:
             console.rule("[cyan]Build[/cyan]")
             _build(
-                service, tag="latest", registry=registry, registry_prefix="/sh8t-el5msa"
+                service,
+                tag="latest",
+                registry=registry,
+                registry_prefix=registry_prefix,
             )
 
         console.rule("[cyan]Apply[/cyan]")
