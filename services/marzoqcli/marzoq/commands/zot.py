@@ -144,7 +144,6 @@ def images_cmd(
     table.add_column("Repository", style="bold white")
 
     for i, repo in enumerate(repos):
-        # Dim the prefix so the service name pops
         if prefix and repo.startswith(f"{prefix}/"):
             short = repo[len(prefix) + 1 :]
             label = f"[dim]{prefix}/[/dim]{short}"
@@ -152,7 +151,7 @@ def images_cmd(
             label = repo
         table.add_row(str(i), label)
 
-    qualifier = f" [dim](--mine)[/dim]" if mine else ""
+    qualifier = " [dim](--mine)[/dim]" if mine else ""
     console.print()
     console.print(
         f"[bold cyan]zot registry[/bold cyan]{qualifier} — {len(repos)} repositor{'y' if len(repos) == 1 else 'ies'}"
@@ -265,7 +264,7 @@ def delete_cmd(
             tags: list[str] = data.get("tags") or []
 
             if not tags:
-                console.print(f"  [dim]No tags found — nothing to delete.[/dim]")
+                console.print("[dim]No tags found — nothing to delete.[/dim]")
                 continue
 
             if not yes:
@@ -298,6 +297,99 @@ def delete_cmd(
                     "  [yellow]partial[/yellow]  some tags failed — check output above"
                 )
                 raise typer.Exit(1)
+
+
+@app.command("prune")
+def prune_cmd(
+    images: list[str] = typer.Argument(
+        ...,
+        help="Image name(s) to prune (e.g. auth crud).",
+        autocompletion=_complete_images,
+    ),
+    keep: str = typer.Option(
+        "latest", "--keep", "-k", help="Tag to keep (default: latest)."
+    ),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation prompt."),
+) -> None:
+    """
+    Delete all tags in a repo except the one specified by --keep.
+
+    \b
+    Examples:
+      mzq zot prune sh8t-el5msa/auth
+      mzq zot prune sh8t-el5msa/auth --keep v2.0
+      mzq zot prune sh8t-el5msa/auth sh8t-el5msa/crud --yes
+    """
+    for image in images:
+        console.print(f"\n[bold cyan]{image}[/bold cyan]")
+
+        data = _get(f"/v2/{image}/tags/list")
+        all_tags: list[str] = data.get("tags") or []
+
+        if not all_tags:
+            console.print("  [dim]No tags found — nothing to prune.[/dim]")
+            continue
+
+        to_delete = [t for t in all_tags if t != keep]
+
+        if not to_delete:
+            console.print(
+                f"  [dim]Only tag is [bold]{keep}[/bold] — nothing to prune.[/dim]"
+            )
+            continue
+
+        keep_digest = _get_digest(image, keep)
+
+        safe_to_delete: list[tuple[str, str]] = []
+        skipped: list[str] = []
+        for t in to_delete:
+            d = _get_digest(image, t)
+            if d == keep_digest:
+                skipped.append(t)
+            else:
+                safe_to_delete.append((t, d))
+
+        if skipped:
+            console.print(
+                f"  [dim]skipping {len(skipped)} tag(s) sharing digest with "
+                f"[bold]{keep}[/bold]: {', '.join(skipped)}[/dim]"
+            )
+
+        if not safe_to_delete:
+            console.print("[dim]Nothing left to prune after digest check.[/dim]")
+            continue
+
+        console.print(
+            f"  keeping [green]{keep}[/green], "
+            f"deleting {len(safe_to_delete)} tag(s): "
+            f"[dim]{', '.join(t for t, _ in safe_to_delete)}[/dim]"
+        )
+
+        if not yes:
+            typer.confirm(f"  Prune '{image}'?", abort=True)
+
+        all_ok = True
+        for t, digest in safe_to_delete:
+            r = _delete(f"/v2/{image}/manifests/{digest}")
+            if r.status_code in (200, 202):
+                console.print(
+                    f"  [green]✔[/green] deleted tag [bold]{t}[/bold]  [dim]{digest[:19]}…[/dim]"
+                )
+            else:
+                console.print(
+                    f"  [red]✖[/red] failed tag [bold]{t}[/bold] ({r.status_code}): {r.text}"
+                )
+                all_ok = False
+
+        if all_ok:
+            console.print(
+                f"  [green]passed[/green]  pruned {len(safe_to_delete)} tag(s), kept [bold]{keep}[/bold]"
+            )
+        else:
+            console.print(
+                "  [yellow]partial[/yellow]  some tags failed — check output above"
+            )
+            raise typer.Exit(1)
 
 
 @app.command("add")
