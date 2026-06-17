@@ -1,12 +1,15 @@
 from __future__ import annotations
+
 import subprocess
-import typer
-from rich.console import Console
-from rich import box
-from rich.table import Table
 from pathlib import Path
-from marzoq.commands.config import _read_config
+
+import typer
+from rich import box
+from rich.console import Console
+from rich.table import Table
+
 from marzoq.commands.build import _build
+from marzoq.commands.config import _read_config
 
 app = typer.Typer(help="Deploy a service to Kubernetes.")
 console = Console()
@@ -25,12 +28,36 @@ def _kubectl(args: list[str]) -> None:
 @app.command()
 def deploy_cmd(
     services: list[str] = typer.Argument(..., help="Name of the service to deploy."),
-    wait: bool = typer.Option(False, "--wait", "-w", help="Wait for rollout to complete."),
-    build: bool = typer.Option(False, "--build", "-b", help="Build and push the image before deploying."),
-    timeout: int = typer.Option(60, "--timeout", "-t", help="wait timeout. Only used with --wait flag. (default: 60s)."),
-    namespace: str = typer.Option("sh8t-el5msa", "--namespace", "-n", help="Namespace of the service to deploy. (default: sh8t-el5msa)."),
-    parent: str = typer.Option("services", "--parent", "-p", help="Parent dir of the service. (default: services)."),
-    child: str = typer.Option("k8s", "--child", "-c", help="Child dir of the service that holds k8s manifests. (default: k8s)."),
+    wait: bool = typer.Option(
+        False, "--wait", "-w", help="Wait for rollout to complete."
+    ),
+    build: bool = typer.Option(
+        False, "--build", "-b", help="Build and push the image before deploying."
+    ),
+    timeout: int = typer.Option(
+        60,
+        "--timeout",
+        "-t",
+        help="wait timeout. Only used with --wait flag. (default: 60s).",
+    ),
+    namespace: str = typer.Option(
+        "sh8t-el5msa",
+        "--namespace",
+        "-n",
+        help="Namespace of the service to deploy. (default: sh8t-el5msa).",
+    ),
+    parent: str = typer.Option(
+        "services",
+        "--parent",
+        "-p",
+        help="Parent dir of the service. (default: services).",
+    ),
+    child: str = typer.Option(
+        "k8s",
+        "--child",
+        "-c",
+        help="Child dir of the service that holds k8s manifests. (default: k8s).",
+    ),
 ) -> None:
     """
     Deploy a service to Kubernetes.
@@ -46,21 +73,25 @@ def deploy_cmd(
       mzq deploy frontend -p microservices -c manifests
     """
     cfg = _read_config()
-    root_dir  = cfg["MARZOQ_ROOT_DIR"]
-    registry  = cfg["REGISTRY"]
-    
+    root_dir = cfg["MARZOQ_ROOT_DIR"]
+    registry = cfg["REGISTRY"]
+
     for service in services:
-    
         manifests = str(Path(root_dir) / parent / service / child)
 
-        table = Table(box=box.ROUNDED, show_header=False, border_style="bright_black", pad_edge=True)
+        table = Table(
+            box=box.ROUNDED,
+            show_header=False,
+            border_style="bright_black",
+            pad_edge=True,
+        )
         table.add_column(style="dim")
         table.add_column(style="bold white")
-        table.add_row("service",    service)
-        table.add_row("namespace",  namespace)
-        table.add_row("manifests",  manifests)
-        table.add_row("build",      "yes" if build else "no")
-        table.add_row("wait",       "yes" if wait else "no")
+        table.add_row("service", service)
+        table.add_row("namespace", namespace)
+        table.add_row("manifests", manifests)
+        table.add_row("build", "yes" if build else "no")
+        table.add_row("wait", "yes" if wait else "no")
         console.print()
         console.print("[bold cyan]marzoq deploy[/bold cyan]")
         console.print(table)
@@ -68,7 +99,9 @@ def deploy_cmd(
 
         if build:
             console.rule("[cyan]Build[/cyan]")
-            _build(service, tag="latest", registry=registry)
+            _build(
+                service, tag="latest", registry=registry, registry_prefix="/sh8t-el5msa"
+            )
 
         console.rule("[cyan]Apply[/cyan]")
         _kubectl(["apply", "-f", manifests])
@@ -78,7 +111,18 @@ def deploy_cmd(
 
         if wait:
             console.rule("[cyan]Rollout Status[/cyan]")
-            _kubectl(["rollout", "status", f"deployment/{service}", "-n", namespace, f"--timeout={timeout}s"])
+            _kubectl(
+                [
+                    "rollout",
+                    "status",
+                    f"deployment/{service}",
+                    "-n",
+                    namespace,
+                    f"--timeout={timeout}s",
+                ]
+            )
 
         console.print()
-        console.print(f"[green]passed[/green]  [bold]{service}[/bold] deployed to namespace [cyan]{namespace}[/cyan]")
+        console.print(
+            f"[green]passed[/green]  [bold]{service}[/bold] deployed to namespace [cyan]{namespace}[/cyan]"
+        )
