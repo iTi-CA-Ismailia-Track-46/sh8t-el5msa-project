@@ -10,8 +10,7 @@ import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentOrchestrator;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentService;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
-import com.sh8tel5msa.crud.common.kube.KubeService;
-import com.sh8tel5msa.crud.common.pipeline.PipelineService;
+import com.sh8tel5msa.crud.common.momiji.MomijiService;
 import com.sh8tel5msa.crud.common.storage.StorageService;
 import com.sh8tel5msa.crud.databases.DatabaseMapper;
 import com.sh8tel5msa.crud.databases.DatabaseService;
@@ -42,13 +41,10 @@ class AppLifecycleOrchestratorTest {
     private StorageService storageService;
 
     @Mock
-    private KubeService kubeService;
-
-    @Mock
     private GitHubService gitHubService;
 
     @Mock
-    private PipelineService pipelineService;
+    private MomijiService momijiService;
 
     @Mock
     private DeploymentOrchestrator deploymentOrchestrator;
@@ -72,7 +68,7 @@ class AppLifecycleOrchestratorTest {
 
         orchestrator.deleteApplication(1);
 
-        verify(pipelineService).deleteApp(any(), eq("test-app"), eq(true));
+        verify(momijiService).deleteApp(any(), eq("test-app"), eq(true));
         verify(appService).deleteAppFromDb(1);
     }
 
@@ -122,8 +118,9 @@ class AppLifecycleOrchestratorTest {
         App app = new App();
         app.setId(1);
         app.setAppName("test-app");
-        
-        com.sh8tel5msa.crud.databases.DatabaseInstance db = new com.sh8tel5msa.crud.databases.DatabaseInstance();
+
+        com.sh8tel5msa.crud.databases.DatabaseInstance db =
+            new com.sh8tel5msa.crud.databases.DatabaseInstance();
         db.setId(2);
         db.setDbName("target-db");
         db.setUsername("u_db");
@@ -133,15 +130,28 @@ class AppLifecycleOrchestratorTest {
 
         when(appService.getApp(1)).thenReturn(app);
         when(databaseService.getDatabase(2)).thenReturn(db);
-        when(deploymentService.getLatestDeployment(1)).thenReturn(new Deployment());
+        when(deploymentService.getLatestDeployment(1)).thenReturn(
+            new Deployment()
+        );
 
         // Act
         orchestrator.connectDatabaseToApp(1, 2, "MYDB");
 
         // Assert
         verify(appDatabaseRepository).save(any());
-        verify(deploymentOrchestrator).startDeployment(eq(app), eq(TriggerType.CONFIG_CHANGE), any(), any(), any(), any());
-        assertThat(app.getEnvVars()).anyMatch(ev -> ev.getName().equals("MYDB_DB_USER") && ev.getValue().equals("u_db"));
+        verify(deploymentOrchestrator).startDeployment(
+            eq(app),
+            eq(TriggerType.CONFIG_CHANGE),
+            any(),
+            any(),
+            any(),
+            any()
+        );
+        assertThat(app.getEnvVars()).anyMatch(
+            ev ->
+                ev.getName().equals("MYDB_DB_USER") &&
+                ev.getValue().equals("u_db")
+        );
     }
 
     @Test
@@ -150,24 +160,38 @@ class AppLifecycleOrchestratorTest {
         App app = new App();
         app.setId(1);
         app.setAppName("test-app");
-        
+
         AppDatabase ad = new AppDatabase();
         ad.setAlias("MYDB");
 
-        com.sh8tel5msa.crud.apps.envvars.EnvVar ev = new com.sh8tel5msa.crud.apps.envvars.EnvVar();
+        com.sh8tel5msa.crud.apps.envvars.EnvVar ev =
+            new com.sh8tel5msa.crud.apps.envvars.EnvVar();
         ev.setName("MYDB_DB_USER");
         app.addEnvVar(ev);
 
         when(appService.getApp(1)).thenReturn(app);
-        when(appDatabaseRepository.findByAppIdAndDbId(1, 2)).thenReturn(Optional.of(ad));
-        when(deploymentService.getLatestDeployment(1)).thenReturn(new Deployment());
+        when(appDatabaseRepository.findByAppIdAndDbId(1, 2)).thenReturn(
+            Optional.of(ad)
+        );
+        when(deploymentService.getLatestDeployment(1)).thenReturn(
+            new Deployment()
+        );
 
         // Act
         orchestrator.disconnectDatabaseFromApp(1, 2);
 
         // Assert
         verify(appDatabaseRepository).delete(ad);
-        verify(deploymentOrchestrator).startDeployment(eq(app), eq(TriggerType.CONFIG_CHANGE), any(), any(), any(), any());
-        assertThat(app.getEnvVars()).noneMatch(e -> e.getName().startsWith("MYDB"));
+        verify(deploymentOrchestrator).startDeployment(
+            eq(app),
+            eq(TriggerType.CONFIG_CHANGE),
+            any(),
+            any(),
+            any(),
+            any()
+        );
+        assertThat(app.getEnvVars()).noneMatch(e ->
+            e.getName().startsWith("MYDB")
+        );
     }
 }

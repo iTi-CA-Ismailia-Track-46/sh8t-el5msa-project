@@ -1,0 +1,7 @@
+config:
+  plugins:
+    defaultInCluster: true
+
+service:
+  type: ClusterIP
+  port: 80
