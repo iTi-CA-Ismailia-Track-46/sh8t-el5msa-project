@@ -3,6 +3,7 @@ marzoq config  —  set and inspect the CLI context.
 
 Config is stored at ~/.marzoq/config.env so it persists across sessions.
 """
+
 from __future__ import annotations
 
 import os
@@ -11,19 +12,20 @@ from typing import Optional
 
 import typer
 from dotenv import dotenv_values, set_key
+from rich import box
 from rich.console import Console
 from rich.table import Table
-from rich import box
 
 # ── constants ────────────────────────────────────────────────────────────────
 
-CONFIG_DIR  = Path.home() / ".marzoq"
+CONFIG_DIR = Path.home() / ".marzoq"
 CONFIG_FILE = CONFIG_DIR / "config.env"
 
 DEFAULTS = {
-    "MARZOQ_ROOT_DIR":    str(Path.home() / "sh8t-el5msa-project"),
-    "MARZOQ_BOT_URL":     "marzoq.github.svc.cluster.local",
-    "REGISTRY":           "zot.registry.svc.cluster.local:5000/sh8t-el5msa"
+    "MARZOQ_ROOT_DIR": str(Path.home() / "sh8t-el5msa-project"),
+    "MARZOQ_BOT_URL": "marzoq.github.svc.cluster.local",
+    "REGISTRY": "zot.registry.svc.cluster.local:5000",
+    "REGISTRY_PREFIX": "/sh8t-el5msa",
 }
 
 console = Console()
@@ -33,6 +35,7 @@ app = typer.Typer(
 )
 
 # ── helpers ──────────────────────────────────────────────────────────────────
+
 
 def _ensure_config_file() -> None:
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -53,7 +56,9 @@ def _write_key(key: str, value: str) -> None:
     _ensure_config_file()
     set_key(str(CONFIG_FILE), key, value)
 
+
 # ── commands ─────────────────────────────────────────────────────────────────
+
 
 @app.callback(invoke_without_command=True)
 def config_cmd(
@@ -74,6 +79,12 @@ def config_cmd(
         None,
         "--registry",
         help="Image registry marzoq pushes to",
+        show_default=False,
+    ),
+    registry_prefix: Optional[str] = typer.Option(
+        None,
+        "--registry-prefix",
+        help="Image registry prefix marzoq pushes to",
         show_default=False,
     ),
 ) -> None:
@@ -105,10 +116,17 @@ def config_cmd(
         _write_key("MARZOQ_BOT_URL", bot_url)
         console.print(f"[green]passed[/green]  bot-url   →  [bold]{bot_url}[/bold]")
         updated = True
-    
+
     if registry is not None:
         _write_key("REGISTRY", registry)
         console.print(f"[green]passed[/green]  bot-url   →  [bold]{registry}[/bold]")
+        updated = True
+
+    if registry_prefix is not None:
+        _write_key("REGISTRY_PREFIX", registry_prefix)
+        console.print(
+            f"[green]passed[/green]  bot-url   →  [bold]{registry_prefix}[/bold]"
+        )
         updated = True
 
     if updated:
@@ -140,6 +158,7 @@ def reset_cmd(
 
 # ── internal display ──────────────────────────────────────────────────────────
 
+
 def _show_config() -> None:
     cfg = _read_config()
 
@@ -150,16 +169,17 @@ def _show_config() -> None:
         border_style="bright_black",
         pad_edge=True,
     )
-    table.add_column("Key",   style="bold white", no_wrap=True)
+    table.add_column("Key", style="bold white", no_wrap=True)
     table.add_column("Value", style="green")
     table.add_column("Source", style="dim")
 
     stored = dotenv_values(CONFIG_FILE) if CONFIG_FILE.exists() else {}
 
     rows = [
-        ("root-dir",   cfg["MARZOQ_ROOT_DIR"],  "MARZOQ_ROOT_DIR"),
-        ("bot-url",    cfg["MARZOQ_BOT_URL"],   "MARZOQ_BOT_URL"),
-        ("registry",   cfg["REGISTRY"],         "REGISTRY"),
+        ("root-dir", cfg["MARZOQ_ROOT_DIR"], "MARZOQ_ROOT_DIR"),
+        ("bot-url", cfg["MARZOQ_BOT_URL"], "MARZOQ_BOT_URL"),
+        ("registry", cfg["REGISTRY"], "REGISTRY"),
+        ("registry-prefix", cfg["REGISTRY_PREFIX"], "REGISTRY_PREFIX"),
     ]
 
     for label, value, env_key in rows:

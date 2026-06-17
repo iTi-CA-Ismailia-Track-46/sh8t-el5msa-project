@@ -1,10 +1,13 @@
 from __future__ import annotations
+
 import subprocess
 from pathlib import Path
+
 import typer
-from rich.console import Console
 from rich import box
+from rich.console import Console
 from rich.table import Table
+
 from marzoq.commands.config import _read_config
 
 app = typer.Typer(help="Build and push a service image with podman.")
@@ -20,21 +23,23 @@ def _run(cmd: list[str]) -> None:
         raise typer.Exit(result.returncode)
 
 
-def _build(service: str, tag: str, registry: str) -> None:
+def _build(service: str, tag: str, registry: str, registry_prefix: str) -> None:
     """Core build logic — callable from other commands without Typer magic."""
     cfg = _read_config()
     root_dir = cfg["MARZOQ_ROOT_DIR"]
-    context        = str(Path(root_dir) / "services" / service)
-    local_image    = f"{service}:local"
-    registry_image = f"{registry}/{service}:{tag}"
+    context = str(Path(root_dir) / "services" / service)
+    local_image = f"{service}:local"
+    registry_image = f"{registry}{registry_prefix}/{service}:{tag}"
 
-    table = Table(box=box.ROUNDED, show_header=False, border_style="bright_black", pad_edge=True)
+    table = Table(
+        box=box.ROUNDED, show_header=False, border_style="bright_black", pad_edge=True
+    )
     table.add_column(style="dim")
     table.add_column(style="bold white")
-    table.add_row("service",  service)
-    table.add_row("context",  context)
-    table.add_row("local",    local_image)
-    table.add_row("push →",   registry_image)
+    table.add_row("service", service)
+    table.add_row("context", context)
+    table.add_row("local", local_image)
+    table.add_row("push →", registry_image)
     console.print()
     console.print("[bold cyan]marzoq build[/bold cyan]")
     console.print(table)
@@ -42,22 +47,31 @@ def _build(service: str, tag: str, registry: str) -> None:
 
     steps = [
         ("Build", ["podman", "build", "-t", local_image, context]),
-        ("Tag",   ["podman", "tag",   local_image, registry_image]),
-        ("Push",  ["podman", "push",  registry_image]),
+        ("Tag", ["podman", "tag", local_image, registry_image]),
+        ("Push", ["podman", "push", registry_image]),
     ]
     for label, cmd in steps:
         console.rule(f"[cyan]{label}[/cyan]")
         _run(cmd)
 
     console.print()
-    console.print(f"[green]passed[/green]  [bold]{service}[/bold] pushed as [cyan]{registry_image}[/cyan]")
+    console.print(
+        f"[green]passed[/green]  [bold]{service}[/bold] pushed as [cyan]{registry_image}[/cyan]"
+    )
 
 
 @app.command()
 def build_cmd(
     services: list[str] = typer.Argument(..., help="Name of the service to build."),
-    tag: str = typer.Option("latest", "--tag", "-t", help="Image tag (default: latest)."),
-    registry: str = typer.Option(None, "--registry", "-r", help="Upload registry (default: from config)."),
+    tag: str = typer.Option(
+        "latest", "--tag", "-t", help="Image tag (default: latest)."
+    ),
+    registry: str = typer.Option(
+        None, "--registry", "-r", help="Upload registry (default: from config)."
+    ),
+    registry_prefix: str = typer.Option(
+        None, "--registry-prefix", help="Upload registry prefix (default: from config)."
+    ),
 ) -> None:
     """
     Build, tag, and push a service image.
@@ -69,5 +83,9 @@ def build_cmd(
     """
     cfg = _read_config()
     for service in services:
-
-        _build(service, tag, registry or cfg["REGISTRY"])
+        _build(
+            service,
+            tag,
+            registry or cfg["REGISTRY"],
+            registry_prefix or cfg["REGISTRY_PREFIX"],
+        )
