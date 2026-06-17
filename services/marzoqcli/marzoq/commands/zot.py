@@ -89,22 +89,49 @@ def _get_digest(repo: str, tag: str) -> str:
         raise typer.Exit(1)
 
 
+def _catalog() -> list[str]:
+    """Fetch all repos from the registry."""
+    data = _get("/v2/_catalog")
+    return data.get("repositories", [])
+
+
+def _complete_images(incomplete: str) -> list[str]:
+    """Tab-completion: fetch live repo list from zot."""
+    try:
+        repos = _catalog()
+        return [r for r in repos if r.startswith(incomplete)]
+    except Exception:
+        return []
+
+
 # ── commands ──────────────────────────────────────────────────────────────────
 
 
 @app.command("images")
-def images_cmd() -> None:
+def images_cmd(
+    mine: bool = typer.Option(
+        False, "--mine", "-m", help="Show only repos under REGISTRY_PREFIX."
+    ),
+) -> None:
     """
     List all image repositories in the zot registry.
 
     \b
-    Example:
+    Examples:
       mzq zot images
+      mzq zot images --mine
     """
     cfg = _read_config()
+    prefix = cfg["REGISTRY_PREFIX"].strip("/")
 
-    data = _get("/v2/_catalog")
-    repos: list[str] = data.get("repositories", [])
+    repos = _catalog()
+
+    if mine:
+        repos = [r for r in repos if prefix and r.startswith(f"{prefix}/")]
+
+    if not repos:
+        console.print("[dim]No repositories found.[/dim]")
+        return
 
     table = Table(
         box=box.ROUNDED,
@@ -117,11 +144,18 @@ def images_cmd() -> None:
     table.add_column("Repository", style="bold white")
 
     for i, repo in enumerate(repos):
-        table.add_row(str(i), repo)
+        # Dim the prefix so the service name pops
+        if prefix and repo.startswith(f"{prefix}/"):
+            short = repo[len(prefix) + 1 :]
+            label = f"[dim]{prefix}/[/dim]{short}"
+        else:
+            label = repo
+        table.add_row(str(i), label)
 
+    qualifier = f" [dim](--mine)[/dim]" if mine else ""
     console.print()
     console.print(
-        f"[bold cyan]zot registry[/bold cyan] — {len(repos)} repositor{'y' if len(repos) == 1 else 'ies'}"
+        f"[bold cyan]zot registry[/bold cyan]{qualifier} — {len(repos)} repositor{'y' if len(repos) == 1 else 'ies'}"
     )
     console.print(table)
     console.print()
@@ -130,7 +164,9 @@ def images_cmd() -> None:
 @app.command("image")
 def image_cmd(
     image: str = typer.Argument(
-        ..., help="Image name (e.g. auth or sh8t-el5msa/auth)."
+        ...,
+        help="Image name (e.g. auth or sh8t-el5msa/auth).",
+        autocompletion=_complete_images,
     ),
 ) -> None:
     """
@@ -141,7 +177,6 @@ def image_cmd(
       mzq zot image auth
       mzq zot image sh8t-el5msa/frontend
     """
-
     query = '{ ExpandedRepoInfo(repo: "' + image + '") { Images { Tag Digest Size } } }'
     data = _graphql(query)
     images_data = data.get("data", {}).get("ExpandedRepoInfo", {}).get("Images") or []
@@ -178,90 +213,91 @@ def image_cmd(
 
 @app.command("delete")
 def delete_cmd(
-    image: str = typer.Argument(
-        ..., help="Image name (e.g. auth or sh8t-el5msa/auth)."
+    images: list[str] = typer.Argument(
+        ...,
+        help="Image name(s) to delete (e.g. auth crud osman).",
+        autocompletion=_complete_images,
     ),
     tag: Optional[str] = typer.Option(
         None,
         "--tag",
         "-t",
-        help="Delete only this tag. Omit to delete the entire repo.",
+        help="Delete only this tag. Omit to delete all tags in the repo.",
     ),
     yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation prompt."),
 ) -> None:
     """
-    Delete an image or a specific tag from zot.
+    Delete one or more images (or a specific tag) from zot.
 
-    Without --tag: deletes ALL tags in the repo, removing it entirely.
-    With --tag:    resolves the tag to its digest and deletes that manifest only.
+    Without --tag: deletes ALL tags in each repo.
+    With --tag:    deletes that one tag across all given repos.
 
     \b
     Examples:
       mzq zot delete auth
+      mzq zot delete auth crud osman --yes
       mzq zot delete auth --tag report
       mzq zot delete sh8t-el5msa/frontend --tag v1.2 --yes
     """
+    for image in images:
+        console.print(f"\n[bold cyan]{image}[/bold cyan]")
 
-    if tag:
-        if not yes:
-            typer.confirm(f"Delete tag '{tag}' from '{image}'?", abort=True)
+        if tag:
+            if not yes:
+                typer.confirm(f"  Delete tag '{tag}' from '{image}'?", abort=True)
 
-        digest = _get_digest(image, tag)
-        console.print(f"\n[dim]digest: {digest}[/dim]")
-        r = _delete(f"/v2/{image}/manifests/{digest}")
-
-        if r.status_code in (200, 202):
-            console.print(
-                f"[green]passed[/green]  tag [bold]{tag}[/bold] deleted from [bold]{image}[/bold]"
-            )
-        else:
-            console.print(f"[bold red]Failed ({r.status_code}):[/bold red] {r.text}")
-            raise typer.Exit(1)
-
-    else:
-        data = _get(f"/v2/{image}/tags/list")
-        tags: list[str] = data.get("tags") or []
-
-        if not tags:
-            console.print(
-                f"[dim]No tags found for [bold]{image}[/bold] — nothing to delete.[/dim]"
-            )
-            return
-
-        if not yes:
-            typer.confirm(
-                f"Delete ALL {len(tags)} tag(s) from '{image}'? This removes the entire image.",
-                abort=True,
-            )
-
-        console.print()
-        all_ok = True
-        for t in tags:
-            digest = _get_digest(image, t)
+            digest = _get_digest(image, tag)
+            console.print(f"  [dim]digest: {digest}[/dim]")
             r = _delete(f"/v2/{image}/manifests/{digest}")
+
             if r.status_code in (200, 202):
                 console.print(
-                    f"  [green]✔[/green] deleted tag [bold]{t}[/bold]  [dim]{digest[:19]}…[/dim]"
+                    f"  [green]passed[/green]  tag [bold]{tag}[/bold] deleted"
                 )
             else:
                 console.print(
-                    f"  [red]✖[/red] failed tag [bold]{t}[/bold] ({r.status_code}): {r.text}"
+                    f"  [bold red]failed ({r.status_code}):[/bold red] {r.text}"
                 )
-                all_ok = False
+                raise typer.Exit(1)
 
-        console.print()
-        if all_ok:
-            console.print(
-                f"[green]passed[/green]  image [bold]{image}[/bold] fully deleted ({len(tags)} tag(s) removed)"
-            )
-            console.print(
-                "All tags have been deleted, but the repo is still there. It will be cleaned up by [cyan]gc[/cyan] when the interval hits."
-            )
         else:
-            console.print(
-                "[yellow]partial[/yellow]  some tags failed — check output above"
-            )
-            raise typer.Exit(1)
+            data = _get(f"/v2/{image}/tags/list")
+            tags: list[str] = data.get("tags") or []
+
+            if not tags:
+                console.print(f"  [dim]No tags found — nothing to delete.[/dim]")
+                continue
+
+            if not yes:
+                typer.confirm(
+                    f"  Delete ALL {len(tags)} tag(s) from '{image}'?",
+                    abort=True,
+                )
+
+            all_ok = True
+            for t in tags:
+                digest = _get_digest(image, t)
+                r = _delete(f"/v2/{image}/manifests/{digest}")
+                if r.status_code in (200, 202):
+                    console.print(
+                        f"  [green]✔[/green] deleted tag [bold]{t}[/bold]  [dim]{digest[:19]}…[/dim]"
+                    )
+                else:
+                    console.print(
+                        f"  [red]✖[/red] failed tag [bold]{t}[/bold] ({r.status_code}): {r.text}"
+                    )
+                    all_ok = False
+
+            if all_ok:
+                console.print(f"  [green]passed[/green]  {len(tags)} tag(s) removed")
+                console.print(
+                    "  [dim]Repo will disappear from catalog after gc runs.[/dim]"
+                )
+            else:
+                console.print(
+                    "  [yellow]partial[/yellow]  some tags failed — check output above"
+                )
+                raise typer.Exit(1)
 
 
 @app.command("add")
