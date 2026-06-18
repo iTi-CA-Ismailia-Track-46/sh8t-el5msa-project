@@ -18,6 +18,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { MessageSquare, Send } from 'lucide-svelte';
+	import { page } from '$app/state';
 
 	const feedbackTypes = {
 		Bug: 'BUG_REPORT',
@@ -38,6 +39,7 @@
 
 		const t = title.trim();
 		const d = description.trim();
+		const appId = page.url.searchParams.get('appId');
 
 		if (!t) {
 			toast.error('Title is required');
@@ -53,7 +55,8 @@
 			await submitFeedback(api, {
 				title: t,
 				description: d,
-				feedbackType: feedbackTypes[feedbackTypeKey]
+				feedbackType: feedbackTypes[feedbackTypeKey],
+				appId
 			});
 			toast.success('Thank you! Your feedback has been submitted successfully.');
 		} catch (err) {
