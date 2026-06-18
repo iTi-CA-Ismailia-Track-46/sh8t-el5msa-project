@@ -315,7 +315,7 @@ export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) =
 	const log = c.get('log');
 	const correlationId = c.get('correlationId');
 	const body = c.req.valid('json');
-	const { title, description, userId, appId, label } = body;
+	const { title, description, userId, appId, /* reportCorrelationId, */ label } = body;
 
 	log.info(
 		{
@@ -365,7 +365,7 @@ export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) =
 
 		const octokit = await githubInternalApp.getInstallationOctokit(installationId);
 
-		const reporter = `\n\nReported by User ID: ${userId}${appId ? ` on AppId ${appId}` : ''}`;
+		const reporter = `\n\nReported by User ID: ${userId}${` on App ${appId === 0 ? 'sh8t-el5msa' : appId}`}`; //${reportCorrelationId ? ` With correlationId : ${reportCorrelationId}` : ''}`;
 		const mentions = ''; // `\n\n@YoussefKhalidAli @kofta999 @AdhamAyad`;
 
 		const response = await octokit.request('POST /repos/{owner}/{repo}/issues', {

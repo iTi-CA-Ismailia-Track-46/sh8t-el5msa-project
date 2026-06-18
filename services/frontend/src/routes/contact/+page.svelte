@@ -20,17 +20,33 @@
 	import { MessageSquare, Send } from 'lucide-svelte';
 	import { page } from '$app/state';
 
+	type FeedBackTypeKeys = keyof typeof feedbackTypes;
+
 	const feedbackTypes = {
 		Bug: 'BUG_REPORT',
 		Suggestion: 'FEATURE_REQUEST'
 	} as const;
 
-	type FeedBackTypeKeys = keyof typeof feedbackTypes;
+	let { data } = $props();
+	const apps = $derived(data.apps ?? []);
+	const loadFailed = $derived(Boolean(data.loadFailed));
+	const initialBugLocation = $derived(() => {
+		const urlAppId = page.url.searchParams.get('appId');
+		if (!urlAppId) return '-1';
+		const idx = apps.findIndex((app) => app.id == urlAppId);
+		return idx !== -1 ? String(idx) : '-1';
+	});
 
 	let title = $state('');
 	let description = $state('');
 	let feedbackTypeKey = $state((Object.keys(feedbackTypes) as FeedBackTypeKeys[])[0]);
 	let submitting = $state(false);
+	let bugLocation = $state('-1');
+	let reportedcorrelationId = $state('');
+
+	$effect(() => {
+		bugLocation = initialBugLocation();
+	});
 
 	const api = createApiClient(fetch);
 
@@ -39,7 +55,6 @@
 
 		const t = title.trim();
 		const d = description.trim();
-		const appId = page.url.searchParams.get('appId');
 
 		if (!t) {
 			toast.error('Title is required');
@@ -50,13 +65,16 @@
 			return;
 		}
 
+		const selectedAppId = bugLocation === '-1' || feedbackTypes[feedbackTypeKey] != "Bug" ? 0 : apps[Number(bugLocation)]?.id;
+
 		submitting = true;
 		try {
 			await submitFeedback(api, {
 				title: t,
 				description: d,
 				feedbackType: feedbackTypes[feedbackTypeKey],
-				appId
+				appId: selectedAppId,
+				// reportedcorrelationId
 			});
 			toast.success('Thank you! Your feedback has been submitted successfully.');
 		} catch (err) {
@@ -104,6 +122,41 @@
 						</SelectContent>
 					</Root>
 				</div>
+
+				{#if feedbackTypeKey === 'Bug'}
+					<div class="space-y-2">
+						<Label for="bug-location">Tell us where this bug happened</Label>
+						<div class="flex gap-2">
+							<div class="w-1/3">
+								<Root type="single" bind:value={bugLocation}>
+									<SelectTrigger id="bug-location" class="w-full">
+										<span>
+											{bugLocation === '-1'
+												? 'Platform'
+												: (apps[Number(bugLocation)]?.appName ?? 'Unknown')}
+										</span>
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value="-1">Platform</SelectItem>
+										{#each apps as app, index (app.id)}
+											<SelectItem value={String(index)}>{app.appName}</SelectItem>
+										{/each}
+									</SelectContent>
+								</Root>
+							</div>
+
+							<div class="flex-1">
+								<Input
+									id="correlation-id"
+									placeholder="reportedcorrelationId"
+									bind:value={reportedcorrelationId}
+									disabled={bugLocation === '-1' || submitting}
+									class="w-full"
+								/>
+							</div>
+						</div>
+					</div>
+				{/if}
 
 				<div class="space-y-2">
 					<Label for="title">Title</Label>
