@@ -103,6 +103,7 @@ def deploy_cmd(
             _build(
                 service,
                 tag="latest",
+                no_cache=False,
                 registry=registry,
                 registry_prefix=registry_prefix,
             )

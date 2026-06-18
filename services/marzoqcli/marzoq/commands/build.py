@@ -23,7 +23,9 @@ def _run(cmd: list[str]) -> None:
         raise typer.Exit(result.returncode)
 
 
-def _build(service: str, tag: str, registry: str, registry_prefix: str) -> None:
+def _build(
+    service: str, tag: str, no_cache: bool, registry: str, registry_prefix: str
+) -> None:
     """Core build logic — callable from other commands without Typer magic."""
     cfg = _read_config()
     root_dir = cfg["MARZOQ_ROOT_DIR"]
@@ -41,12 +43,24 @@ def _build(service: str, tag: str, registry: str, registry_prefix: str) -> None:
     table.add_row("local", local_image)
     table.add_row("push →", registry_image)
     console.print()
+    if no_cache:
+        console.print("Building without [cyan]cache[/cyan]")
     console.print("[bold cyan]marzoq build[/bold cyan]")
     console.print(table)
     console.print()
 
     steps = [
-        ("Build", ["podman", "build", "-t", local_image, context]),
+        (
+            "Build",
+            [
+                "podman",
+                "build",
+                *(["--no-cache"] if no_cache else []),
+                "-t",
+                local_image,
+                context,
+            ],
+        ),
         ("Tag", ["podman", "tag", local_image, registry_image]),
         ("Push", ["podman", "push", registry_image]),
     ]
@@ -65,6 +79,9 @@ def build_cmd(
     services: list[str] = typer.Argument(..., help="Name of the service to build."),
     tag: str = typer.Option(
         "latest", "--tag", "-t", help="Image tag (default: latest)."
+    ),
+    no_cache: bool = typer.Option(
+        False, "--no_cache", "-n", help="Fresh build (default: false)."
     ),
     registry: str = typer.Option(
         None, "--registry", "-r", help="Upload registry (default: from config)."
@@ -86,6 +103,7 @@ def build_cmd(
         _build(
             service,
             tag,
+            no_cache,
             registry or cfg["REGISTRY"],
             registry_prefix or cfg["REGISTRY_PREFIX"],
         )
