@@ -34,10 +34,19 @@ def deploy_cmd(
     build: bool = typer.Option(
         False, "--build", "-b", help="Build and push the image before deploying."
     ),
+    tag: str = typer.Option(
+        "latest",
+        "--tag",
+        "-t",
+        help="Build and deploy the image with this tag. Doesn't change the actual manifest",
+    ),
+    no_cache: bool = typer.Option(
+        False, "--no-cache", "-c", help="Build the image without using the cache."
+    ),
     timeout: int = typer.Option(
         60,
         "--timeout",
-        "-t",
+        "-s",
         help="wait timeout. Only used with --wait flag. (default: 60s).",
     ),
     namespace: str = typer.Option(
@@ -102,14 +111,29 @@ def deploy_cmd(
             console.rule("[cyan]Build[/cyan]")
             _build(
                 service,
-                tag="latest",
-                no_cache=False,
+                tag=tag,
+                no_cache=no_cache,
                 registry=registry,
                 registry_prefix=registry_prefix,
             )
 
         console.rule("[cyan]Apply[/cyan]")
         _kubectl(["apply", "-f", manifests])
+
+        if tag != "latest":
+            console.rule(f"Deployng [cyan]sh8t-el5msa/{service}:{tag}[/cyan]")
+            _kubectl(
+                [
+                    "patch",
+                    "deployment",
+                    service,
+                    "-n",
+                    namespace,
+                    "--type=json",
+                    "-p",
+                    f'[{{"op":"replace","path":"/spec/template/spec/containers/0/image","value":"{registry}{registry_prefix}/{service}:{tag}"}}]',
+                ]
+            )
 
         console.rule("[cyan]Restart[/cyan]")
         _kubectl(["rollout", "restart", f"deployment/{service}", "-n", namespace])
