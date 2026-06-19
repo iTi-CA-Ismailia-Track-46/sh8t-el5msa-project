@@ -1,43 +1,42 @@
 - name: Seal dynu api key
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
   vars:
-    secret: "{{ secret_item.secret_value }}"
-    sealed_secret_namespace: cert-manager
-    sealed_secret_name: dynu-secret
-    output_var: "{{ secret_item.output_name }}"
+      secret: "{{ secret_item.secret_value }}"
+      sealed_secret_namespace: cert-manager
+      sealed_secret_name: dynu-secret
+      output_var: "{{ secret_item.output_name }}"
   loop:
-    - secret_value: "{{ vault_dynu_api_key }}"
-      output_name: sealed_dynu_api_key
+      - secret_value: "{{ vault_dynu_api_key }}"
+        output_name: sealed_dynu_api_key
   loop_control:
-    loop_var: secret_item
-  no_log: true
+      loop_var: secret_item
 
 - name: Create dynu SealedSecret
   kubernetes.core.k8s:
-    state: present
-    definition: >-
-      {{ 
-        lookup('template', playbook_dir ~ '/shared/templates/sealed-secret.yml') 
-        | from_yaml 
-        | combine({'metadata': {'labels': {'app.kubernetes.io/managed-by': 'cert-manager-config'}}}, recursive=True) 
-        | to_yaml
-      }}
+      state: present
+      definition: >-
+          {{
+            lookup('template', playbook_dir ~ '/shared/templates/sealed-secret.yml')
+            | from_yaml
+            | combine({'metadata': {'labels': {'app.kubernetes.io/managed-by': 'cert-manager-config'}}}, recursive=True)
+            | to_yaml
+          }}
   vars:
-    sealed_secret_name: dynu-secret
-    secret_namespace: cert-manager
-    encrypted_data:
-      api-key: "{{ sealed_dynu_api_key.stdout }}"
+      sealed_secret_name: dynu-secret
+      secret_namespace: cert-manager
+      encrypted_data:
+          api-key: "{{ sealed_dynu_api_key.stdout }}"
 
 - name: Add cert-manager-dynu-webhook Helm repository
   kubernetes.core.helm_repository:
-    name: cert-manager-dynu-webhook
-    repo_url: https://dopingus.github.io/cert-manager-webhook-dynu
-    state: present
+      name: cert-manager-dynu-webhook
+      repo_url: https://dopingus.github.io/cert-manager-webhook-dynu
+      state: present
 
 - name: Install cert-manager-dynu-webhook
   kubernetes.core.helm:
-    name: cert-manager-dynu-webhook
-    chart_ref: cert-manager-dynu-webhook/dynu-webhook
-    release_namespace: cert-manager
-    update_repo_cache: yes
-    state: present
+      name: cert-manager-dynu-webhook
+      chart_ref: cert-manager-dynu-webhook/dynu-webhook
+      release_namespace: cert-manager
+      update_repo_cache: yes
+      state: present
