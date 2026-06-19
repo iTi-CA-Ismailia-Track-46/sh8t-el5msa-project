@@ -1,85 +1,76 @@
 - name: Seal github secrets
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
   vars:
-    secret: "{{ secret_item.secret_value }}"
-    sealed_secret_namespace: sh8t-el5msa
-    sealed_secret_name: github-webhook-secret
-    output_var: "{{ secret_item.output_name }}"
+      secret: "{{ secret_item.secret_value }}"
+      sealed_secret_namespace: sh8t-el5msa
+      sealed_secret_name: github-webhook-secret
+      output_var: "{{ secret_item.output_name }}"
   loop:
-    - secret_value: "{{ vault_github_webhook_secret }}"
-      output_name: sealed_github_webhook_secret
+      - secret_value: "{{ vault_github_webhook_secret }}"
+        output_name: sealed_github_webhook_secret
+      - secret_value: "{{ vault_internal_github_webhook_secret }}"
+        output_name: sealed_internal_github_webhook_secret
   loop_control:
-    loop_var: secret_item
+      loop_var: secret_item
   no_log: true
 
 - name: Create github SealedSecret
   kubernetes.core.k8s:
-    state: present
-    template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
+      state: present
+      template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
   vars:
-    sealed_secret_name: github-webhook-secret
-    secret_namespace: sh8t-el5msa
-    encrypted_data:
-      webhook-secret: "{{ sealed_github_webhook_secret.stdout }}"
+      sealed_secret_name: github-webhook-secret
+      secret_namespace: sh8t-el5msa
+      encrypted_data:
+          webhook-secret: "{{ sealed_github_webhook_secret.stdout }}"
+          internal-webhook-secret: "{{ sealed_internal_github_webhook_secret.stdout }}"
 
 - name: Seal github secrets
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
   vars:
-    secret: "{{ secret_item.secret_value }}"
-    sealed_secret_namespace: sh8t-el5msa
-    sealed_secret_name: github-app-secret
-    output_var: "{{ secret_item.output_name }}"
+      secret: "{{ secret_item.secret_value }}"
+      sealed_secret_namespace: sh8t-el5msa
+      sealed_secret_name: github-app-secret
+      output_var: "{{ secret_item.output_name }}"
   loop:
-    - secret_value: "{{ vault_github_private_key }}"
-      output_name: sealed_github_private_key
+      - secret_value: "{{ vault_github_private_key }}"
+        output_name: sealed_github_private_key
+      - secret_value: "{{ vault_github_internal_private_key }}"
+        output_name: sealed_github_internal_private_key
   loop_control:
-    loop_var: secret_item
+      loop_var: secret_item
   no_log: true
 
 - name: Create github SealedSecret
   kubernetes.core.k8s:
-    state: present
-    template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
+      state: present
+      template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
   vars:
-    sealed_secret_name: github-app-secret
-    secret_namespace: sh8t-el5msa
-    encrypted_data:
-      github-private-key: "{{ sealed_github_private_key.stdout }}"
-
-- name: Seal github secrets
-  include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
-  vars:
-    secret: "{{ secret_item.secret_value }}"
-    sealed_secret_namespace: sh8t-el5msa
-    sealed_secret_name: github-app-secret
-    output_var: "{{ secret_item.output_name }}"
-  loop:
-    - secret_value: "{{ vault_github_internal_private_key }}"
-      output_name: sealed_github_internal_private_key
-  loop_control:
-    loop_var: secret_item
-  no_log: true
+      sealed_secret_name: github-app-secret
+      secret_namespace: sh8t-el5msa
+      encrypted_data:
+          github-private-key: "{{ sealed_github_private_key.stdout }}"
 
 - name: Create github SealedSecret
   kubernetes.core.k8s:
-    state: present
-    template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
+      state: present
+      template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
   vars:
-    sealed_secret_name: github-internal-app-secret
-    secret_namespace: sh8t-el5msa
-    encrypted_data:
-      github-private-key: "{{ sealed_github_internal_private_key.stdout }}"
+      sealed_secret_name: github-internal-app-secret
+      secret_namespace: sh8t-el5msa
+      encrypted_data:
+          github-private-key: "{{ sealed_github_internal_private_key.stdout }}"
 
-- name: Build and push github                                                                                                                                  
-  include_tasks: "{{ playbook_dir }}/shared/tasks/build-and-push.yml"                                                                                                                                          
-  vars:                                                                                                                                                             
-    app_name: "github"
-    git_repo_url: "https://{{ vault_git_token }}@github.com/iTi-CA-Ismailia-Track-46/sh8t-el5msa-project.git"
-    root_directory: "services/github"
-    reference: "master"
-    registry_url: "zot.registry.svc.cluster.local:5000"
+- name: Build and push github
+  include_tasks: "{{ playbook_dir }}/shared/tasks/build-and-push.yml"
+  vars:
+      app_name: "github"
+      git_repo_url: "https://{{ vault_git_token }}@github.com/iTi-CA-Ismailia-Track-46/sh8t-el5msa-project.git"
+      root_directory: "services/github"
+      reference: "master"
+      registry_url: "zot.registry.svc.cluster.local:5000"
 
 - name: Apply service manifests
   include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
   vars:
-    search_dir: "{{ sh8t_el5msa_dir }}/services/github/k8s"
+      search_dir: "{{ sh8t_el5msa_dir }}/services/github/k8s"
