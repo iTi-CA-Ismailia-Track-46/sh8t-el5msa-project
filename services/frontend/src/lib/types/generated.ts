@@ -547,6 +547,7 @@ export interface components {
 			feedbackType?: 'BUG_REPORT' | 'FEATURE_REQUEST';
 			/** Format: int32 */
 			appId?: number;
+			reportCorrelationId?: string;
 		};
 		CreateDatabaseDto: {
 			/** @enum {string} */

@@ -33,7 +33,7 @@
 	const initialBugLocation = $derived(() => {
 		const urlAppId = page.url.searchParams.get('appId');
 		if (!urlAppId) return '-1';
-		const idx = apps.findIndex((app) => app.id == urlAppId);
+		const idx = apps.findIndex((app) => app.id === Number(urlAppId));
 		return idx !== -1 ? String(idx) : '-1';
 	});
 
@@ -65,7 +65,7 @@
 			return;
 		}
 
-		const selectedAppId = bugLocation === '-1' || feedbackTypes[feedbackTypeKey] != "Bug" ? 0 : apps[Number(bugLocation)]?.id;
+		const selectedAppId = bugLocation === '-1' || feedbackTypes[feedbackTypeKey] != "BUG_REPORT" ? 0 : apps[Number(bugLocation)]?.id;
 
 		submitting = true;
 		try {
