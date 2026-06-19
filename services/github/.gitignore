@@ -14,7 +14,7 @@ build/
 .env.development.local
 .env.test.local
 .env.production.local
-sh8t-el5msa-platform.2026-05-02.private-key.pem
+sh8t-el5msa-*.pem
 secrets.yml
 
 # Logs

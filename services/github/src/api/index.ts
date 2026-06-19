@@ -9,3 +9,4 @@ api.openapi(routes.verifyRepo, handlers.verifyRepo);
 api.openapi(routes.getRepositories, handlers.getRepositories);
 api.openapi(routes.getUser, handlers.getUser);
 api.openapi(routes.getToken, handlers.getToken);
+api.openapi(routes.reportIssue, handlers.reportIssue);

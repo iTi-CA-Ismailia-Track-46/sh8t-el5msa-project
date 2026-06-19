@@ -4,6 +4,8 @@
 	import { page } from '$app/state';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { getStatusLabel, getStatusStyles } from '$lib/utils/enum-mapper';
+	import { Button } from '$lib/components/ui/button';
+	import { Bug } from 'lucide-svelte';
 
 	let { children, data } = $props();
 	const details = $derived(data.details);
@@ -61,3 +63,15 @@
 
 	{@render children()}
 </section>
+
+<div class="fixed right-6 bottom-6 z-50">
+	<Button
+		href={resolve(`/contact?appId=${details?.app?.id || page.params.id}`)}
+		variant="outline"
+		size="sm"
+		class="flex h-9 w-9 items-center justify-center rounded-full border-border bg-background/80 px-0 shadow-lg backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-accent/80 active:scale-95 md:w-auto md:gap-2 md:px-4"
+	>
+		<Bug class="h-4 w-4 text-muted-foreground" />
+		<span class="hidden md:inline">Report a bug</span>
+	</Button>
+</div>

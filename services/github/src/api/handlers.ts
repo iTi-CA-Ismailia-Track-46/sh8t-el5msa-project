@@ -1,10 +1,10 @@
 import { Context } from 'hono';
-import { githubApp } from '../core/github';
+import { githubApp, githubInternalApp } from '../core/github';
 import { webhooks } from '../core/webhooks';
-import { SERVICE_NAME } from '../util/env';
 import type { AppBindings, AppRouteHandler } from '../util/types';
 import * as routes from './routes';
 import { normalizeRepoUrl } from '../util';
+import env from '../util/env';
 
 export const verifyRepo: AppRouteHandler<routes.VerifyRepoRoute> = async (c) => {
 	const log = c.get('log');
@@ -255,7 +255,7 @@ export const getToken: AppRouteHandler<routes.GetTokenRoute> = async (c) => {
 };
 
 export const health = (c: Context) => {
-	return c.json({ status: 'ok', service: SERVICE_NAME });
+	return c.json({ status: 'ok', service: env.SERVICE_NAME });
 };
 
 export const githubWebhook = async (c: Context<AppBindings>) => {
@@ -281,5 +281,92 @@ export const githubWebhook = async (c: Context<AppBindings>) => {
 	} catch (err) {
 		log.warn({ err, deliveryId }, 'Webhook verification failed');
 		return c.json({ error: 'Webhook verification failed' }, 401);
+	}
+};
+
+export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) => {
+	const log = c.get('log');
+	const correlationId = c.get('correlationId');
+	const body = c.req.valid('json');
+	const { title, description, userId, appId, reportCorrelationId, label } = body;
+
+	log.info(
+		{
+			correlationId,
+			userId,
+			appId,
+			reportCorrelationId,
+			hasDescription: !!description,
+			labelsProvided: label
+		},
+		'Processing GitHub issue report request'
+	);
+
+	const issueLabels = ['report', label];
+
+	log.debug(
+		{ correlationId, owner: env.GITHUB_OWNER, repo: env.GITHUB_REPO },
+		'Resolving GitHub App installation'
+	);
+
+	let installationId: number;
+	try {
+		const { data } = await githubInternalApp.octokit.request(
+			'GET /repos/{owner}/{repo}/installation',
+			{ owner: env.GITHUB_OWNER, repo: env.GITHUB_REPO }
+		);
+		installationId = data.id;
+	} catch (installErr: any) {
+		log.error(
+			{
+				correlationId,
+				status: installErr.status,
+				message: installErr.message
+			},
+			'Failed to resolve GitHub App installation ID'
+		);
+		return c.json({ error: 'Internal configuration error with GitHub authentication' }, 500);
+	}
+
+	const octokit = await githubInternalApp.getInstallationOctokit(installationId);
+
+	const reporter = `\n\nReported by User ID: ${userId}${` on App ${appId === 0 ? 'sh8t-el5msa' : appId}`} ${reportCorrelationId ? ` With correlationId : ${reportCorrelationId}` : ''}`;
+	const mentions = `\n\n@YoussefKhalidAli @kofta999 @AdhamAyad`;
+
+	try {
+		const response = await octokit.request('POST /repos/{owner}/{repo}/issues', {
+			owner: env.GITHUB_OWNER,
+			repo: env.GITHUB_REPO,
+			title: title,
+			body: description + reporter + mentions,
+			labels: issueLabels
+		});
+
+		log.info(
+			{ correlationId, issueNumber: response.data.number },
+			'GitHub issue reported successfully'
+		);
+		return c.json({ issueNumber: response.data.number }, 200);
+	} catch (err: any) {
+		const status = err.status || 500;
+		const errorMessage = err.message || 'Unknown error occurred';
+
+		log.error(
+			{
+				correlationId,
+				status,
+				message: errorMessage,
+				githubErrors: err.response?.data?.errors
+			},
+			'Error communicating with GitHub Issues API'
+		);
+
+		const isClientError = status >= 400 && status < 500;
+		const returnStatus = isClientError ? status : 500;
+		const returnMessage = isClientError
+			? errorMessage
+			: 'Internal server error while reporting issue';
+
+		return c.json({ error: returnMessage }, returnStatus);
 	}
 };

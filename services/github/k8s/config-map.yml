@@ -10,3 +10,7 @@ data:
   GITHUB_PRIVATE_KEY_PATH: '/run/secrets/github-app-key.pem'
   NODE_ENV: 'production'
   LOG_FORMAT: 'json'
+  GITHUB_OWNER: 'iTi-CA-Ismailia-Track-46'
+  GITHUB_REPO: 'sh8t-el5msa-project'
+  GITHUB_INTERNAL_APP_ID: '4053632'
+  GITHUB_INTERNAL_PRIVATE_KEY_PATH: '/run/secrets/github-internal-app-key.pem'

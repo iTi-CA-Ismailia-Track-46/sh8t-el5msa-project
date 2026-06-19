@@ -1,10 +1,10 @@
 import { Webhooks } from '@octokit/webhooks';
 import { logger } from '../util/logger';
 import { randomUUID } from 'crypto';
-import { GITHUB_WEBHOOK_SECRET, DEPLOY_TARGET_URL, CORRELATION_ID_HEADER } from '../util/env';
 import { normalizeRepoUrl } from '../util';
+import env from '../util/env';
 
-export const webhooks = new Webhooks({ secret: GITHUB_WEBHOOK_SECRET });
+export const webhooks = new Webhooks({ secret: env.GITHUB_WEBHOOK_SECRET });
 
 webhooks.on('push', async (event) => {
 	const { repository, ref, after, installation, head_commit } = event.payload;
@@ -44,15 +44,15 @@ webhooks.on('push', async (event) => {
 
 	try {
 		log.debug(
-			{ deployTarget: DEPLOY_TARGET_URL, payload: deployRequest },
+			{ deployTarget: env.DEPLOY_TARGET_URL, payload: deployRequest },
 			'Posting to deploy endpoint'
 		);
 
-		const response = await fetch(DEPLOY_TARGET_URL, {
+		const response = await fetch(env.DEPLOY_TARGET_URL, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
-				[CORRELATION_ID_HEADER]: randomUUID()
+				[env.CORRELATION_ID_HEADER]: randomUUID()
 			},
 			body: JSON.stringify(deployRequest)
 		});
@@ -64,7 +64,7 @@ webhooks.on('push', async (event) => {
 				{
 					statusCode: response.status,
 					body: responseText,
-					deployTarget: DEPLOY_TARGET_URL
+					deployTarget: env.DEPLOY_TARGET_URL
 				},
 				'Deploy endpoint returned non-2xx response'
 			);
@@ -72,7 +72,7 @@ webhooks.on('push', async (event) => {
 			log.info({ statusCode: response.status, body: responseText }, 'Deploy request accepted');
 		}
 	} catch (err) {
-		log.error({ err, deployTarget: DEPLOY_TARGET_URL }, 'Failed to reach deploy endpoint');
+		log.error({ err, deployTarget: env.DEPLOY_TARGET_URL }, 'Failed to reach deploy endpoint');
 	}
 });
 

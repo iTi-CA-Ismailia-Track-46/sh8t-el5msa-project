@@ -15,6 +15,7 @@ spec:
       labels:
         app: github
     spec:
+      serviceAccountName: github-deployer
       containers:
         - name: github
           image: zot.registry.svc.cluster.local:5000/sh8t-el5msa/github:latest
@@ -29,10 +30,19 @@ spec:
                 secretKeyRef:
                   name: github-webhook-secret
                   key: webhook-secret
+            - name: GITHUB_INTERNAL_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: github-webhook-secret
+                  key: internal-webhook-secret
           volumeMounts:
             - name: github-private-key
               mountPath: /run/secrets/github-app-key.pem
               subPath: github-app-key.pem
+              readOnly: true
+            - name: github-internal-private-key
+              mountPath: /run/secrets/github-internal-app-key.pem
+              subPath: github-internal-app-key.pem
               readOnly: true
       volumes:
         - name: github-private-key
@@ -41,6 +51,12 @@ spec:
             items:
               - key: github-private-key
                 path: github-app-key.pem
+        - name: github-internal-private-key
+          secret:
+            secretName: github-internal-app-secret
+            items:
+              - key: github-private-key
+                path: github-internal-app-key.pem
 ---
 apiVersion: v1
 kind: Service

@@ -1,11 +1,35 @@
-export const CORRELATION_ID_HEADER = 'x-correlation-id';
-export const REQUEST_ID_HEADER = 'x-request-id';
-export const SERVICE_NAME = 'github-apps-webhook';
-export const LOG_FORMAT = (
-	process.env.LOG_FORMAT ?? (process.env.NODE_ENV === 'production' ? 'json' : 'pretty')
-).toLowerCase();
-export const GITHUB_WEBHOOK_SECRET = String(process.env.GITHUB_WEBHOOK_SECRET);
-export const DEPLOY_TARGET_URL =
-	process.env.DEPLOY_TARGET_URL || 'http://localhost:8080/internal/apps/deploy';
-export const GITHUB_APP_ID = String(process.env.GITHUB_APP_ID);
-export const GITHUB_PRIVATE_KEY_PATH = process.env.GITHUB_PRIVATE_KEY_PATH!;
+import type { ZodError } from 'zod';
+import { z } from 'zod';
+
+const EnvSchema = z.object({
+	CORRELATION_ID_HEADER: z.string().default('x-correlation-id'),
+	PORT: z.coerce.number().default(3001),
+	REQUEST_ID_HEADER: z.string().default('x-request-id'),
+	SERVICE_NAME: z.string().default('github-apps-webhook'),
+	LOG_FORMAT: z.string().default(process.env.NODE_ENV === 'production' ? 'json' : 'pretty'),
+	GITHUB_WEBHOOK_SECRET: z.string(),
+	DEPLOY_TARGET_URL: z.url().default('http://localhost:8080/internal/apps/deploy'),
+	GITHUB_APP_ID: z.string(),
+	GITHUB_PRIVATE_KEY_PATH: z.string(),
+	GITHUB_OWNER: z.string(),
+	GITHUB_REPO: z.string(),
+	GITHUB_INTERNAL_APP_ID: z.string(),
+	GITHUB_INTERNAL_PRIVATE_KEY_PATH: z.string(),
+	GITHUB_INTERNAL_WEBHOOK_SECRET: z.string()
+});
+
+export type env = z.infer<typeof EnvSchema>;
+
+let env: env;
+
+try {
+	env = EnvSchema.parse(process.env);
+} catch (e) {
+	console.log(process.env);
+	const error = e as ZodError;
+	console.error('Invalid Env:');
+	console.error(z.treeifyError(error));
+	process.exit(1);
+}
+
+export default env;

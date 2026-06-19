@@ -7,7 +7,8 @@
 		"dev": "bun run --hot src/index.ts",
 		"test": "echo \"Error: no test specified\" && exit 1",
 		"format": "prettier --write .",
-		"lint": "prettier --check ."
+		"typecheck": "tsc --noEmit",
+		"lint": "prettier --check . && bun run typecheck"
 	},
 	"keywords": [],
 	"author": "",
