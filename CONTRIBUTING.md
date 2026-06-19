@@ -1,6 +1,7 @@
 # General guidelines while contributing
 
 - When writing yaml files, always use `.yml` format. We'll standardize this
+- When creating helm configuration files, always name them `helm.yml`
 
 # Frontend
 

@@ -1,0 +1,113 @@
+- name: Add zot to /etc/hosts
+  lineinfile:
+      path: /etc/hosts
+      line: "{{ REGISTRY_IP }} {{ HOSTNAME }}"
+      state: present
+
+- name: Install cert-manager
+  kubernetes.core.k8s:
+      state: present
+      src: "https://github.com/cert-manager/cert-manager/releases/latest/download/cert-manager.yaml"
+
+- name: Wait for cert-manager webhook to be ready
+  kubernetes.core.k8s_info:
+      api_version: apps/v1
+      kind: Deployment
+      namespace: cert-manager
+      name: cert-manager-webhook
+  register: webhook_deployment
+  until: >
+      webhook_deployment.resources | length > 0 and
+      (webhook_deployment.resources[0].status.readyReplicas | default(0)) > 0
+  retries: 15
+  delay: 10
+
+- name: Setup sealed-secrets
+  include_role:
+      name: sealed-secrets
+  vars:
+      work_dir: "{{ sh8t_el5msa_dir }}/infra/k8s/sealed-secrets"
+
+- name: Setup let's encrypt and dynu resources
+  include_tasks: "{{ role_path }}/tasks/lets-encrypt.yml"
+
+- name: Apply issuers
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+      search_dir: "{{ work_dir }}"
+
+- name: Apply certs
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+      search_dir: "{{ work_dir }}/certs"
+
+- name: Wait for iti-ca certificate to be Ready
+  kubernetes.core.k8s_info:
+      api_version: cert-manager.io/v1
+      kind: Certificate
+      name: iti-ca
+      namespace: cert-manager
+      wait: yes
+      wait_condition:
+          type: Ready
+          status: "True"
+      wait_timeout: 60
+
+- name: Wait for zot-tls certificate to be Ready
+  kubernetes.core.k8s_info:
+      api_version: cert-manager.io/v1
+      kind: Certificate
+      name: zot-tls
+      namespace: sh8t-el5msa
+      wait: yes
+      wait_condition:
+          type: Ready
+          status: "True"
+      wait_timeout: 60
+
+- name: Fetch iti-ca secret
+  kubernetes.core.k8s_info:
+      api_version: v1
+      kind: Secret
+      name: iti-ca-secret
+      namespace: cert-manager
+  register: iti_ca_secret
+
+- name: Fetch zot-tls secret
+  kubernetes.core.k8s_info:
+      api_version: v1
+      kind: Secret
+      name: zot-tls-secret
+      namespace: sh8t-el5msa
+  register: zot_tls_secret
+
+- name: Write and trust iti-ca certificate
+  copy:
+      content: "{{ iti_ca_secret.resources[0].data['tls.crt'] | b64decode }}"
+      dest: /usr/local/share/ca-certificates/iti.crt
+      mode: "0644"
+  register: iti_cert_file
+
+- name: Write and trust zot-tls certificate
+  copy:
+      content: "{{ zot_tls_secret.resources[0].data['tls.crt'] | b64decode }}"
+      dest: /usr/local/share/ca-certificates/zot.crt
+      mode: "0644"
+  register: zot_cert_file
+
+- name: Update CA certificates
+  command: update-ca-certificates
+  when: iti_cert_file.changed or zot_cert_file.changed
+
+- name: Copy zot-tls-secret to registry namespace
+  include_tasks: "{{ playbook_dir }}/shared/tasks/copy-secret.yml"
+  vars:
+      secret_name: zot-tls-secret
+      current_namespace: sh8t-el5msa
+      target_namespace: registry
+
+- name: Restart containerd
+  systemd:
+      name: containerd
+      state: restarted
+  when: iti_cert_file.changed or zot_cert_file.changed

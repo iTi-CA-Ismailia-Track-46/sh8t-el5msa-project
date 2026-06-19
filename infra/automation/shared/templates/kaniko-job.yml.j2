@@ -1,0 +1,50 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: "{{ app_name }}-{{ job_suffix }}"
+  namespace: build-pipeline
+spec:
+  ttlSecondsAfterFinished: 120
+  activeDeadlineSeconds: {{ active_deadline_seconds | default(900) }}
+  template:
+    metadata:
+      labels:
+        sh8t-el5msa/build-id: "{{ app_name }}-{{ job_suffix }}"
+    spec:
+      initContainers:
+        - name: git-clone
+          image: alpine/git:latest
+          args:
+            - clone
+            - "--revision"
+            - "{{ reference }}"
+            - "{{ resolved_git_url }}"
+            - /workspace/src
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+      containers:
+        - name: kaniko
+          image: martizih/kaniko:latest
+          args:
+            - "--context=dir:///workspace/src"
+            - "--context-sub-path={{ root_directory | default('.') }}"
+            - "--dockerfile={{ dockerfile_path | default('Dockerfile') }}"
+            - "--destination={{ registry_url }}/sh8t-el5msa/{{ app_name }}:{{ reference }}"
+            - "--destination={{ registry_url }}/sh8t-el5msa/{{ app_name }}:latest"
+            - "--skip-tls-verify"
+            - "--cache=true"
+            - "--cache-repo={{ registry_url }}/cache"
+            - "--log-format=json"
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: kaniko-secret
+              mountPath: /kaniko/.docker
+      volumes:
+        - name: workspace
+          emptyDir: {}
+        - name: kaniko-secret
+          secret:
+            secretName: registry-creds
+      restartPolicy: Never

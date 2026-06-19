@@ -2,7 +2,7 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: zot-tls
-  namespace: sh8t-el5msa
+  namespace: registery
 spec:
   secretName: zot-tls-secret
   issuerRef:

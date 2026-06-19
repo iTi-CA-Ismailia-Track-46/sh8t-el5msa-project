@@ -1,0 +1,15 @@
+- name: Deploy HAProxy configuration
+  copy:
+    src: "{{ sh8t_el5msa_dir }}/infra/haproxy/haproxy.conf"
+    dest: /etc/haproxy/haproxy.cfg
+    owner: root
+    group: root
+    mode: '0644'
+    remote_src: true
+  notify: Restart HAProxy
+
+- name: Ensure HAProxy service is enabled and running
+  service:
+    name: haproxy
+    state: started
+    enabled: true

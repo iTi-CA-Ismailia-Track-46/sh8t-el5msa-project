@@ -1,0 +1,2 @@
+sh8t_el5msa_dir: /tmp/sh8t-el5msa-project
+kubeconfig: /home/ubuntu/.kube/config
