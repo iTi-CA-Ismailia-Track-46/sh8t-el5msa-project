@@ -1,40 +1,40 @@
 - name: Seal auth secrets
   include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
   vars:
-    secret: "{{ secret_item.secret_value }}"
-    sealed_secret_namespace: sh8t-el5msa
-    sealed_secret_name: auth-service-secret
-    output_var: "{{ secret_item.output_name }}"
+      secret: "{{ secret_item.secret_value }}"
+      sealed_secret_namespace: sh8t-el5msa
+      sealed_secret_name: auth-service-secret
+      output_var: "{{ secret_item.output_name }}"
   loop:
-    - secret_value: "{{ vault_jwt_secret }}"
-      output_name: sealed_jwt_secret
-    - secret_value: "{{ vault_refresh_token_secret }}"
-      output_name: sealed_refresh_token_secret
+      - secret_value: "{{ vault_jwt_secret }}"
+        output_name: sealed_jwt_secret
+      - secret_value: "{{ vault_refresh_token_secret }}"
+        output_name: sealed_refresh_token_secret
   loop_control:
-    loop_var: secret_item
+      loop_var: secret_item
   no_log: true
 
 - name: Create auth SealedSecret
   kubernetes.core.k8s:
-    state: present
-    template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
+      state: present
+      template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
   vars:
-    sealed_secret_name: auth-service-secret
-    secret_namespace: sh8t-el5msa
-    encrypted_data:
-      JWT_SECRET: "{{ sealed_jwt_secret.stdout }}"
-      REFRESH_TOKEN_SECRET: "{{ sealed_refresh_token_secret.stdout }}"
+      sealed_secret_name: auth-service-secret
+      secret_namespace: sh8t-el5msa
+      encrypted_data:
+          JWT_SECRET: "{{ sealed_jwt_secret.stdout }}"
+          REFRESH_TOKEN_SECRET: "{{ sealed_refresh_token_secret.stdout }}"
 
-- name: Build and push auth                                                                                                                                  
-  include_tasks: "{{ playbook_dir }}/shared/tasks/build-and-push.yml"                                                                                                                                          
-  vars:                                                                                                                                                             
-    app_name: "auth"
-    git_repo_url: "https://{{ vault_git_token }}@github.com/iTi-CA-Ismailia-Track-46/sh8t-el5msa-project.git"
-    root_directory: "services/auth"
-    reference: "master"
-    registry_url: "zot.registry.svc.cluster.local:5000"
+- name: Build and push auth
+  include_tasks: "{{ playbook_dir }}/shared/tasks/build-and-push.yml"
+  vars:
+      app_name: "auth"
+      git_repo_url: "https://{{ vault_git_token }}@github.com/iTi-CA-Ismailia-Track-46/sh8t-el5msa-project.git"
+      root_directory: "services/auth"
+      reference: "master"
+      registry_url: "zot.registry.svc.cluster.local:5000"
 
 - name: Apply service manifests
   include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
   vars:
-    search_dir: "{{ sh8t_el5msa_dir }}/services/auth/k8s"
+      search_dir: "{{ sh8t_el5msa_dir }}/services/auth/k8s"

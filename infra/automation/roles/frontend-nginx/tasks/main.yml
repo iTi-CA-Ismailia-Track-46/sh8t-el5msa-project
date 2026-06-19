@@ -1,4 +1,0 @@
-- name: Apply all frontend-nginx manifests
-  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
-  vars:
-    search_dir: "{{ work_dir }}"
