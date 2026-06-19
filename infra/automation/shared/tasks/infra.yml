@@ -28,6 +28,8 @@
       release_namespace: "{{ helm.namespace }}"
       update_repo_cache: yes
       state: present
+      values_files:
+          - "{{ work_dir }}/helm.yml"
 
 - name: Apply kustomization
   kubernetes.core.k8s:
