@@ -10,6 +10,7 @@ from rich.table import Table
 
 from marzoq.commands.build import _build
 from marzoq.commands.config import _read_config
+from marzoq.commands.constants import AllServices, ServiceChoices, exclude
 
 app = typer.Typer(help="Deploy a service to Kubernetes.")
 console = Console()
@@ -27,7 +28,9 @@ def _kubectl(args: list[str]) -> None:
 
 @app.command()
 def deploy_cmd(
-    services: list[str] = typer.Argument(..., help="Name of the service to deploy."),
+    services: list[ServiceChoices] = typer.Argument(
+        ..., help="Name of the service to deploy."
+    ),
     wait: bool = typer.Option(
         False, "--wait", "-w", help="Wait for rollout to complete."
     ),
@@ -67,6 +70,12 @@ def deploy_cmd(
         "-c",
         help="Child dir of the service that holds k8s manifests. (default: k8s).",
     ),
+    excluded: list[ServiceChoices] = typer.Option(
+        [],
+        "--exclude",
+        "-e",
+        help="A list of services to exclude from deployment. Use with [cyan]all[/cyan]",
+    ),
 ) -> None:
     """
     Deploy a service to Kubernetes.
@@ -80,11 +89,15 @@ def deploy_cmd(
       mzq deploy frontend --wait
       mzq deploy frontend --build
       mzq deploy frontend -p microservices -c manifests
+      mzq deploy all -e momiji -e auth
     """
     cfg = _read_config()
     root_dir = cfg["MARZOQ_ROOT_DIR"]
     registry = cfg["REGISTRY"]
     registry_prefix = cfg["REGISTRY_PREFIX"]
+
+    if "all" in services:
+        services = exclude(AllServices, excluded)
 
     for service in services:
         manifests = str(Path(root_dir) / parent / service / child)

@@ -9,6 +9,7 @@ from rich.console import Console
 from rich.table import Table
 
 from marzoq.commands.config import _read_config
+from marzoq.commands.constants import AllServices, ServiceChoices, exclude
 
 app = typer.Typer(help="Build and push a service image with podman.")
 console = Console()
@@ -76,7 +77,9 @@ def _build(
 
 @app.command()
 def build_cmd(
-    services: list[str] = typer.Argument(..., help="Name of the service to build."),
+    services: list[ServiceChoices] = typer.Argument(
+        ..., help="Name of the service to build."
+    ),
     tag: str = typer.Option(
         "latest", "--tag", "-t", help="Image tag (default: latest)."
     ),
@@ -89,6 +92,12 @@ def build_cmd(
     registry_prefix: str = typer.Option(
         None, "--registry-prefix", help="Upload registry prefix (default: from config)."
     ),
+    excluded: list[ServiceChoices] = typer.Option(
+        [],
+        "--exclude",
+        "-e",
+        help="A list of services to exclude from building. Use with [cyan]all[/cyan]",
+    ),
 ) -> None:
     """
     Build, tag, and push a service image.
@@ -97,8 +106,13 @@ def build_cmd(
       mzq build api
       mzq build api --tag v1.2.3
       mzq build worker --registry dev
+      mzq build all -e terminal -e crud
     """
     cfg = _read_config()
+
+    if "all" in services:
+        services = exclude(AllServices, excluded)
+
     for service in services:
         _build(
             service,
