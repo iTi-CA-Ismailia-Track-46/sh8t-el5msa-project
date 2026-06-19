@@ -104,6 +104,92 @@ def _complete_images(incomplete: str) -> list[str]:
         return []
 
 
+def _prune_image(
+    image: str, keep: str, yes: bool, force: bool, _quiet: bool = False
+) -> None:
+    """Core prune logic for a single image. Shared by prune_cmd and nuke_cmd."""
+    if not _quiet:
+        console.print(f"\n[bold cyan]{image}[/bold cyan]")
+
+    data = _get(f"/v2/{image}/tags/list")
+    all_tags: list[str] = data.get("tags") or []
+
+    if not all_tags:
+        console.print("  [dim]No tags found — nothing to prune.[/dim]")
+        if not _quiet:
+            raise typer.Exit(1)
+        return
+
+    to_delete = [t for t in all_tags if t != keep]
+
+    if not to_delete:
+        console.print(
+            f"  [dim]Only tag is [bold]{keep}[/bold] — nothing to prune.[/dim]"
+        )
+        if not _quiet:
+            raise typer.Exit(1)
+        return
+
+    keep_digest = _get_digest(image, keep)
+
+    safe_to_delete: list[tuple[str, str]] = []
+    skipped: list[str] = []
+    for t in to_delete:
+        d = _get_digest(image, t)
+        if d == keep_digest:
+            skipped.append(t)
+        else:
+            safe_to_delete.append((t, d))
+
+    if skipped:
+        console.print(
+            f"  [dim]skipping {len(skipped)} tag(s) sharing digest with "
+            f"[bold]{keep}[/bold]: {', '.join(skipped)}[/dim]"
+        )
+
+    if not safe_to_delete:
+        console.print("  [dim]Nothing left to prune after digest check.[/dim]")
+        if force and not _quiet:
+            console.print("  [dim]--force: deleting repo entirely.[/dim]")
+            delete_cmd([image])
+        if not _quiet:
+            raise typer.Exit(1)
+        return
+
+    console.print(
+        f"  keeping [green]{keep}[/green], "
+        f"deleting {len(safe_to_delete)} tag(s): "
+        f"[dim]{', '.join(t for t, _ in safe_to_delete)}[/dim]"
+    )
+
+    if not yes:
+        typer.confirm(f"  Prune '{image}'?", abort=True)
+
+    all_ok = True
+    for t, digest in safe_to_delete:
+        r = _delete(f"/v2/{image}/manifests/{digest}")
+        if r.status_code in (200, 202):
+            console.print(
+                f"  [green]✔[/green] deleted tag [bold]{t}[/bold]  [dim]{digest[:19]}…[/dim]"
+            )
+        else:
+            console.print(
+                f"  [red]✖[/red] failed tag [bold]{t}[/bold] ({r.status_code}): {r.text}"
+            )
+            all_ok = False
+
+    if all_ok:
+        console.print(
+            f"  [green]passed[/green]  pruned {len(safe_to_delete)} tag(s), kept [bold]{keep}[/bold]"
+        )
+    else:
+        console.print(
+            "  [yellow]partial[/yellow]  some tags failed — check output above"
+        )
+        if not _quiet:
+            raise typer.Exit(1)
+
+
 # ── commands ──────────────────────────────────────────────────────────────────
 
 
@@ -167,6 +253,12 @@ def image_cmd(
         help="Image name (e.g. auth or sh8t-el5msa/auth).",
         autocompletion=_complete_images,
     ),
+    mine: bool = typer.Option(
+        False,
+        "--mine",
+        "-m",
+        help="Show only images that belong to sh8t-el5msa (e.g. sh8t-el5msa/auth).",
+    ),
 ) -> None:
     """
     Show details for a single image repository.
@@ -176,13 +268,18 @@ def image_cmd(
       mzq zot image auth
       mzq zot image sh8t-el5msa/frontend
     """
+    if mine:
+        image = f"sh8t-el5msa/{image}"
+
     query = '{ ExpandedRepoInfo(repo: "' + image + '") { Images { Tag Digest Size } } }'
     data = _graphql(query)
-    images_data = data.get("data", {}).get("ExpandedRepoInfo", {}).get("Images") or []
+    images_data = ((data.get("data") or {}).get("ExpandedRepoInfo") or {}).get(
+        "Images"
+    ) or []
 
     if not images_data:
-        console.print(f"[dim]No images found for [bold]{image}[/bold][/dim]")
-        return
+        console.print(f"\n[yellow]image not found:[/yellow] [bold]{image}[/bold]\n")
+        raise typer.Exit(1)
 
     table = Table(
         box=box.ROUNDED,
@@ -303,7 +400,7 @@ def delete_cmd(
 def prune_cmd(
     image: str = typer.Argument(
         ...,
-        help="Image name(s) to prune (e.g. auth crud).",
+        help="Image to prune (e.g. sh8t-el5msa/auth).",
         autocompletion=_complete_images,
     ),
     keep: str = typer.Option(
@@ -318,87 +415,85 @@ def prune_cmd(
     ),
 ) -> None:
     """
-    Delete all tags in a repo except the one specified by --keep. defaults to latest.
+    Delete all tags in a repo except the one specified by --keep.
 
     \b
     Examples:
       mzq zot prune sh8t-el5msa/auth
       mzq zot prune sh8t-el5msa/auth --keep v2.0
-      mzq zot prune sh8t-el5msa/auth sh8t-el5msa/crud --yes
+      mzq zot prune sh8t-el5msa/auth --yes
     """
+    _prune_image(image=image, keep=keep, yes=yes, force=force)
 
-    console.print(f"\n[bold cyan]{image}[/bold cyan]")
 
-    data = _get(f"/v2/{image}/tags/list")
-    all_tags: list[str] = data.get("tags") or []
+@app.command("nuke")
+def nuke_cmd(
+    keep: str = typer.Option(
+        "latest", "--keep", "-k", help="Tag to keep in each repo (default: latest)."
+    ),
+    mine: bool = typer.Option(
+        False, "--mine", "-m", help="Only nuke repos under REGISTRY_PREFIX."
+    ),
+) -> None:
+    """
+    Prune ALL repos in the registry, keeping only --keep in each.
 
-    if not all_tags:
-        console.print("  [dim]No tags found — nothing to prune.[/dim]")
-        raise typer.Exit(1)
+    Requires typing 'prune registry' to confirm. Cannot be skipped.
 
-    to_delete = [t for t in all_tags if t != keep]
+    \b
+    Examples:
+      mzq zot nuke
+      mzq zot nuke --keep v2.0
+      mzq zot nuke --mine
+      mzq zot nuke --mine --keep v2.0
+    """
+    cfg = _read_config()
+    prefix = cfg["REGISTRY_PREFIX"].strip("/")
 
-    if not to_delete:
-        console.print(
-            f"  [dim]Only tag is [bold]{keep}[/bold] — nothing to prune.[/dim]"
-        )
-        raise typer.Exit(1)
+    repos = _catalog()
+    if mine:
+        repos = [r for r in repos if prefix and r.startswith(f"{prefix}/")]
 
-    keep_digest = _get_digest(image, keep)
+    if not repos:
+        console.print("[dim]No repositories found.[/dim]")
+        return
 
-    safe_to_delete: list[tuple[str, str]] = []
-    skipped: list[str] = []
-    for t in to_delete:
-        d = _get_digest(image, t)
-        if d == keep_digest:
-            skipped.append(t)
-        else:
-            safe_to_delete.append((t, d))
-
-    if skipped:
-        console.print(
-            f"  [dim]skipping {len(skipped)} tag(s) sharing digest with "
-            f"[bold]{keep}[/bold]: {', '.join(skipped)}[/dim]"
-        )
-
-    if not safe_to_delete:
-        console.print("[dim]Nothing left to prune after digest check.[/dim]")
-        if force:
-            console.print("[dim]force delete selected. Deleting image[/dim]")
-            delete_cmd([image])
-        raise typer.Exit(1)
-
+    scope = f"[bold]{prefix}/...[/bold]" if mine else "[bold]the entire registry[/bold]"
+    console.print()
     console.print(
-        f"  keeping [green]{keep}[/green], "
-        f"deleting {len(safe_to_delete)} tag(s): "
-        f"[dim]{', '.join(t for t, _ in safe_to_delete)}[/dim]"
+        f"[bold red]⚠  WARNING:[/bold red] This will prune [bold red]{len(repos)}[/bold red] "
+        f"repo(s) in {scope}, keeping only [green]{keep}[/green] in each."
+    )
+    console.print(f"[dim]Repos affected: {', '.join(repos)}[/dim]")
+    console.print()
+    console.print(
+        "  To confirm, type [bold cyan]prune registry[/bold cyan] and press Enter:"
     )
 
-    if not yes:
-        typer.confirm(f"  Prune '{image}'?", abort=True)
+    answer = input("  > ").strip()
+    if answer != "prune registry":
+        console.print("[yellow]Aborted.[/yellow]")
+        raise typer.Exit(0)
 
-    all_ok = True
-    for t, digest in safe_to_delete:
-        r = _delete(f"/v2/{image}/manifests/{digest}")
-        if r.status_code in (200, 202):
-            console.print(
-                f"  [green]✔[/green] deleted tag [bold]{t}[/bold]  [dim]{digest[:19]}…[/dim]"
-            )
-        else:
-            console.print(
-                f"  [red]✖[/red] failed tag [bold]{t}[/bold] ({r.status_code}): {r.text}"
-            )
-            all_ok = False
+    console.print()
+    any_failed = False
+    for repo in repos:
+        console.print(f"[bold cyan]{repo}[/bold cyan]")
+        try:
+            _prune_image(image=repo, keep=keep, yes=True, force=False, _quiet=True)
+        except SystemExit:
+            any_failed = True
 
-    if all_ok:
+    console.print()
+    if any_failed:
         console.print(
-            f"  [green]passed[/green]  pruned {len(safe_to_delete)} tag(s), kept [bold]{keep}[/bold]"
-        )
-    else:
-        console.print(
-            "  [yellow]partial[/yellow]  some tags failed — check output above"
+            "[yellow]partial[/yellow]  some repos had failures — check output above"
         )
         raise typer.Exit(1)
+    else:
+        console.print(
+            f"[green]passed[/green]  all repos pruned, kept [bold]{keep}[/bold] in each"
+        )
 
 
 @app.command("add")
