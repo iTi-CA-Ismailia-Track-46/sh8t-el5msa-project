@@ -283,3 +283,29 @@ export const githubWebhook = async (c: Context<AppBindings>) => {
 		return c.json({ error: 'Webhook verification failed' }, 401);
 	}
 };
+
+export const githubInternalWebhook = async (c: Context<AppBindings>) => {
+	const log = c.get('log');
+	const deliveryId = c.req.header('x-github-delivery');
+	const signature = c.req.header('x-hub-signature-256');
+
+	log.debug({ deliveryId }, 'GitHub internal webhook received');
+
+	try {
+		const body = await c.req.json();
+
+		await internalWebhooks.verify(JSON.stringify(body), signature!);
+		log.info({ deliveryId }, 'Internal webhook signature verified');
+
+		await internalWebhooks.receive({
+			id: deliveryId!,
+			name: 'push',
+			payload: body
+		});
+
+		return c.json({ message: 'Internal webhook received and processed' });
+	} catch (err) {
+		log.warn({ err, deliveryId }, 'Internal webhook verification failed');
+		return c.json({ error: 'Webhook verification failed' }, 401);
+	}
+};
