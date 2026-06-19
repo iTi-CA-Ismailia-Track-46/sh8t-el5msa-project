@@ -1,26 +1,40 @@
 - name: Apply Kubernetes certificate configuration
   kubernetes.core.k8s:
-    state: present
-    src: "{{ work_dir }}/certificate.yml"
+      state: present
+      src: "{{ work_dir }}/certificate.yml"
 
 - name: Add Sealed Secrets Helm repository
   kubernetes.core.helm_repository:
-    name: sealed-secrets
-    repo_url: "https://bitnami-labs.github.io/sealed-secrets"
+      name: sealed-secrets
+      repo_url: "https://bitnami.github.io/sealed-secrets"
 
 - name: Install Sealed Secrets Helm chart
   kubernetes.core.helm:
-    name: sealed-secrets
-    chart_ref: sealed-secrets/sealed-secrets
-    release_namespace: kube-system
-    create_namespace: true
-    values:
-      fullnameOverride: "sealed-secrets-controller"
+      name: sealed-secrets
+      chart_ref: sealed-secrets/sealed-secrets
+      release_namespace: kube-system
+      create_namespace: true
+      values:
+          fullnameOverride: "sealed-secrets-controller"
+
+- name: Wait until Sealed Secrets controller pod is ready
+  kubernetes.core.k8s_info:
+      kind: Pod
+      namespace: kube-system
+      label_selectors:
+          - app.kubernetes.io/name=sealed-secrets
+  register: sealed_secrets_pod
+  until: >
+      sealed_secrets_pod.resources | length > 0 and
+      (sealed_secrets_pod.resources | first).status.phase == "Running" and
+      ((sealed_secrets_pod.resources | first).status.containerStatuses | default([{}]) | first).ready | default(false)
+  retries: 20
+  delay: 10
 
 - name: Fetch latest kubeseal version from GitHub API
   uri:
-    url: https://api.github.com/repos/bitnami-labs/sealed-secrets/tags
-    return_content: true
+      url: https://api.github.com/repos/bitnami-labs/sealed-secrets/tags
+      return_content: true
   register: github_tags
   retries: 3
   delay: 5
@@ -28,32 +42,32 @@
 
 - name: Set kubeseal version fact
   set_fact:
-    kubeseal_version: "{{ (github_tags.json | first).name | regex_replace('^v', '') }}"
+      kubeseal_version: "{{ (github_tags.json | first).name | regex_replace('^v', '') }}"
 
 - name: Fail if kubeseal version could not be determined
   fail:
-    msg: "Failed to fetch the latest KUBESEAL_VERSION"
+      msg: "Failed to fetch the latest KUBESEAL_VERSION"
   when: kubeseal_version | length == 0
 
 - name: Download kubeseal archive
   get_url:
-    url: "https://github.com/bitnami-labs/sealed-secrets/releases/download/v{{ kubeseal_version }}/kubeseal-{{ kubeseal_version }}-linux-amd64.tar.gz"
-    dest: "/tmp/kubeseal-{{ kubeseal_version }}-linux-amd64.tar.gz"
-    mode: '0644'
+      url: "https://github.com/bitnami-labs/sealed-secrets/releases/download/v{{ kubeseal_version }}/kubeseal-{{ kubeseal_version }}-linux-amd64.tar.gz"
+      dest: "/tmp/kubeseal-{{ kubeseal_version }}-linux-amd64.tar.gz"
+      mode: "0644"
 
 - name: Extract kubeseal binary
   unarchive:
-    src: "/tmp/kubeseal-{{ kubeseal_version }}-linux-amd64.tar.gz"
-    dest: /tmp
-    remote_src: true
-    creates: /tmp/kubeseal
+      src: "/tmp/kubeseal-{{ kubeseal_version }}-linux-amd64.tar.gz"
+      dest: /tmp
+      remote_src: true
+      creates: /tmp/kubeseal
 
 - name: Install kubeseal to system binaries
   copy:
-    src: /tmp/kubeseal
-    dest: /usr/local/bin/kubeseal
-    mode: '0755'
-    remote_src: true
+      src: /tmp/kubeseal
+      dest: /usr/local/bin/kubeseal
+      mode: "0755"
+      remote_src: true
   become: true
 
 - name: Install Kubeseal CLI
