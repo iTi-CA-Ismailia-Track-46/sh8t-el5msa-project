@@ -7,5 +7,6 @@ public record SubmitFeedbackDto(
     @NotBlank String title,
     @NotBlank String description,
     @NotNull FeedbackType feedbackType,
-    Integer appId
+    Integer appId,
+    String reportCorrelationId
 ) {}

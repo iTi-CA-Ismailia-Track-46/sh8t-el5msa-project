@@ -48,8 +48,8 @@ export const ReportIssueRequestSchema = z.object({
 	description: z.string(),
 	label: z.enum(['bug', 'feature-request']),
 	userId: z.string(),
-	appId: z.int()
-	//reportCorrelationId: z.string().nullish()
+	appId: z.int(),
+	reportCorrelationId: z.string().nullish()
 });
 
 export const ReportIssueResponseSchema = z.object({

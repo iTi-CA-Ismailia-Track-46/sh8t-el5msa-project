@@ -42,7 +42,7 @@
 	let feedbackTypeKey = $state((Object.keys(feedbackTypes) as FeedBackTypeKeys[])[0]);
 	let submitting = $state(false);
 	let bugLocation = $state('-1');
-	let reportedcorrelationId = $state('');
+	let reportCorrelationId = $state('');
 
 	$effect(() => {
 		bugLocation = initialBugLocation();
@@ -74,7 +74,7 @@
 				description: d,
 				feedbackType: feedbackTypes[feedbackTypeKey],
 				appId: selectedAppId,
-				// reportedcorrelationId
+				reportCorrelationId
 			});
 			toast.success('Thank you! Your feedback has been submitted successfully.');
 		} catch (err) {
@@ -148,8 +148,8 @@
 							<div class="flex-1">
 								<Input
 									id="correlation-id"
-									placeholder="reportedcorrelationId"
-									bind:value={reportedcorrelationId}
+									placeholder="Have a correlationId for us?"
+									bind:value={reportCorrelationId}
 									disabled={bugLocation === '-1' || submitting}
 									class="w-full"
 								/>

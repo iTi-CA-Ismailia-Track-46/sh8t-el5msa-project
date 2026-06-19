@@ -69,6 +69,7 @@ public class FeedbackController {
         );
 
         githubRequest.setAppId(req.appId());
+        githubRequest.setReportCorrelationId(req.reportCorrelationId());
 
         gitHubService.submitReport(
             CorrelationIdContext.getOrCreate(),

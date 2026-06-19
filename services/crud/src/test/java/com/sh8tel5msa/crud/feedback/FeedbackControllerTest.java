@@ -37,7 +37,8 @@ class FeedbackControllerTest extends BaseIntegrationTest {
             "Bug Title",
             "Bug Description",
             FeedbackType.BUG_REPORT,
-            1
+            1,
+            "wefhweiugnwieguheuiri"
         );
 
         mockMvc
@@ -69,7 +70,8 @@ class FeedbackControllerTest extends BaseIntegrationTest {
             "Feature Title",
             "Feature Description",
             FeedbackType.FEATURE_REQUEST,
-            1
+            1,
+            "fwfhwegje84ht9g3g"
         );
 
         mockMvc
