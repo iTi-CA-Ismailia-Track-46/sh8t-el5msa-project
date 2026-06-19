@@ -1,0 +1,4 @@
+elastiResolver:
+  proxy:
+    env:
+      headerForHost: "Host"
