@@ -1,4 +1,5 @@
 chart: headlamp
+repo_name: headlamp
 repo: https://kubernetes-sigs.github.io/headlamp/
 ref: headlamp/headlamp
 namespace: observability

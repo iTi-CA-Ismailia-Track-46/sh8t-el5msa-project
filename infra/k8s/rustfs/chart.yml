@@ -1,4 +1,5 @@
 chart: rustfs
+repo_name: rustfs
 repo: https://rustfs.github.io/helm/
 ref: rustfs/rustfs
 namespace: storage

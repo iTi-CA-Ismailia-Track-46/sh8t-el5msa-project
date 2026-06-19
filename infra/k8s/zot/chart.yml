@@ -1,4 +1,5 @@
-chart: project-zot
+chart: zot
+repo_name: project-zot
 repo: http://zotregistry.dev/helm-charts
 ref: project-zot/zot
 namespace: registry

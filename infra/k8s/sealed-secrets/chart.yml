@@ -1,4 +1,5 @@
 chart: sealed-secrets
+repo_name: sealed-secrets
 repo: https://bitnami.github.io/sealed-secrets
 ref: sealed-secrets/sealed-secrets
 namespace: kube-system
