@@ -1,4 +1,5 @@
 chart: elasti
 repo: oci://tfy.jfrog.io/tfy-helm
+ref: oci://tfy.jfrog.io/tfy-helm/elasti
 namespace: elasti
 version: 0.1.25

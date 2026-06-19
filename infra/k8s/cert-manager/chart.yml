@@ -1,4 +1,5 @@
 chart: cert-manager-dynu-webhook
 repo: https://dopingus.github.io/cert-manager-webhook-dynu
+ref: cert-manager-dynu-webhook/dynu-webhook
 namespace: cert-manager
 version: 0.2.1
