@@ -4,9 +4,8 @@ import { api } from './api/index';
 import { correlationIdMiddleware, requestLogger } from './api/middlewares';
 import type { AppBindings } from './util/types';
 import { OpenAPIHono } from '@hono/zod-openapi';
-import { githubWebhook, githubInternalWebhook, health } from './api/handlers';
-
-const PORT = Number(process.env.PORT) || 3001;
+import { githubWebhook, health } from './api/handlers';
+import env from './util/env';
 
 const app = new OpenAPIHono<AppBindings>();
 
@@ -18,7 +17,6 @@ app.route('/internal', api);
 // Routes
 app.get('/health', health);
 app.post('/webhook/github', githubWebhook);
-app.post('/webhook/github/internal', githubInternalWebhook);
 
 // OpenAPI JSON
 app.doc('/openapi.json', {
@@ -62,8 +60,8 @@ process.on('uncaughtException', (err) => {
 });
 
 export default {
-	port: PORT,
+	port: env.PORT,
 	fetch: app.fetch
 };
 
-logger.info({ port: PORT }, 'GitHub Apps Webhook Service starting');
+logger.info({ port: env.PORT }, 'GitHub Apps Webhook Service starting');

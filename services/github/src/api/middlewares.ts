@@ -1,12 +1,12 @@
 import { createMiddleware } from 'hono/factory';
 import { randomUUID } from 'crypto';
-import { CORRELATION_ID_HEADER, REQUEST_ID_HEADER } from '../util/env';
 import { logger } from '../util/logger';
+import env from '../util/env';
 
 /** Attach a per-request logger with a unique request ID. */
 export const correlationIdMiddleware = createMiddleware(async (c, next) => {
 	const correlationId =
-		c.req.header(CORRELATION_ID_HEADER) ?? c.req.header(REQUEST_ID_HEADER) ?? randomUUID();
+		c.req.header(env.CORRELATION_ID_HEADER) ?? c.req.header(env.REQUEST_ID_HEADER) ?? randomUUID();
 
 	const reqLogger = logger.child({
 		correlationId,
@@ -17,8 +17,8 @@ export const correlationIdMiddleware = createMiddleware(async (c, next) => {
 	c.set('log', reqLogger);
 	c.set('correlationId', correlationId);
 
-	c.res.headers.set(CORRELATION_ID_HEADER, correlationId);
-	c.res.headers.set(REQUEST_ID_HEADER, correlationId);
+	c.res.headers.set(env.CORRELATION_ID_HEADER, correlationId);
+	c.res.headers.set(env.REQUEST_ID_HEADER, correlationId);
 
 	await next();
 });

@@ -1,11 +1,10 @@
 import { Context } from 'hono';
 import { githubApp, githubInternalApp } from '../core/github';
-import { webhooks, internalWebhooks } from '../core/webhooks';
-import { SERVICE_NAME, GITHUB_OWNER, GITHUB_REPO } from '../util/env';
+import { webhooks } from '../core/webhooks';
 import type { AppBindings, AppRouteHandler } from '../util/types';
 import * as routes from './routes';
 import { normalizeRepoUrl } from '../util';
-import { type Octokit } from '@octokit/core';
+import env from '../util/env';
 
 export const verifyRepo: AppRouteHandler<routes.VerifyRepoRoute> = async (c) => {
 	const log = c.get('log');
@@ -256,7 +255,7 @@ export const getToken: AppRouteHandler<routes.GetTokenRoute> = async (c) => {
 };
 
 export const health = (c: Context) => {
-	return c.json({ status: 'ok', service: SERVICE_NAME });
+	return c.json({ status: 'ok', service: env.SERVICE_NAME });
 };
 
 export const githubWebhook = async (c: Context<AppBindings>) => {
@@ -285,32 +284,6 @@ export const githubWebhook = async (c: Context<AppBindings>) => {
 	}
 };
 
-export const githubInternalWebhook = async (c: Context<AppBindings>) => {
-	const log = c.get('log');
-	const deliveryId = c.req.header('x-github-delivery');
-	const signature = c.req.header('x-hub-signature-256');
-
-	log.debug({ deliveryId }, 'GitHub internal webhook received');
-
-	try {
-		const body = await c.req.json();
-
-		await internalWebhooks.verify(JSON.stringify(body), signature!);
-		log.info({ deliveryId }, 'Internal webhook signature verified');
-
-		await internalWebhooks.receive({
-			id: deliveryId!,
-			name: 'push',
-			payload: body
-		});
-
-		return c.json({ message: 'Internal webhook received and processed' });
-	} catch (err) {
-		log.warn({ err, deliveryId }, 'Internal webhook verification failed');
-		return c.json({ error: 'Webhook verification failed' }, 401);
-	}
-};
-
 export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) => {
 	const log = c.get('log');
 	const correlationId = c.get('correlationId');
@@ -329,40 +302,41 @@ export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) =
 		'Processing GitHub issue report request'
 	);
 
-		const issueLabels = ['report', label];
+	const issueLabels = ['report', label];
 
-		log.debug(
-			{ correlationId, owner: GITHUB_OWNER, repo: GITHUB_REPO },
-			'Resolving GitHub App installation'
+	log.debug(
+		{ correlationId, owner: env.GITHUB_OWNER, repo: env.GITHUB_REPO },
+		'Resolving GitHub App installation'
+	);
+
+	let installationId: number;
+	try {
+		const { data } = await githubInternalApp.octokit.request(
+			'GET /repos/{owner}/{repo}/installation',
+			{ owner: env.GITHUB_OWNER, repo: env.GITHUB_REPO }
 		);
+		installationId = data.id;
+	} catch (installErr: any) {
+		log.error(
+			{
+				correlationId,
+				status: installErr.status,
+				message: installErr.message
+			},
+			'Failed to resolve GitHub App installation ID'
+		);
+		return c.json({ error: 'Internal configuration error with GitHub authentication' }, 500);
+	}
 
-		let installationId: number;
-		try {
-			const { data } = await githubInternalApp.octokit.request(
-				'GET /repos/{owner}/{repo}/installation',
-				{ owner: GITHUB_OWNER, repo: GITHUB_REPO }
-			);
-			installationId = data.id;
-		} catch (installErr: any) {
-			log.error(
-				{
-					correlationId,
-					status: installErr.status,
-					message: installErr.message
-				},
-				'Failed to resolve GitHub App installation ID'
-			);
-			return c.json({ error: 'Internal configuration error with GitHub authentication' }, 500);
-		}
+	const octokit = await githubInternalApp.getInstallationOctokit(installationId);
 
-		const octokit = await githubInternalApp.getInstallationOctokit(installationId);
+	const reporter = `\n\nReported by User ID: ${userId}${` on App ${appId === 0 ? 'sh8t-el5msa' : appId}`} ${reportCorrelationId ? ` With correlationId : ${reportCorrelationId}` : ''}`;
+	const mentions = `\n\n@YoussefKhalidAli @kofta999 @AdhamAyad`;
 
-		const reporter = `\n\nReported by User ID: ${userId}${` on App ${appId === 0 ? 'sh8t-el5msa' : appId}`} ${reportCorrelationId ? ` With correlationId : ${reportCorrelationId}` : ''}`;
-		const mentions = ''; // `\n\n@YoussefKhalidAli @kofta999 @AdhamAyad`;
-
+	try {
 		const response = await octokit.request('POST /repos/{owner}/{repo}/issues', {
-			owner: GITHUB_OWNER,
-			repo: GITHUB_REPO,
+			owner: env.GITHUB_OWNER,
+			repo: env.GITHUB_REPO,
 			title: title,
 			body: description + reporter + mentions,
 			labels: issueLabels

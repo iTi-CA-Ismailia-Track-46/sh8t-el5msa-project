@@ -1,12 +1,12 @@
 import pino from 'pino';
-import { SERVICE_NAME, LOG_FORMAT } from './env';
+import env from './env';
 
 export const logger = pino({
 	level: process.env.LOG_LEVEL ?? 'info',
 	messageKey: 'message',
 	base: {
 		'@version': '1',
-		service: SERVICE_NAME,
+		service: env.SERVICE_NAME,
 		version: process.env.npm_package_version ?? 'unknown',
 		env: process.env.NODE_ENV ?? 'development'
 	},
@@ -15,7 +15,7 @@ export const logger = pino({
 		bindings: () => ({}),
 		level: (label) => ({ level: label.toUpperCase() })
 	},
-	...(LOG_FORMAT === 'pretty' && {
+	...(env.LOG_FORMAT === 'pretty' && {
 		transport: {
 			target: 'pino-pretty',
 			options: { colorize: true, translateTime: 'SYS:standard' }
