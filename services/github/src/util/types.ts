@@ -8,6 +8,4 @@ export interface AppBindings {
 	};
 }
 
-export type KappResult = { success: boolean; stdout: string; stderr: string };
-
 export type AppRouteHandler<R extends RouteConfig> = RouteHandler<R, AppBindings>;
