@@ -65,7 +65,10 @@
 			return;
 		}
 
-		const selectedAppId = bugLocation === '-1' || feedbackTypes[feedbackTypeKey] != "BUG_REPORT" ? 0 : apps[Number(bugLocation)]?.id;
+		const selectedAppId =
+			bugLocation === '-1' || feedbackTypes[feedbackTypeKey] != 'BUG_REPORT'
+				? 0
+				: apps[Number(bugLocation)]?.id;
 
 		submitting = true;
 		try {
