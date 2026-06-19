@@ -64,12 +64,12 @@
 	{@render children()}
 </section>
 
-<div class="fixed bottom-6 right-6 z-50">
+<div class="fixed right-6 bottom-6 z-50">
 	<Button
 		href={resolve(`/contact?appId=${details?.app?.id || page.params.id}`)}
 		variant="outline"
 		size="sm"
-		class="h-9 w-9 md:w-auto rounded-full shadow-lg bg-background/80 backdrop-blur-md border-border hover:bg-accent/80 flex items-center justify-center md:gap-2 px-0 md:px-4 transition-all duration-200 hover:scale-105 active:scale-95"
+		class="flex h-9 w-9 items-center justify-center rounded-full border-border bg-background/80 px-0 shadow-lg backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-accent/80 active:scale-95 md:w-auto md:gap-2 md:px-4"
 	>
 		<Bug class="h-4 w-4 text-muted-foreground" />
 		<span class="hidden md:inline">Report a bug</span>
