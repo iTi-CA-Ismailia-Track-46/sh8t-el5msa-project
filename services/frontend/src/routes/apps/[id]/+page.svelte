@@ -422,7 +422,7 @@
 						<Button
 							variant="outline"
 							size="sm"
-							class={'w-full shadow-sm'}
+							class="w-full shadow-sm"
 							href={resolve(`/contact?appId=${appId}`)}
 						>
 							<Bug class="mr-2 h-4 w-4 text-muted-foreground" />

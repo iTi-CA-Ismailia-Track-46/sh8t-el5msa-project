@@ -29,7 +29,6 @@
 
 	let { data } = $props();
 	const apps = $derived(data.apps ?? []);
-	const loadFailed = $derived(Boolean(data.loadFailed));
 	const initialBugLocation = $derived(() => {
 		const urlAppId = page.url.searchParams.get('appId');
 		if (!urlAppId) return '-1';
@@ -41,12 +40,8 @@
 	let description = $state('');
 	let feedbackTypeKey = $state((Object.keys(feedbackTypes) as FeedBackTypeKeys[])[0]);
 	let submitting = $state(false);
-	let bugLocation = $state('-1');
+	let bugLocation = $derived(initialBugLocation());
 	let reportCorrelationId = $state('');
-
-	$effect(() => {
-		bugLocation = initialBugLocation();
-	});
 
 	const api = createApiClient(fetch);
 
