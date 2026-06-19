@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 const EnvSchema = z.object({
 	CORRELATION_ID_HEADER: z.string().default('x-correlation-id'),
-	PORT: z.int().default(3001),
+	PORT: z.coerce.number().default(3001),
 	REQUEST_ID_HEADER: z.string().default('x-request-id'),
 	SERVICE_NAME: z.string().default('github-apps-webhook'),
 	LOG_FORMAT: z.string().default(process.env.NODE_ENV === 'production' ? 'json' : 'pretty'),
