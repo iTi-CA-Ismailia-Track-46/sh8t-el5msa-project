@@ -329,15 +329,6 @@ export const reportIssue: AppRouteHandler<routes.ReportIssueRoute> = async (c) =
 		'Processing GitHub issue report request'
 	);
 
-	try {
-		if (!GITHUB_OWNER || !GITHUB_REPO) {
-			log.error(
-				{ correlationId },
-				'Missing required GITHUB_OWNER or GITHUB_REPO environment variables'
-			);
-			return c.json({ error: 'GitHub service repository is not configured' }, 500);
-		}
-
 		const issueLabels = ['report', label];
 
 		log.debug(
