@@ -1,0 +1,41 @@
+- name: Check for Helm or Kustomize files
+  find:
+      paths: "{{ search_dir }}"
+      patterns: "^(chart|kustomization)\\.yml$"
+      use_regex: true
+  register: found_files
+
+- name: Set flags based on found files
+  set_fact:
+      isHelm: "{{ 'chart.yml' in (found_files.files | map(attribute='path') | map('basename') | list) }}"
+      isKustomize: "{{ 'kustomization.yml' in (found_files.files | map(attribute='path') | map('basename') | list) }}"
+
+- name: Read and parse the local file
+  set_fact:
+      helm: "{{ lookup('ansible.builtin.file', dir=work_dir ~'/chart.yml') | from_yaml }}"
+  when: isHelm
+
+- name: Add  Helm repository
+  kubernetes.core.helm_repository:
+      name: "{{ helm.chart }}"
+      repo_url: "{{ helm.repo }}"
+      state: present
+
+- name: Install chart
+  kubernetes.core.helm:
+      name: "{{ helm.chart }}"
+      chart_ref: "{{ helm.ref }}"
+      release_namespace: "{{ helm.namespace }}"
+      update_repo_cache: yes
+      state: present
+
+- name: Apply kustomization
+  kubernetes.core.k8s:
+      definition: "{{ lookup('kubernetes.core.kustomize', dir=work_dir ) }}"
+      state: present
+  when: isKustomize
+
+- name: Apply plain manifests
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+      search_dir: "{{ work_dir }}"

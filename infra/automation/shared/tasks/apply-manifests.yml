@@ -1,14 +1,15 @@
 - name: Find all manifests in the target folder
   find:
-    paths: "{{ search_dir }}"
-    patterns: "*.yml"
-    excludes: 
-    - helm.yml
-    - kustomization.yml
+      paths: "{{ search_dir }}"
+      patterns: "*.yml"
+      excludes:
+          - helm.yml
+          - kustomization.yml
+          - chart.yml
   register: manifests
 
 - name: Apply all manifests
   kubernetes.core.k8s:
-    state: present
-    src: "{{ item.path }}"
+      state: present
+      src: "{{ item.path }}"
   loop: "{{ manifests.files }}"
