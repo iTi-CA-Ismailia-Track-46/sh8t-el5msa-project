@@ -23,8 +23,7 @@
 		Terminal,
 		User,
 		FileText,
-		BookOpen,
-		Bug
+		BookOpen
 	} from 'lucide-svelte';
 	import {
 		getStatusLabel,
@@ -419,15 +418,7 @@
 							<BookOpen class="mr-2 h-4 w-4 text-muted-foreground" />
 							Logs
 						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							class="w-full shadow-sm"
-							href={resolve(`/contact?appId=${appId}`)}
-						>
-							<Bug class="mr-2 h-4 w-4 text-muted-foreground" />
-							Report a bug
-						</Button>
+
 						{#if details.app.appType !== 'STATIC'}
 							<Button
 								variant="outline"
