@@ -1,4 +1,4 @@
-chart: reloader
+chart: stakater
 repo: https://stakater.github.io/stakater-charts
 ref: stakater/reloader
 namespace: kube-system
