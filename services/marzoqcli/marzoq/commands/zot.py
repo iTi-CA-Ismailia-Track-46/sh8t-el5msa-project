@@ -4,7 +4,12 @@ marzoq zot  —  manage images in the zot OCI registry.
 
 from __future__ import annotations
 
+import os
+import platform
+import shutil
+import stat
 import subprocess
+from pathlib import Path
 from typing import Optional
 
 import httpx
@@ -17,6 +22,11 @@ from marzoq.commands.config import _read_config
 
 app = typer.Typer(help="Manage images in the zot OCI registry.")
 console = Console()
+
+# ── setup constants ───────────────────────────────────────────────────────────
+
+ZLI_GITHUB_REPO = "project-zot/zot"
+ZLI_INSTALL_DIR = Path.home() / ".local" / "bin"
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -188,6 +198,56 @@ def _prune_image(
         )
         if not _quiet:
             raise typer.Exit(1)
+
+
+def _zli_release_asset() -> tuple[str, str]:
+    """
+    Resolve the (version, download_url) of the latest zli binary release
+    matching the current OS/architecture, from project-zot/zot on GitHub.
+    """
+    system = platform.system().lower()
+    machine = platform.machine().lower()
+
+    os_map = {"linux": "linux", "darwin": "darwin"}
+    arch_map = {
+        "x86_64": "amd64",
+        "amd64": "amd64",
+        "arm64": "arm64",
+        "aarch64": "arm64",
+    }
+
+    zos = os_map.get(system)
+    arch = arch_map.get(machine)
+    if not zos or not arch:
+        console.print(
+            f"[bold red]Unsupported platform for zli:[/bold red] {system}/{machine}"
+        )
+        raise typer.Exit(1)
+
+    asset_name = f"zli-{zos}-{arch}"
+
+    try:
+        r = httpx.get(
+            f"https://api.github.com/repos/{ZLI_GITHUB_REPO}/releases/latest",
+            timeout=10,
+            follow_redirects=True,
+        )
+        r.raise_for_status()
+        data = r.json()
+    except Exception as e:
+        console.print(f"[bold red]Failed to query GitHub releases:[/bold red] {e}")
+        raise typer.Exit(1)
+
+    version = data.get("tag_name", "")
+    for asset in data.get("assets", []):
+        if asset.get("name") == asset_name:
+            return version, asset["browser_download_url"]
+
+    console.print(
+        f"[bold red]No release asset found:[/bold red] [bold]{asset_name}[/bold] "
+        f"(latest tag: {version or 'unknown'})"
+    )
+    raise typer.Exit(1)
 
 
 # ── commands ──────────────────────────────────────────────────────────────────
@@ -533,3 +593,103 @@ def add_cmd(
         console.print(
             f"[green]passed[/green]  [bold]{image}[/bold] pulled via zot proxy"
         )
+
+
+@app.command("setup")
+def setup_cmd(
+    force: bool = typer.Option(
+        False,
+        "--force",
+        "-f",
+        help="Reinstall zli and overwrite its existing 'main' config entry.",
+    ),
+) -> None:
+    """
+    Install the zli CLI and point it at the zot registry as 'main'.
+
+    Downloads the zli binary matching your OS/arch from the project-zot
+    GitHub releases, installs it to ~/.local/bin, then runs
+    `zli config add main https://<REGISTRY>` (and disables TLS verification
+    to match how marzoq itself talks to the registry).
+
+    \b
+    Examples:
+      mzq zot setup
+      mzq zot setup --force
+    """
+    cfg = _read_config()
+    registry_url = f"https://{cfg['REGISTRY']}"
+
+    console.print()
+    console.print("[bold cyan]marzoq zot setup[/bold cyan]")
+
+    # ── install zli ──────────────────────────────────────────────────────
+    target = ZLI_INSTALL_DIR / "zli"
+    on_path = shutil.which("zli")
+
+    if (on_path or target.exists()) and not force:
+        location = on_path or str(target)
+        console.print(
+            f"  [dim]zli already installed at {location} — "
+            f"skipping (use --force to reinstall)[/dim]"
+        )
+    else:
+        version, url = _zli_release_asset()
+        console.print(f"  [dim]downloading zli {version}…[/dim]")
+        try:
+            r = httpx.get(url, follow_redirects=True, timeout=60)
+            r.raise_for_status()
+        except Exception as e:
+            console.print(f"[bold red]Download failed:[/bold red] {e}")
+            raise typer.Exit(1)
+
+        ZLI_INSTALL_DIR.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(r.content)
+        target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        console.print(
+            f"  [green]✔[/green] installed zli {version} → [bold]{target}[/bold]"
+        )
+
+        if str(ZLI_INSTALL_DIR) not in os.environ.get("PATH", "").split(os.pathsep):
+            console.print(
+                f"  [yellow]![/yellow] {ZLI_INSTALL_DIR} is not on your PATH — add it, e.g.:\n"
+                f'      [dim]export PATH="{ZLI_INSTALL_DIR}:$PATH"[/dim]'
+            )
+
+    zli_bin = shutil.which("zli") or str(target)
+
+    # ── configure zli's 'main' registry alias ──────────────────────────────
+    if force:
+        subprocess.run([zli_bin, "config", "remove", "main"], capture_output=True)
+
+    result = subprocess.run(
+        [zli_bin, "config", "add", "main", registry_url],
+        capture_output=True,
+        text=True,
+    )
+
+    if result.returncode != 0:
+        stderr = (result.stderr or result.stdout).strip()
+        if "exist" in stderr.lower():
+            console.print(
+                "  [dim]'main' already configured in zli — "
+                "use [bold]mzq zot setup --force[/bold] to overwrite[/dim]"
+            )
+        else:
+            console.print(f"  [bold red]zli config failed:[/bold red] {stderr}")
+            raise typer.Exit(1)
+    else:
+        console.print(
+            f"  [green]✔[/green] zli configured: [bold]main[/bold] → {registry_url}"
+        )
+
+    # registry uses a self-signed cert (marzoq itself uses verify=False),
+    # so disable TLS verification on zli's side too
+    subprocess.run(
+        [zli_bin, "config", "main", "verify-tls", "false"], capture_output=True
+    )
+
+    console.print()
+    console.print(
+        "[green]passed[/green]  setup complete — try [bold]zli config -l[/bold]"
+    )
