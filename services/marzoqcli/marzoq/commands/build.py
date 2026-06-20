@@ -101,6 +101,7 @@ def build_cmd(
 ) -> None:
     """
     Build, tag, and push a service image.
+
     \b
     Examples:
       mzq build api
