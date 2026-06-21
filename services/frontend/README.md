@@ -1,58 +1,100 @@
-# Frontend (SvelteKit)
+# 🌐 SvelteKit Frontend (Developer Dashboard)
 
-SvelteKit + TypeScript frontend for the Sh8t El5msa platform.
+This service is the user dashboard console of the platform. Built using Svelte 5, SvelteKit 2, styled with Tailwind CSS v4, and utilizing Shadcn-Svelte components, it runs on the Bun runtime for fast build and render performance.
 
-## Routes
+---
 
-- `/login`
-- `/apps` (dashboard)
-- `/apps/new` (app registration)
-- `/apps/[id]` (app details with redeploy + deletion actions)
+## Key Features
 
-## API integration
+1. **Dashboard Console**: Create, configure, manage, and redeploy user-defined applications and databases.
+2. **Real-time Pod Terminal**: Integrates `xterm.js` with `addon-attach` and `addon-fit` to render responsive shell connections straight inside Kubernetes pod containers.
+3. **API Proxying**: Implements server-side endpoint proxying (`/api/**`) using SvelteKit's `hooks.server.ts` to coordinate secure API calls, validate user sessions via the Auth service, and prevent cross-origin (CORS) complications.
+4. **JWT Session Lifecycle**: Automatically intercepts request cookies to manage JWT access and refresh tokens, refreshing credentials seamlessly behind the scenes.
 
-The app uses internal SvelteKit server routes under `/api/**` as a proxy to avoid browser CORS issues.
+```mermaid
+graph TD
+    User[Developer Browser] -->|Interacts| UI[SvelteKit App]
+    UI -->|API Calls /api/*| ServerHooks[SvelteKit Server Hooks]
+    ServerHooks -->|1. Validate JWT / Verify| Auth[Auth Service]
+    ServerHooks -->|2. Orchestrate Resources| CRUD[CRUD Service]
 
-- Auth API: `POST /api/v1/auth`, `POST /api/v1/auth/refresh`, `GET /api/v1/auth/verify`
-- CRUD API: `/apps`, `/apps/{id}`, `/apps/{id}/redeploy`, `/apps/{id}` (DELETE), `/apps/{id}/env` (GET, PUT), `/apps/{id}/env/{key}` (DELETE)
+    UI -->|3. WS /terminal?token=...| Term[Terminal Service]
+```
 
-## Environment variables
+---
 
-Create `.env` in `services/frontend`:
+## Local Development
+
+### Prerequisites
+
+- **Bun** runtime installed locally.
+
+### Setup and Running
+
+```bash
+# Install package dependencies
+bun install
+
+# Run the SvelteKit development server (Vite hot reloading)
+bun run dev
+
+# Run static TypeScript type check
+bun run check
+
+# Check formatting and lint rules
+bun run lint
+
+# Format code with Prettier
+bun run format
+```
+
+### Environment Configuration
+
+Create a `.env` file in the root of the `services/frontend` directory:
 
 ```env
 PUBLIC_AUTH_API_BASE_URL=http://localhost:8000/api/v1
 PUBLIC_CRUD_API_BASE_URL=http://localhost:8080
 ```
 
-## Run
+---
 
-```sh
-bun run dev
-```
+## Production Build & Deploy
 
-## Quality checks
+### Building the SvelteKit App
 
-```sh
-bun run lint
-bun run check
+The project is configured to build using the `@eslym/sveltekit-adapter-bun` adapter, optimization-tuned for deployment inside Bun containers.
+
+```bash
+# Build the production bundle
 bun run build
+
+# Preview the built application
+bun run preview
 ```
 
-## Docker
+### Docker Deployments
 
-```sh
+```bash
+# Build the local Docker image
 docker build -t frontend:local .
+
+# Run the container locally (exposing on port 3000)
 docker run --rm -p 3000:3000 \
   -e PUBLIC_AUTH_API_BASE_URL=http://localhost:8000/api/v1 \
   -e PUBLIC_CRUD_API_BASE_URL=http://localhost:8080 \
   frontend:local
 ```
 
-## Kubernetes
+### Kubernetes Configurations
 
-```sh
+Kubernetes manifests are located in the `./k8s` directory.
+
+```bash
+# Build and push to target registry (configured in the script)
 bash ./k8s/build-and-push.sh
+
+# Apply configurations and routing maps to your cluster
 kubectl apply -f ./k8s/config-map.yml
 kubectl apply -f ./k8s/deployment.yml
 kubectl apply -f ./k8s/httproute.yml
