@@ -16,6 +16,7 @@
 	const isLoggedIn = $derived(Boolean(user));
 	let sidebarOpen = $state(true);
 	const isAuthRoute = $derived(page.url.pathname.startsWith('/login'));
+	const isDocsRoute = $derived(page.url.pathname.startsWith('/docs'));
 
 	const logout = async () => {
 		await fetch('/api/auth/logout', { method: 'POST' });
@@ -46,6 +47,10 @@
 		<Sidebar.Inset class="flex min-h-svh items-center justify-center px-6 py-10">
 			{@render children()}
 		</Sidebar.Inset>
+	{:else if isDocsRoute}
+		<div class="flex min-h-svh w-full flex-col">
+			{@render children()}
+		</div>
 	{:else}
 		<AppSidebar onLogout={isLoggedIn ? logout : undefined} />
 		<Sidebar.Inset>
