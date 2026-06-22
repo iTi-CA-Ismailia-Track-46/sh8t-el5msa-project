@@ -5,10 +5,10 @@ This phase deploys the log collection layer of your observability stack.
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                  Your Applications                       │
-│  (apps/, pipeline/, auth/, frontend/, storage/, registry)│
-└────────────────────┬────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────┐
+│                  Your Applications                                         │
+│  (apps/, build-pipeline/, observability/, sh8t-el5msa/, storage/, registry)│
+└────────────────────┬───────────────────────────────────────────────────────┘
                      │ stdout/stderr logs
                      ↓
          ┌───────────────────────────┐
