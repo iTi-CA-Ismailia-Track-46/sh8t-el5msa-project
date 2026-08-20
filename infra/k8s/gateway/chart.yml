@@ -1,0 +1,6 @@
+chart: gateway-helm
+repo_name: gateway-helm
+repo: oci://docker.io/envoyproxy
+ref: oci://docker.io/envoyproxy/gateway-helm
+namespace: envoy-gateway-system
+version: v1.8.1

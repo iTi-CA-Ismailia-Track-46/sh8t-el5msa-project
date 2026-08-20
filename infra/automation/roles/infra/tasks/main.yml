@@ -1,0 +1,56 @@
+- name: Print work_dir
+  debug:
+      msg: "Woring on {{ work_dir }}"
+
+- name: Check for Helm or Kustomize files
+  find:
+      paths: "{{ work_dir }}"
+      patterns: "^(chart|kustomization)\\.yml$"
+      use_regex: true
+  register: found_files
+
+- name: Set flags based on found files
+  set_fact:
+      isHelm: "{{ 'chart.yml' in (found_files.files | map(attribute='path') | map('basename') | list) }}"
+      isKustomize: "{{ 'kustomization.yml' in (found_files.files | map(attribute='path') | map('basename') | list) }}"
+
+- name: Read and parse the chart file
+  slurp:
+      src: "{{ work_dir }}/chart.yml"
+  register: helm_raw
+  when: isHelm
+
+- name: Parse helm chart config
+  set_fact:
+      helm: "{{ helm_raw.content | b64decode | from_yaml }}"
+  when: isHelm
+
+- name: Apply kustomization
+  command: kubectl apply -k {{ work_dir }} --kubeconfig /home/ubuntu/.kube/config --server-side
+  when: isKustomize
+
+- name: Add Helm repository
+  kubernetes.core.helm_repository:
+      name: "{{ helm.repo_name }}"
+      repo_url: "{{ helm.repo }}"
+      state: present
+  when: isHelm and not helm.repo.startswith('oci://')
+
+- name: Update Helm repo cache
+  command: helm repo update
+  changed_when: false
+  when: isHelm and not helm.repo.startswith('oci://')
+
+- name: Install chart
+  kubernetes.core.helm:
+      name: "{{ helm.chart }}"
+      chart_ref: "{{ helm.ref }}"
+      release_namespace: "{{ helm.namespace }}"
+      state: present
+      values_files: "{{ work_dir }}/helm.yml"
+  when: isHelm
+
+- name: Apply plain manifests
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+      search_dir: "{{ work_dir }}"

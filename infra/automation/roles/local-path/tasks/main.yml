@@ -1,0 +1,4 @@
+- name: Setup local-path provisioner
+  kubernetes.core.k8s:
+    definition: "{{ lookup('kubernetes.core.kustomize', dir=work_dir }}"
+    state: present

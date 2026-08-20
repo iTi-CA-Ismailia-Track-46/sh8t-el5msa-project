@@ -1,0 +1,60 @@
+- name: Encrypt rustfs with kubeseal
+  include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
+  vars:
+      secret: "{{ secret_item.secret_value }}"
+      sealed_secret_namespace: storage
+      sealed_secret_name: rustfs-auth
+      output_var: "{{ secret_item.output_name }}"
+  loop:
+      - secret_value: "{{ vault_rustfs_access_key }}"
+        output_name: sealed_access_key
+      - secret_value: "{{ vault_rustfs_secret_key }}"
+        output_name: sealed_secret_key
+  loop_control:
+      loop_var: secret_item
+  no_log: true
+
+- name: Create rustfs SealedSecret
+  kubernetes.core.k8s:
+      state: present
+      template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
+  vars:
+      sealed_secret_name: rustfs-auth
+      secret_namespace: storage
+      encrypted_data:
+          RUSTFS_ACCESS_KEY: "{{ sealed_access_key.stdout }}"
+          RUSTFS_SECRET_KEY: "{{ sealed_secret_key.stdout }}"
+
+- name: Add Stakater Helm repository
+  kubernetes.core.helm_repository:
+      name: rustfs
+      repo_url: "https://rustfs.github.io/helm/"
+
+- name: Update Helm repositories
+  kubernetes.core.helm_repository:
+      name: rustfs
+      repo_url: "https://rustfs.github.io/helm/"
+      force_update: true
+
+- name: Install Rustfs Helm chart
+  kubernetes.core.helm:
+      name: rustfs
+      chart_ref: rustfs/rustfs
+      release_namespace: storage
+      create_namespace: true
+      values_files: "{{ work_dir }}/helm.yml"
+
+- name: Apply Rustfs httpRoute manifest
+  kubernetes.core.k8s:
+      state: present
+      src: "{{ work_dir }}/httproute.yml"
+
+- name: Copy Rustfs secret to observability namespace
+  include_tasks: "{{ playbook_dir }}/shared/tasks/copy-secret.yml"
+  vars:
+      secret_name: rustfs-auth
+      current_namespace: storage
+      target_namespace: observability
+
+- name: Create necessary buckets
+  include_tasks: "{{ role_path }}/tasks/buckets.yml"

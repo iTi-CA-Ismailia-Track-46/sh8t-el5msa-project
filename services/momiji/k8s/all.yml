@@ -1,0 +1,204 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: momiji
+  namespace: sh8t-el5msa
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: momiji-build
+  namespace: build-pipeline
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "watch", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: momiji-build
+  namespace: build-pipeline
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: momiji-build
+subjects:
+  - kind: ServiceAccount
+    name: momiji
+    namespace: sh8t-el5msa
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: momiji-apps
+  namespace: apps
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["create", "get", "list", "watch", "patch", "update", "delete"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["create", "get", "list", "watch", "patch", "update", "delete"]
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["httproutes"]
+    verbs: ["create", "get", "list", "watch", "patch", "update", "delete"]
+  - apiGroups: ["elasti.truefoundry.com"]
+    resources: ["elastiservices"]
+    verbs: ["create", "get", "list", "watch", "patch", "update", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: momiji-apps
+  namespace: apps
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: momiji-apps
+subjects:
+  - kind: ServiceAccount
+    name: momiji
+    namespace: sh8t-el5msa
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: momiji-databases
+  namespace: databases
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["postgres-db-secret", "mysql-db-secret"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    resourceNames: ["postgres-db-0", "mysql-db-0"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    resourceNames: ["postgres-db-0", "mysql-db-0"]
+    verbs: ["create", "get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: momiji-databases
+  namespace: databases
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: momiji-databases
+subjects:
+  - kind: ServiceAccount
+    name: momiji
+    namespace: sh8t-el5msa
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: momiji-config
+  namespace: sh8t-el5msa
+data:
+  RUST_LOG: "info"
+  APP_PORT: "6969"
+  REGISTRY_URL: "zot.registry.svc.cluster.local:5000"
+  REGISTRY_CA_PATH: "/etc/ssl/custom-certs/tls.crt"
+  BUILD_NAMESPACE: "build-pipeline"
+  MAX_BUILD_SECONDS: "300"
+  DEPLOYMENT_WAIT_TIMEOUT: "300"
+  APPS_NAMESPACE: "apps"
+  UPDATE_DEPLOYMENT_URL: "http://crud.sh8t-el5msa.svc.cluster.local/internal/apps/deployments/status"
+  GITHUB_TOKEN_URL: "http://github.sh8t-el5msa.svc.cluster.local/internal/github/token"
+  BASE_DOMAIN_NAME: "sh8t-el5msa.opik.net"
+  MINIO_SERVER_URL: "http://rustfs-svc.storage.svc.cluster.local:9000"
+  ELASTISERVICE_PROM_URL: "http://victoriametrics.observability.svc.cluster.local:8428"
+  ELASTISERVICE_COOLDOWN_PERIOD: "300"
+  DB_POSTGRES_POD_NAME: "postgres-db-0"
+  DB_POSTGRES_SECRET_NAME: "postgres-db-secret"
+  DB_MYSQL_POD_NAME: "mysql-db-0"
+  DB_MYSQL_SECRET_NAME: "mysql-db-secret"
+  DB_DEPLOY_NAMESPACE: "databases"
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: momiji-minio-secret
+  namespace: sh8t-el5msa
+spec:
+  encryptedData:
+    MINIO_ACCESS_KEY: AgAOzsyIhXNFNn/9eZV/k3Qlg+NWl1lna0otFF6OAdLxW5iBRo3IijsQHpbYkEYwaf3cNLBn/FqY5yo084XsWbqYOg9YaqmZRtFgezwAeJ6rt+Aq7VsJOH92nXZA6lC5sWhu220sC5jQA+RVxWb8oCRdWrRkTtctkhZZDG/bTuztlr6b9nqdv3nyJQHMUPRvNljBBqDu5MzVNng6G5q6jrb23SUadlbEb2XSe70tuiJLxzOJO+7LRTWbdFh2xxAy9UXa6bv+IxLC0Xq4JBwIXfP89rCMa15rrgkVF4+4PmyLGfFwz3uKr93IOIjT+Qv2/UtQrGdrtK5GeOxVB/Ja15LYFYTjcVogqSarUMm9DhkVhA+FJ2PotmPzGmEV1dTUHXAP1NjpeK+xJwNBcU0N4FqbEqyOz9HFS0lHrKSmBguwA/5n4spn4+e2cGtonqOul/rUyZ6NMWO0kwGbe519zZijURJnVDRf0x0A7+l5xOpjnYjjHaoe/jSbK3UNz8hCzHJ1VedW96o4MNe+l7PUQ4dwV9XRkGKU5Hgtpfy7ZbpnIGhvgTTk0Koka41MoFA/SEl1toAhox0fOAc6RdcO+6BqyVzLe3zudgdg84lcY05FdjTWx94mX6Fok6LiV2GDjFMe9SSmi/dLUxP1QMRIy0pSYnzIPjhIzs8kbQJDvvp44CF76WPebVJrRKgqeoY0U6vVYaHYJiEXIh3w7ELhSojx
+    MINIO_SECRET_KEY: AgA9i8oCaZkLJle4bsf9UWACeQ6Wv15BWZtZK1YiBNLdJH1mJRc9+XWbXDRHPmnFsS9j07IeQDtiPkcdJAIF0zCxNp3yvw3XHcQfNAfMlrKGZGeVYJ1sDhQBa6llMTbCOiWUIXG4Bny7TdxAzV9wdV5NTweblYIAwJ22eNalttgObJj+AS6+G+1swxV4hZnLbo6dJrq50jOJYLxcxy9QNbky/rVXpWw2Rcq1kl1AgOVOjiS5O/5vxkwioN4Rx4xVhiyqNWQq0YA94a4J4kBwxsaFxHOJmr029ReJ0tsklc0U+aUnMkDVYbzK4q7f8UIigKVZvF/Cuhb666En8BSMNfgFNx3N+aWl541EKXdnwOmnmLwJV7kvHYML0h/d0g/By2ko982l3g0+Km0dqY6/RbnfOBdRzHgihH4kawvHkH87gMBWIh2qhNHftDJjVT1CDgaFlh74KJHvu4ps0X5FgDJFYQRBOjzMebUscz3BJ/fIJnP0SS8UoqoEq9WEqaNXhSuO9zRYYQVZ4MZYGZvjNJ0b5ZkKpVnCZ0J5E5Jc2PD0cGqd3XJ73SMYF6fYzMa54EMO35GJZp/5lium5sULUmkK3molRk98VNiBohGTsxkSiVgWXd2zdZ2gZ2fdlQhE4SoXjOxKZIE086Mkp2byXYEMyPR6hEMVoAjAXBztgOCXVk9rw2nZfPEc3zuNMDdKbDiau6VMEHxz4vYL5N2iEzGS
+  template:
+    metadata:
+      name: momiji-minio-secret
+      namespace: sh8t-el5msa
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: momiji
+  namespace: sh8t-el5msa
+  annotations:
+    reloader.stakater.com/auto: "true"
+  labels:
+    app: momiji
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: momiji
+  template:
+    metadata:
+      labels:
+        app: momiji
+    spec:
+      serviceAccountName: momiji
+      containers:
+        - name: momiji
+          image: zot.registry.svc.cluster.local:5000/sh8t-el5msa/momiji:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 6969
+              name: http
+          envFrom:
+            - configMapRef:
+                name: momiji-config
+            - secretRef:
+                name: momiji-minio-secret
+          volumeMounts:
+            - name: zot-ca-volume
+              mountPath: "/etc/ssl/custom-certs"
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      volumes:
+        - name: zot-ca-volume
+          secret:
+            secretName: iti-ca-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: momiji
+  namespace: sh8t-el5msa
+  labels:
+    app: momiji
+spec:
+  selector:
+    app: momiji
+  ports:
+    - name: http
+      port: 80
+      targetPort: 6969
+      protocol: TCP

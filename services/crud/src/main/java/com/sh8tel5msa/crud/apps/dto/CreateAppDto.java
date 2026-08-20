@@ -2,7 +2,7 @@ package com.sh8tel5msa.crud.apps.dto;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.sh8tel5msa.crud.apps.AppType;
-import com.sh8tel5msa.crud.common.pipeline.AppConfig;
+import com.sh8tel5msa.crud.common.momiji.AppConfig;
 import com.sh8tel5msa.crud.common.validation.ValidName;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;

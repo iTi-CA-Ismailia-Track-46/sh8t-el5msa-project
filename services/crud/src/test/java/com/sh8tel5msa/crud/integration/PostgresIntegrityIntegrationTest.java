@@ -17,7 +17,7 @@ import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentRepository;
 import com.sh8tel5msa.crud.apps.deployments.TriggerType;
 import com.sh8tel5msa.crud.apps.dto.CreateAppDto;
-import com.sh8tel5msa.crud.common.pipeline.AppConfig;
+import com.sh8tel5msa.crud.common.momiji.AppConfig;
 import com.sh8tel5msa.crud.databases.DatabaseInstance;
 import com.sh8tel5msa.crud.databases.DatabaseRepository;
 import com.sh8tel5msa.crud.github.GitHubService;

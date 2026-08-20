@@ -7,7 +7,8 @@ import com.sh8tel5msa.crud.apps.dto.DeploymentDto;
 import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
 import com.sh8tel5msa.crud.apps.dto.UpdateAppDto;
 import com.sh8tel5msa.crud.apps.envvars.EnvVar;
-import com.sh8tel5msa.crud.common.pipeline.AppConfig;
+import com.sh8tel5msa.crud.common.momiji.AppConfig;
+
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;

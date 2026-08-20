@@ -40,6 +40,7 @@
 	import { resolve } from '$app/paths';
 
 	let { data } = $props();
+	const appId = page.params.id;
 
 	let polledAppOverrides = $state<Partial<typeof data.details.app>>({});
 	let polledDeploymentOverrides = $state<Partial<typeof data.details.deployment>>({});
@@ -92,7 +93,6 @@
 	let lastStatus: components['schemas']['DeploymentDto']['status'] | undefined = undefined;
 
 	const pollAppStatus = async () => {
-		const appId = page.params.id;
 		if (!appId || !data.details) return;
 
 		try {
@@ -141,7 +141,6 @@
 	});
 
 	const onRedeploy = async () => {
-		const appId = page.params.id;
 		if (!appId) {
 			toast.error('Missing app id');
 			return;
@@ -164,7 +163,6 @@
 	};
 
 	const onSsh = async () => {
-		const appId = page.params.id;
 		if (!appId) {
 			toast.error('Missing app id');
 			return;
@@ -420,6 +418,7 @@
 							<BookOpen class="mr-2 h-4 w-4 text-muted-foreground" />
 							Logs
 						</Button>
+
 						{#if details.app.appType !== 'STATIC'}
 							<Button
 								variant="outline"

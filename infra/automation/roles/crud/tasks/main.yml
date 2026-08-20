@@ -1,0 +1,78 @@
+- name: Seal crud secrets
+  include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
+  vars:
+      secret: "{{ secret_item.secret_value }}"
+      sealed_secret_namespace: sh8t-el5msa
+      sealed_secret_name: crud-secrets
+      output_var: "{{ secret_item.output_name }}"
+  loop:
+      - secret_value: "{{ vault_crud_encryption_key }}"
+        output_name: sealed_crud_encryption_key
+      - secret_value: "{{ vault_spring_datasource_password }}"
+        output_name: sealed_spring_datasource_password
+      - secret_value: "{{ vault_spring_datasource_username }}"
+        output_name: sealed_spring_datasource_username
+  loop_control:
+      loop_var: secret_item
+  no_log: true
+
+- name: Create crud SealedSecret
+  kubernetes.core.k8s:
+      state: present
+      template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
+  vars:
+      sealed_secret_name: crud-secrets
+      secret_namespace: sh8t-el5msa
+      encrypted_data:
+          ENCRYPTION_KEY: "{{ sealed_crud_encryption_key.stdout }}"
+          SPRING_DATASOURCE_PASSWORD: "{{ sealed_spring_datasource_password.stdout }}"
+          SPRING_DATASOURCE_USERNAME: "{{ sealed_spring_datasource_username.stdout }}"
+
+- name: Seal crud db secrets
+  include_tasks: "{{ playbook_dir }}/shared/tasks/kubeseal.yml"
+  vars:
+      secret: "{{ secret_item.secret_value }}"
+      sealed_secret_namespace: sh8t-el5msa
+      sealed_secret_name: postgres-credentials
+      output_var: "{{ secret_item.output_name }}"
+  loop:
+      - secret_value: "{{ vault_crud_db }}"
+        output_name: sealed_crud_db
+      - secret_value: "{{ vault_spring_datasource_username }}"
+        output_name: sealed_crud_db_username
+      - secret_value: "{{ vault_spring_datasource_password }}"
+        output_name: sealed_crud_db_password
+  loop_control:
+      loop_var: secret_item
+  no_log: true
+
+- name: Create crud db SealedSecret
+  kubernetes.core.k8s:
+      state: present
+      template: "{{ playbook_dir }}/shared/templates/sealed-secret.yml"
+  vars:
+      sealed_secret_name: postgres-credentials
+      secret_namespace: sh8t-el5msa
+      encrypted_data:
+          POSTGRES_DB: "{{ sealed_crud_db.stdout }}"
+          POSTGRES_USER: "{{ sealed_crud_db_username.stdout }}"
+          POSTGRES_PASSWORD: "{{ sealed_crud_db_password.stdout }}"
+
+- name: Build and push crud
+  include_tasks: "{{ playbook_dir }}/shared/tasks/build-and-push.yml"
+  vars:
+      app_name: "crud"
+      git_repo_url: "https://{{ vault_git_token }}@github.com/iTi-CA-Ismailia-Track-46/sh8t-el5msa-project.git"
+      root_directory: "services/crud"
+      reference: "master"
+      registry_url: "zot.registry.svc.cluster.local:5000"
+
+- name: Apply service manifests
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+      search_dir: "{{ sh8t_el5msa_dir }}/services/crud/k8s"
+
+- name: Apply service database manifests
+  include_tasks: "{{ playbook_dir }}/shared/tasks/apply-manifests.yml"
+  vars:
+      search_dir: "{{ sh8t_el5msa_dir }}/services/crud/k8s/db"

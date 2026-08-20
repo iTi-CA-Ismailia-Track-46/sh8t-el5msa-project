@@ -1,0 +1,68 @@
+- name: Install common packages
+  apt:
+      name: "{{ item }}"
+      state: present
+  loop:
+      - python3-kubernetes
+      - git
+      - btop
+      - htop
+      - tree
+      - haproxy
+      - podman
+      - gpg # gVisor
+      - ca-certificates # >
+
+- name: Configure kernel parameters for inotify
+  ansible.posix.sysctl:
+      name: "{{ inotify.key }}"
+      value: "{{ inotify.value }}"
+      state: present
+      reload: yes
+  loop:
+      - key: "fs.inotify.max_user_instances"
+        value: "1024"
+      - key: "fs.inotify.max_user_watches"
+        value: "524288"
+  loop_control:
+      loop_var: inotify
+
+- name: clone sh8t-el5msa project
+  git:
+      repo: "https://{{ vault_git_token }}@github.com/iTi-CA-Ismailia-Track-46/sh8t-el5msa-project.git"
+      dest: /tmp/sh8t-el5msa-project
+      version: master
+  no_log: true
+
+- name: Download and install Helm
+  block:
+      - name: Download Helm installation script
+        ansible.builtin.get_url:
+            url: https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+            dest: /tmp/get_helm.sh
+            mode: "0700"
+
+      - name: Execute Helm installation script
+        ansible.builtin.command: /tmp/get_helm.sh
+        register: helm_install_result
+        changed_when: "'is already installed' not in helm_install_result.stdout"
+
+- name: Create namespaces
+  kubernetes.core.k8s:
+      state: present
+      definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+              name: "{{ item }}"
+  loop:
+      - sh8t-el5msa
+      - envoy-gateway-system
+      - cert-manager
+      - registry
+      - elasti
+      - build-pipeline
+      - apps
+      - storage
+      - databases
+      - observability

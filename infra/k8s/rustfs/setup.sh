@@ -11,3 +11,5 @@ helm upgrade --install rustfs rustfs/rustfs --namespace storage -f config.yml
 
 kubectl apply -f httproute.yml
 kubectl apply -f rustfs-auth-sealed.yml
+
+# Testing pipeline

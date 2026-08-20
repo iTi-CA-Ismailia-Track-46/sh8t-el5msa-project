@@ -10,3 +10,4 @@ spec:
     kind: ClusterIssuer
   dnsNames:
     - "*.sh8t-el5msa.opik.net"
+    - "*.internal.sh8t-el5msa.opik.net"

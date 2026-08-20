@@ -1,5 +1,7 @@
 package com.sh8tel5msa.crud.github;
 
+import com.sh8tel5msa.crud.github.dto.InternalGithubReportPost200Response;
+import com.sh8tel5msa.crud.github.dto.InternalGithubReportPostRequest;
 import com.sh8tel5msa.crud.github.dto.InternalGithubRepositoriesGet200Response;
 import com.sh8tel5msa.crud.github.dto.InternalGithubUserGet200Response;
 import com.sh8tel5msa.crud.github.dto.InternalGithubVerifyPost200Response;
@@ -32,5 +34,11 @@ public interface GitHubService {
     ResponseEntity<InternalGithubUserGet200Response> getUser(
         @RequestHeader("x-correlation-id") String correlationId,
         @RequestParam(name = "installationId") String installationId
+    );
+
+    @PostExchange("/internal/github/report")
+    ResponseEntity<InternalGithubReportPost200Response> submitReport(
+        @RequestHeader("x-correlation-id") String correlationId,
+        @RequestBody InternalGithubReportPostRequest request
     );
 }
