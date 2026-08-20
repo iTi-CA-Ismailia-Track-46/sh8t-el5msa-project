@@ -130,9 +130,7 @@
 				>Understanding the platform mission and core technical capabilities.</CardDescription
 			>
 		</CardHeader>
-		<CardContent
-			class="space-y-3 text-sm leading-relaxed text-muted-foreground/90"
-		>
+		<CardContent class="space-y-3 text-sm leading-relaxed text-muted-foreground/90">
 			<p>
 				Sh8t El5msa is a developer-centric internal container orchestration portal designed to
 				streamline Kubernetes workflows. It bridges the gap between raw git codebases and running

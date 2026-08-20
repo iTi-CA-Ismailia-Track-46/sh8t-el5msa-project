@@ -58,40 +58,89 @@
 					</thead>
 					<tbody class="divide-y divide-border/40 font-mono text-[13.5px]">
 						<tr class="hover:bg-muted/10">
-							<td class="px-4 py-3.5 font-sans font-medium text-foreground">Build Job OOMKilled / CrashLoop</td>
-							<td class="px-4 py-3.5 text-muted-foreground font-sans">Large artifact compilation or memory exhaustion</td>
-							<td class="px-4 py-3.5"><Badge variant="outline" class="font-mono text-xs">build-pipeline</Badge></td>
-							<td class="px-4 py-3.5 font-sans text-primary"><a href="#runbook-kaniko" class="hover:underline">SRE-01: Kaniko Scaling</a></td>
+							<td class="px-4 py-3.5 font-sans font-medium text-foreground"
+								>Build Job OOMKilled / CrashLoop</td
+							>
+							<td class="px-4 py-3.5 font-sans text-muted-foreground"
+								>Large artifact compilation or memory exhaustion</td
+							>
+							<td class="px-4 py-3.5"
+								><Badge variant="outline" class="font-mono text-xs">build-pipeline</Badge></td
+							>
+							<td class="px-4 py-3.5 font-sans text-primary"
+								><a href="#runbook-kaniko" class="hover:underline">SRE-01: Kaniko Scaling</a></td
+							>
 						</tr>
 						<tr class="hover:bg-muted/10">
-							<td class="px-4 py-3.5 font-sans font-medium text-foreground">Gateway 503 Service Unavailable</td>
-							<td class="px-4 py-3.5 text-muted-foreground font-sans">App cold-start delay or readiness probe timeout</td>
-							<td class="px-4 py-3.5"><Badge variant="outline" class="font-mono text-xs">envoy-gateway-system</Badge></td>
-							<td class="px-4 py-3.5 font-sans text-primary"><a href="#runbook-gateway" class="hover:underline">SRE-02: Gateway Retries</a></td>
+							<td class="px-4 py-3.5 font-sans font-medium text-foreground"
+								>Gateway 503 Service Unavailable</td
+							>
+							<td class="px-4 py-3.5 font-sans text-muted-foreground"
+								>App cold-start delay or readiness probe timeout</td
+							>
+							<td class="px-4 py-3.5"
+								><Badge variant="outline" class="font-mono text-xs">envoy-gateway-system</Badge></td
+							>
+							<td class="px-4 py-3.5 font-sans text-primary"
+								><a href="#runbook-gateway" class="hover:underline">SRE-02: Gateway Retries</a></td
+							>
 						</tr>
 						<tr class="hover:bg-muted/10">
-							<td class="px-4 py-3.5 font-sans font-medium text-foreground">Postgres Connection Pool Exhaustion</td>
-							<td class="px-4 py-3.5 text-muted-foreground font-sans">Too many concurrent student database connections</td>
-							<td class="px-4 py-3.5"><Badge variant="outline" class="font-mono text-xs">databases</Badge></td>
-							<td class="px-4 py-3.5 font-sans text-primary"><a href="#runbook-databases" class="hover:underline">SRE-03: DB Recovery</a></td>
+							<td class="px-4 py-3.5 font-sans font-medium text-foreground"
+								>Postgres Connection Pool Exhaustion</td
+							>
+							<td class="px-4 py-3.5 font-sans text-muted-foreground"
+								>Too many concurrent student database connections</td
+							>
+							<td class="px-4 py-3.5"
+								><Badge variant="outline" class="font-mono text-xs">databases</Badge></td
+							>
+							<td class="px-4 py-3.5 font-sans text-primary"
+								><a href="#runbook-databases" class="hover:underline">SRE-03: DB Recovery</a></td
+							>
 						</tr>
 						<tr class="hover:bg-muted/10">
-							<td class="px-4 py-3.5 font-sans font-medium text-foreground">SealedSecret Decryption Failure</td>
-							<td class="px-4 py-3.5 text-muted-foreground font-sans">Missing or rotated private master key after cluster reinstall</td>
-							<td class="px-4 py-3.5"><Badge variant="outline" class="font-mono text-xs">kube-system</Badge></td>
-							<td class="px-4 py-3.5 font-sans text-primary"><a href="#runbook-secrets" class="hover:underline">SRE-04: Master Key Restore</a></td>
+							<td class="px-4 py-3.5 font-sans font-medium text-foreground"
+								>SealedSecret Decryption Failure</td
+							>
+							<td class="px-4 py-3.5 font-sans text-muted-foreground"
+								>Missing or rotated private master key after cluster reinstall</td
+							>
+							<td class="px-4 py-3.5"
+								><Badge variant="outline" class="font-mono text-xs">kube-system</Badge></td
+							>
+							<td class="px-4 py-3.5 font-sans text-primary"
+								><a href="#runbook-secrets" class="hover:underline">SRE-04: Master Key Restore</a
+								></td
+							>
 						</tr>
 						<tr class="hover:bg-muted/10">
-							<td class="px-4 py-3.5 font-sans font-medium text-foreground">Zot Registry Disk Full</td>
-							<td class="px-4 py-3.5 text-muted-foreground font-sans">Unpruned ephemeral image layers from historical builds</td>
-							<td class="px-4 py-3.5"><Badge variant="outline" class="font-mono text-xs">registry</Badge></td>
-							<td class="px-4 py-3.5 font-sans text-primary"><a href="#runbook-zot" class="hover:underline">SRE-05: Layer GC</a></td>
+							<td class="px-4 py-3.5 font-sans font-medium text-foreground"
+								>Zot Registry Disk Full</td
+							>
+							<td class="px-4 py-3.5 font-sans text-muted-foreground"
+								>Unpruned ephemeral image layers from historical builds</td
+							>
+							<td class="px-4 py-3.5"
+								><Badge variant="outline" class="font-mono text-xs">registry</Badge></td
+							>
+							<td class="px-4 py-3.5 font-sans text-primary"
+								><a href="#runbook-zot" class="hover:underline">SRE-05: Layer GC</a></td
+							>
 						</tr>
 						<tr class="hover:bg-muted/10">
-							<td class="px-4 py-3.5 font-sans font-medium text-foreground">Terminal Disconnect (Codes 4401/4403/4429)</td>
-							<td class="px-4 py-3.5 text-muted-foreground font-sans">Expired JWT, denylisted namespace, or session limit reached</td>
-							<td class="px-4 py-3.5"><Badge variant="outline" class="font-mono text-xs">sh8t-el5msa</Badge></td>
-							<td class="px-4 py-3.5 font-sans text-primary"><a href="#runbook-terminal" class="hover:underline">SRE-06: TTY Triage</a></td>
+							<td class="px-4 py-3.5 font-sans font-medium text-foreground"
+								>Terminal Disconnect (Codes 4401/4403/4429)</td
+							>
+							<td class="px-4 py-3.5 font-sans text-muted-foreground"
+								>Expired JWT, denylisted namespace, or session limit reached</td
+							>
+							<td class="px-4 py-3.5"
+								><Badge variant="outline" class="font-mono text-xs">sh8t-el5msa</Badge></td
+							>
+							<td class="px-4 py-3.5 font-sans text-primary"
+								><a href="#runbook-terminal" class="hover:underline">SRE-06: TTY Triage</a></td
+							>
 						</tr>
 					</tbody>
 				</table>
@@ -243,9 +292,7 @@
 			<CardHeader class="space-y-2">
 				<div class="flex items-center gap-2">
 					<Badge class="bg-amber-500/10 text-amber-500 dark:bg-amber-500/20">Runbook SRE-05</Badge>
-					<span class="text-xs font-semibold text-muted-foreground uppercase"
-						>OCI Registry</span
-					>
+					<span class="text-xs font-semibold text-muted-foreground uppercase">OCI Registry</span>
 				</div>
 				<CardTitle class="text-xl font-bold text-foreground"
 					>Zot Container Registry Storage & Layer Garbage Collection</CardTitle
@@ -253,7 +300,8 @@
 			</CardHeader>
 			<CardContent class="space-y-4 text-base leading-relaxed text-muted-foreground/90">
 				<p>
-					The internal Zot registry in the <code>registry</code> namespace stores compiled Kaniko application images. To inspect disk usage and prune orphan layers:
+					The internal Zot registry in the <code>registry</code> namespace stores compiled Kaniko application
+					images. To inspect disk usage and prune orphan layers:
 				</p>
 				<div
 					class="rounded-lg border border-border/40 bg-muted/20 p-4 font-mono text-xs text-foreground"
@@ -283,17 +331,23 @@
 			</CardHeader>
 			<CardContent class="space-y-4 text-base leading-relaxed text-muted-foreground/90">
 				<p>
-					When browser xterm.js sessions disconnect abruptly, examine the custom WebSocket close code:
+					When browser xterm.js sessions disconnect abruptly, examine the custom WebSocket close
+					code:
 				</p>
 				<ul class="list-disc space-y-2 pl-6">
 					<li>
-						<strong>Code 4401 (Unauthorized):</strong> The session JWT expired or its unique <code>jti</code> claim was already consumed. Re-request a terminal session token from the dashboard.
+						<strong>Code 4401 (Unauthorized):</strong> The session JWT expired or its unique
+						<code>jti</code> claim was already consumed. Re-request a terminal session token from the
+						dashboard.
 					</li>
 					<li>
-						<strong>Code 4403 (Forbidden):</strong> The user attempted to attach to a protected namespace (e.g. <code>sh8t-el5msa</code>, <code>kube-system</code>). Terminal access is strictly permitted only in <code>apps</code>.
+						<strong>Code 4403 (Forbidden):</strong> The user attempted to attach to a protected
+						namespace (e.g. <code>sh8t-el5msa</code>, <code>kube-system</code>). Terminal access is
+						strictly permitted only in <code>apps</code>.
 					</li>
 					<li>
-						<strong>Code 4429 (Too Many Requests):</strong> The user exceeded the 2 concurrent session limit. Terminate an existing active terminal tab before opening a new one.
+						<strong>Code 4429 (Too Many Requests):</strong> The user exceeded the 2 concurrent session
+						limit. Terminate an existing active terminal tab before opening a new one.
 					</li>
 				</ul>
 			</CardContent>

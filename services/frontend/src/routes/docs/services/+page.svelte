@@ -45,9 +45,7 @@
 				>
 			</div>
 		</CardHeader>
-		<CardContent
-			class="space-y-4 text-sm leading-relaxed text-muted-foreground/90"
-		>
+		<CardContent class="space-y-4 text-sm leading-relaxed text-muted-foreground/90">
 			<p>
 				Communicates with PostgreSQL to store app manifests, environment configurations, and
 				deployment history. Incorporates custom Spring Security interceptor filters to validate

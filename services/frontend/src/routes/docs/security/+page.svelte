@@ -23,8 +23,8 @@
 			Security & Sandboxing Architecture
 		</h1>
 		<p class="max-w-4xl text-base leading-relaxed text-muted-foreground/90">
-			Technical breakdown of container isolation, virtualization boundaries, network policies,
-			and cryptographic secret management across the platform.
+			Technical breakdown of container isolation, virtualization boundaries, network policies, and
+			cryptographic secret management across the platform.
 		</p>
 	</div>
 
@@ -37,7 +37,9 @@
 				<ShieldCheck class="h-5 w-5 text-emerald-500" />
 			</div>
 			<div class="flex flex-col">
-				<CardTitle class="text-lg font-bold text-foreground">Defense-in-Depth Isolation Model</CardTitle>
+				<CardTitle class="text-lg font-bold text-foreground"
+					>Defense-in-Depth Isolation Model</CardTitle
+				>
 				<CardDescription class="text-sm text-muted-foreground/80">
 					How the platform protects host infrastructure and isolates student/user workloads.
 				</CardDescription>

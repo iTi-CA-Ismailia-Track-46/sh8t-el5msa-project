@@ -24,7 +24,8 @@
 			API Reference & Contracts
 		</h1>
 		<p class="max-w-4xl text-base leading-relaxed text-muted-foreground/90">
-			Machine-readable specifications, interactive Scalar/Swagger UI documentation links, and standardized error taxonomies across all platform microservices.
+			Machine-readable specifications, interactive Scalar/Swagger UI documentation links, and
+			standardized error taxonomies across all platform microservices.
 		</p>
 	</div>
 
