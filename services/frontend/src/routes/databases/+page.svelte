@@ -18,7 +18,7 @@
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { getRelativeTime } from '$lib/utils/time';
 	import { toast } from 'svelte-sonner';
-	import { Check, Copy, Database, Plus, Trash2, Code2, Key } from 'lucide-svelte';
+	import { Check, Copy, Database, Plus, Trash2 } from 'lucide-svelte';
 	import type { components } from '$lib/types/generated';
 	import { showApiErrorToast } from '$lib/utils/toast.js';
 	import * as Dialog from '$lib/components/ui/dialog';

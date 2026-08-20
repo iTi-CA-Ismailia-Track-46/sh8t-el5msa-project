@@ -7,22 +7,7 @@
 		CardTitle
 	} from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
-	import {
-		CheckCircle2,
-		Terminal,
-		ArrowRight,
-		Info,
-		FileText,
-		PlayCircle,
-		Globe,
-		Box,
-		Database,
-		HelpCircle,
-		Code2,
-		RefreshCw,
-		Network,
-		Layers
-	} from 'lucide-svelte';
+	import { CheckCircle2, PlayCircle, Globe, Box, Database, HelpCircle } from 'lucide-svelte';
 </script>
 
 <svelte:head>
