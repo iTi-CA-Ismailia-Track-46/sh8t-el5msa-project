@@ -15,36 +15,36 @@
 
 ```mermaid
 graph TD
-    User[Developer / Browser] -->|HTTPS / WSS| Ingress[Envoy Gateway API / NodePort]
+    User["Developer / Browser"] -->|HTTPS / WSS| Ingress["Envoy Gateway API / NodePort"]
     
     subgraph Frontend & User Control Plane
-        Ingress --> FE[SvelteKit 5 Dashboard]
-        FE -->|REST API| CRUD[CRUD Service (Spring Boot 3 / Java 25)]
-        CRUD --> DB[(PostgreSQL StatefulSet)]
-        FE -->|WSS /terminal| Terminal[Terminal Service (Bun / Hono / Node-WS)]
+        Ingress --> FE["SvelteKit 5 Dashboard"]
+        FE -->|REST API| CRUD["CRUD Service (Spring Boot 3 / Java 25)"]
+        CRUD --> DB[("PostgreSQL StatefulSet")]
+        FE -->|WSS /terminal| Terminal["Terminal Service (Bun / Hono / Node-WS)"]
     end
 
     subgraph Security & External Ingress
-        GHWebhooks[GitHub Push Events] --> Ingress
-        Ingress --> GHService[GitHub Service (Bun / Hono)]
+        GHWebhooks["GitHub Push Events"] --> Ingress
+        Ingress --> GHService["GitHub Service (Bun / Hono)"]
         GHService -->|Verify & Trigger| CRUD
-        CRUD -->|Auth Verification| Auth[Auth Service (Go)]
-        Auth -->|Identity Scraper| ITI[apps.iti.gov.eg]
+        CRUD -->|Auth Verification| Auth["Auth Service (Go)"]
+        Auth -->|Identity Scraper| ITI["apps.iti.gov.eg"]
     end
 
     subgraph Kubernetes Execution Engine
-        CRUD -->|POST /deploy| Momiji[Momiji Engine (Rust / Axum)]
-        Momiji -->|Spawn Kaniko Jobs| BuildNS[Namespace: build-pipeline]
-        BuildNS -->|Push Images| Zot[Zot Container Registry]
-        Momiji -->|Deploy Workloads| AppNS[Namespace: apps (gVisor runsc)]
-        Momiji -->|Upload Static Assets| S3[MinIO Object Storage]
-        Momiji -->|Exec SQL DDL| DBAdmin[DB Admin Pods (Postgres/MySQL)]
+        CRUD -->|POST /deploy| Momiji["Momiji Engine (Rust / Axum)"]
+        Momiji -->|Spawn Kaniko Jobs| BuildNS["Namespace: build-pipeline"]
+        BuildNS -->|Push Images| Zot["Zot Container Registry"]
+        Momiji -->|Deploy Workloads| AppNS["Namespace: apps (gVisor runsc)"]
+        Momiji -->|Upload Static Assets| S3["MinIO Object Storage"]
+        Momiji -->|Exec SQL DDL| DBAdmin["DB Admin Pods (Postgres/MySQL)"]
     end
 
     subgraph Unified Observability Plane
-        AppNS & BuildNS -->|Pod Logs & cAdvisor Metrics| Alloy[Grafana Alloy Agent]
-        Alloy -->|Push Logs (200ms batch)| Loki[(Grafana Loki)]
-        Alloy -->|Push Metrics| VM[(VictoriaMetrics)]
+        AppNS & BuildNS -->|Pod Logs & cAdvisor Metrics| Alloy["Grafana Alloy Agent"]
+        Alloy -->|"Push Logs (200ms batch)"| Loki[("Grafana Loki")]
+        Alloy -->|Push Metrics| VM[("VictoriaMetrics")]
         CRUD -->|Query Logs| Loki
         CRUD -->|Query Metrics| VM
     end
