@@ -1,4 +1,4 @@
-# 🔐 Auth Service (Authentication & Token Provider)
+# Auth Service (Authentication & Token Provider)
 
 Auth is the security gatekeeper of the platform. Written in Go using the `go-chi` router, it is responsible for validating user credentials, interfacing with the external `.NET` Student portal, and issuing/refreshing JWT (JSON Web Tokens) to secure microservice communication.
 

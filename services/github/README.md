@@ -1,4 +1,4 @@
-# 🐙 GitHub Service (Integration & Webhooks Provider)
+# GitHub Service (Integration & Webhooks Provider)
 
 This service manages integration between the platform and GitHub Apps. Written in TypeScript and running on the Bun runtime using Hono and `@octokit`, it verifies repository access, fetches listings, generates scoped installation access tokens, and handles push webhooks to trigger automated pipeline runs.
 

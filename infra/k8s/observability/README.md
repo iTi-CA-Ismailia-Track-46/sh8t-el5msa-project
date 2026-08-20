@@ -100,7 +100,7 @@ curl -G 'http://localhost:3100/loki/api/v1/query' \
 
 # Query with time range (last 5 minutes)
 curl -G 'http://localhost:3100/loki/api/v1/query_range' \
-  --data-urlencode 'query={namespace="pipeline"}' \
+  --data-urlencode 'query={namespace="build-pipeline"}' \
   --data-urlencode 'start='"$(date -u -d '5 minutes ago' +%s)000000000" \
   --data-urlencode 'end='"$(date -u +%s)000000000"
 ```
@@ -122,7 +122,7 @@ curl -G 'http://localhost:3100/loki/api/v1/query_range' \
 - **Image:** `grafana/alloy:v1.0.0`
 - **Mode:** DaemonSet (runs on single node)
 - **Discovery:** Kubernetes API service discovery
-- **Monitored Namespaces:** sh8t-el5msa, storage, registry
+- **Monitored Namespaces:** sh8t-el5msa, storage, registry, apps, build-pipeline, observability
 - **Log Parsing:**
   - CRI format extraction
   - JSON structured log parsing
@@ -454,19 +454,19 @@ For your platform services:
 
 ```promql
 # CRUD API CPU usage
-sum(rate(container_cpu_usage_seconds_total{deployment="crud-api", namespace="apps"}[5m]))
+sum(rate(container_cpu_usage_seconds_total{deployment="crud", namespace="sh8t-el5msa"}[5m]))
 
-# Pipeline Service memory
-sum(container_memory_working_set_bytes{deployment="pipeline-service", namespace="pipeline"})
+# Momiji Pipeline Service memory
+sum(container_memory_working_set_bytes{deployment="pipeline", namespace="sh8t-el5msa"})
 
 # Webhook Service network traffic
 sum(
-  rate(container_network_receive_bytes_total{deployment="webhook-service", namespace="apps"}[5m]) +
-  rate(container_network_transmit_bytes_total{deployment="webhook-service", namespace="apps"}[5m])
+  rate(container_network_receive_bytes_total{deployment="github", namespace="sh8t-el5msa"}[5m]) +
+  rate(container_network_transmit_bytes_total{deployment="github", namespace="sh8t-el5msa"}[5m])
 )
 
 # Auth Service pods
-count(kube_pod_info{namespace="auth"})
+count(kube_pod_info{namespace="sh8t-el5msa"})
 ```
 
 ## Exposing Custom Metrics from Your Services

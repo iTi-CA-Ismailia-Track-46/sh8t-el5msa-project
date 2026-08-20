@@ -1,4 +1,4 @@
-# 🧠 CRUD Service (Core Platform Orchestrator)
+# CRUD Service (Core Platform Orchestrator)
 
 The CRUD service is the central brain of the platform. Written in Java using Spring Boot, it coordinates resource creation, configures environments, manages user credentials and repository listings, and reconciles state with external services. It serves as the primary API backend for the SvelteKit-based frontend dashboard.
 

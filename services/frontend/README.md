@@ -1,4 +1,4 @@
-# 🌐 SvelteKit Frontend (Developer Dashboard)
+# SvelteKit Frontend (Developer Dashboard)
 
 This service is the user dashboard console of the platform. Built using Svelte 5, SvelteKit 2, styled with Tailwind CSS v4, and utilizing Shadcn-Svelte components, it runs on the Bun runtime for fast build and render performance.
 

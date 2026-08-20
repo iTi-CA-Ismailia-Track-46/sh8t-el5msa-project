@@ -1,4 +1,4 @@
-# 🖥️ Terminal Service (Kubernetes Pod Exec Gateway)
+# Terminal Service (Kubernetes Pod Exec Gateway)
 
 The Terminal service is an interactive WebSocket gateway. Written in TypeScript and running on the Bun runtime using Hono's native WebSocket helper (`hono/bun`), it allows users to securely attach shell terminal sessions (e.g. bash, sh) directly to running pod containers in the Kubernetes cluster using the `@kubernetes/client-node` API client.
 
@@ -48,7 +48,7 @@ sequenceDiagram
 
 ## Key Features & Security Enforcements
 
-1. **Namespace Denylist**: To maintain cluster security, requests aiming at critical system namespaces (e.g. `kube-system`, `observability`, `cert-manager`, `storage`, and the platform itself) are immediately rejected with an HTTP 403.
+1. **Namespace Denylist**: To maintain cluster security, requests aiming at critical system namespaces (e.g. `kube-system`, `observability`, `cert-manager`, `storage`, `registry`, and `sh8t-el5msa`) are immediately rejected with an HTTP 403.
 2. **Single-Use Tokens**: Every JWT token contains a unique `jti` claim. The terminal service tracks active tokens in a `tokenStore` memory map; if a token is reused, the connection is instantly rejected.
 3. **Session Throttling**: Users are limited to a maximum of 2 concurrent active terminal sessions simultaneously.
 4. **Shell Execution Fallback**: If the requested shell (such as `/bin/bash`) fails to execute within the target container, the gateway automatically falls back to secondary options (`/bin/sh`, `/bin/ash`, `/busybox/sh`) to guarantee a working connection.
@@ -112,7 +112,7 @@ Settings are controlled by environment variables loaded at startup.
     ```json
     {
       "userId": "user-uuid",
-      "namespace": "project-namespace",
+      "namespace": "apps",
       "deploymentName": "deployment-name",
       "entry": "/bin/bash",
       "containerName": "optional-container"
