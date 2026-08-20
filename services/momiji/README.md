@@ -1,10 +1,7 @@
-# 🍁 Momiji ー 紅葉 (Pipeline & Deployment Service)
+# Momiji ー 紅葉 (Pipeline & Deployment Service)
 
 <img align="right" width="200" src="https://static.wikia.nocookie.net/topstrongest/images/5/53/Satomura_momiji_2064.jpg/revision/latest?cb=20160819113115" alt="wife">
     
-<!--<p align="center">
-  <img src="./path/to/your/1920x1080-momiji.png" width="800" alt="Momiji Banner">
-</p>-->
 
 ---
 
@@ -50,12 +47,13 @@ graph TD
         K8sAPI -.-> HTTPRoutes
         K8sAPI -.-> ElastiServices
     end
-
 ```
+
+---
 
 ## The Deployment Lifecycle
 
-Because Momiji operations can take several minutes (e.g., building a Docker image), processes are handled asynchronously. The service immediately acknowledges the request and spawns a background Tokio task to handle the orchestration.
+Because Momiji operations can take several minutes (e.g., building a Docker image), processes are handled asynchronously. The service immediately acknowledges the request and spawns a background Tokio task to handle orchestration.
 
 ```mermaid
 sequenceDiagram
@@ -88,7 +86,6 @@ sequenceDiagram
     K-->>M: Rollout Complete
 
     M->>C: PUT /status (Status: Running, URL attached)
-
 ```
 
 ---
@@ -98,8 +95,8 @@ sequenceDiagram
 Momiji is built to be easily debuggable within a distributed environment.
 
 - **Correlation IDs:** Every incoming request to Momiji is expected to have an `x-correlation-id` header (injected by the upstream CRUD API or gateway). If one is not provided, Momiji generates a UUID.
-- **Log Propagation:** This ID is attached to the request lifecycle and passed into the background execution threads. All `tracing` logs emitted during a build/deployment contain this `correlationId`.
-- **Searching Logs:** To trace a failed deployment, search your log aggregator (e.g., Loki/Elasticsearch) for the `correlationId`. This will pull up the exact API request, the Kaniko job creation, the Kubernetes watcher logs, and the final webhook response to the CRUD API.
+- **Log Propagation:** This ID is attached to the request lifecycle and passed into background execution threads. All `tracing` logs emitted during a build/deployment contain this `correlationId`.
+- **Searching Logs:** To trace a failed deployment, search your log aggregator (e.g., Loki) for the `correlationId`. This pulls up the exact API request, the Kaniko job creation, the Kubernetes watcher logs, and the final webhook response to the CRUD API.
 
 ---
 
@@ -119,72 +116,64 @@ cargo run
 
 # Build for release
 cargo build --release
-
 ```
 
 ---
 
 ## Configuration
 
-Momiji relies on environment variables loaded at startup. In the cluster, these are typically provided via a ConfigMap or Secret.
+Momiji relies on environment variables loaded at startup. In the cluster, these are provided via a ConfigMap or Secret.
 
 | Environment Variable            | Purpose                                      | Example Value                             |
 | ------------------------------- | -------------------------------------------- | ----------------------------------------- |
 | `APP_PORT`                      | Port the Axum server listens on              | `8080`                                    |
 | `LOG_FORMAT`                    | Logging output format (`json` or `pretty`)   | `json`                                    |
-| `REGISTRY_URL`                  | Internal container registry host             | `registry.default.svc.cluster.local:5000` |
+| `REGISTRY_URL`                  | Internal container registry host             | `zot.registry.svc.cluster.local:5000`     |
 | `REGISTRY_CA_PATH`              | Path to custom CA cert for the registry      | `/var/run/secrets/registry/ca.crt`        |
-| `BUILD_NAMESPACE`               | K8s namespace where build jobs are spawned   | `platform-builds`                         |
+| `BUILD_NAMESPACE`               | K8s namespace where build jobs are spawned   | `build-pipeline`                          |
 | `MAX_BUILD_SECONDS`             | Timeout for build jobs before termination    | `1800`                                    |
-| `APPS_NAMESPACE`                | Target K8s namespace for deployed user apps  | `user-workloads`                          |
+| `APPS_NAMESPACE`                | Target K8s namespace for deployed user apps  | `apps`                                    |
 | `UPDATE_DEPLOYMENT_URL`         | CRUD API webhook for status updates          | `http://crud-api:8080/internal/status`    |
 | `GITHUB_TOKEN_URL`              | Internal service URL to fetch GitHub tokens  | `http://github-proxy:8080/token`          |
-| `BASE_DOMAIN_NAME`              | Base domain for generated HTTPRoutes         | `apps.myplatform.com`                     |
+| `BASE_DOMAIN_NAME`              | Base domain for generated HTTPRoutes         | `sh8t-el5msa.opik.net`                    |
 | `MINIO_SERVER_URL`              | S3 backend for static apps                   | `http://minio:9000`                       |
 | `MINIO_ACCESS_KEY`              | MinIO Access Key                             | `admin`                                   |
 | `MINIO_SECRET_KEY`              | MinIO Secret Key                             | `supersecret`                             |
 | `DEPLOYMENT_WAIT_TIMEOUT`       | Seconds to wait for a K8s Deployment rollout | `300`                                     |
-| `ELASTISERVICE_PROM_URL`        | Prometheus URL for auto-scaling metrics      | `http://prometheus:9090`                  |
+| `ELASTISERVICE_PROM_URL`        | Prometheus URL for auto-scaling metrics      | `http://victoriametrics.observability.svc.cluster.local:8428` |
 | `ELASTISERVICE_COOLDOWN_PERIOD` | Cooldown period for custom auto-scaler       | `300`                                     |
-| `DB_DEPLOY_NAMESPACE`           | K8s namespace where DB Admin pods live       | `platform-databases`                      |
-| `DB_POSTGRES_POD_NAME`          | Name of the Postgres Admin Pod for `exec`    | `postgres-admin-0`                        |
-| `DB_POSTGRES_SECRET_NAME`       | Secret containing PG root credentials        | `postgres-root-secret`                    |
-| `DB_MYSQL_POD_NAME`             | Name of the MySQL Admin Pod for `exec`       | `mysql-admin-0`                           |
-| `DB_MYSQL_SECRET_NAME`          | Secret containing MySQL root credentials     | `mysql-root-secret`                       |
+| `DB_DEPLOY_NAMESPACE`           | K8s namespace where DB Admin pods live       | `databases`                               |
+| `DB_POSTGRES_POD_NAME`          | Name of the Postgres Admin Pod for `exec`    | `postgres-0`                              |
+| `DB_POSTGRES_SECRET_NAME`       | Secret containing PG root credentials        | `postgres-secret`                         |
+| `DB_MYSQL_POD_NAME`             | Name of the MySQL Admin Pod for `exec`       | `mysql-0`                                 |
+| `DB_MYSQL_SECRET_NAME`          | Secret containing MySQL root credentials     | `mysql-secret`                            |
 
 ---
 
 ## Kubernetes RBAC Requirements
 
-Because Momiji is highly privileged and manages infrastructure dynamically, it requires specific RBAC permissions bound to its ServiceAccount.
-
-To function correctly, Momiji must be granted the following cluster permissions:
+Momiji requires specific RBAC permissions bound to its ServiceAccount:
 
 - **Apps & Deployments:**
-- `apps/v1`: `Deployments` (get, list, watch, create, update, patch, delete)
-
+  - `apps/v1`: `Deployments` (get, list, watch, create, update, patch, delete)
 - **Jobs & Batch Execution:**
-- `batch/v1`: `Jobs` (get, list, watch, create, delete)
-
+  - `batch/v1`: `Jobs` (get, list, watch, create, delete)
 - **Core Networking & Secrets:**
-- `core/v1`: `Services` (get, list, watch, create, patch, delete)
-- `core/v1`: `Secrets` (get, list) - _Required to read DB credentials._
-
+  - `core/v1`: `Services` (get, list, watch, create, patch, delete)
+  - `core/v1`: `Secrets` (get, list) - Required to read DB credentials.
 - **Database Pod Execution:**
-- `core/v1`: `Pods` (get, list)
-- `core/v1`: `Pods/exec` (create) - _Required to run `psql` and `mysql` commands directly inside the admin pods._
-
+  - `core/v1`: `Pods` (get, list)
+  - `core/v1`: `Pods/exec` (create) - Required to run SQL commands directly inside admin pods.
 - **Gateway & Routing:**
-- `gateway.networking.k8s.io/v1`: `HTTPRoutes` (get, list, watch, create, patch, delete)
-
+  - `gateway.networking.k8s.io/v1`: `HTTPRoutes` (get, list, watch, create, patch, delete)
 - **Custom Resources:**
-- `elasti.truefoundry.com/v1alpha1`: `ElastiServices` (get, list, watch, create, patch, delete)
+  - `elasti.truefoundry.com/v1alpha1`: `ElastiServices` (get, list, watch, create, patch, delete)
 
 ---
 
 ## API Documentation
 
-The API is fully documented using a code-first OpenAPI 3.0 approach via `utoipa`. When running the service, explore the interactive documentation:
+The API is fully documented using OpenAPI 3.0 via `utoipa`:
 
-- **Scalar UI**: `http://localhost:<APP_PORT>/docs`
-- **OpenAPI JSON**: `http://localhost:<APP_PORT>/api-docs`
+- **Scalar UI Docs**: `http://localhost:<APP_PORT>/docs`
+- **OpenAPI JSON Spec**: `http://localhost:<APP_PORT>/api-docs`
