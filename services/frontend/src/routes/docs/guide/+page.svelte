@@ -22,15 +22,15 @@
 	<title>User Guide | Sh8t El5msa Platform Docs</title>
 </svelte:head>
 
-<div class="space-y-10">
+<div class="space-y-8">
 	<!-- Header -->
-	<div class="space-y-4">
+	<div class="space-y-2">
 		<h1
-			class="bg-gradient-to-r from-foreground via-foreground to-foreground/80 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent lg:text-4xl"
+			class="bg-gradient-to-r from-foreground via-foreground to-foreground/80 bg-clip-text text-2xl font-bold tracking-tight text-transparent lg:text-3xl"
 		>
 			User & Operations Guide
 		</h1>
-		<p class="max-w-4xl text-xl leading-relaxed text-muted-foreground/90">
+		<p class="max-w-4xl text-base leading-relaxed text-muted-foreground/90">
 			Complete walkthrough to register, build, and dynamically deploy your student apps and database
 			instances inside the platform cluster.
 		</p>
@@ -38,17 +38,17 @@
 
 	<!-- 1. General Deployment Concept -->
 	<Card class="border-border/40 bg-card shadow-sm">
-		<CardHeader class="space-y-2">
-			<CardTitle class="flex items-center gap-3 text-2xl font-bold text-foreground">
-				<Globe class="h-6 w-6 text-indigo-500" />
+		<CardHeader class="space-y-1.5 pb-3">
+			<CardTitle class="flex items-center gap-2.5 text-lg font-bold text-foreground">
+				<Globe class="h-5 w-5 text-indigo-500" />
 				Understanding Deployment Types
 			</CardTitle>
-			<CardDescription class="text-base font-medium text-muted-foreground/85">
+			<CardDescription class="text-sm font-medium text-muted-foreground/85">
 				The platform matches your code target with the appropriate runtime container setup.
 			</CardDescription>
 		</CardHeader>
 		<CardContent
-			class="space-y-6 text-base leading-relaxed text-muted-foreground/90 lg:text-[17px]"
+			class="space-y-4 text-sm leading-relaxed text-muted-foreground/90"
 		>
 			<p>Before onboard repositories, determine which application type fits your code workflow:</p>
 

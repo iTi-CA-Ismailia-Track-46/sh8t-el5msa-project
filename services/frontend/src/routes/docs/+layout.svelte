@@ -17,7 +17,11 @@
 		ExternalLink,
 		Menu,
 		X,
-		Terminal
+		Terminal,
+		Wrench,
+		ShieldCheck,
+		FileCode,
+		Server
 	} from 'lucide-svelte';
 
 	let { children, data } = $props();
@@ -30,9 +34,13 @@
 		{ label: 'Overview', href: '/docs', icon: BookOpen },
 		{ label: 'Architecture', href: '/docs/architecture', icon: Layers },
 		{ label: 'Services Specs', href: '/docs/services', icon: Cpu },
+		{ label: 'Infrastructure', href: '/docs/infrastructure', icon: Server },
 		{ label: 'System Workflows', href: '/docs/workflows', icon: Workflow },
 		{ label: 'User Guide', href: '/docs/guide', icon: CheckCircle2 },
-		{ label: 'Developer Guide', href: '/docs/dev-guide', icon: Terminal }
+		{ label: 'Developer Guide', href: '/docs/dev-guide', icon: Terminal },
+		{ label: 'Operations & SRE', href: '/docs/operations', icon: Wrench },
+		{ label: 'Security & Sandboxing', href: '/docs/security', icon: ShieldCheck },
+		{ label: 'API Reference', href: '/docs/api-reference', icon: FileCode }
 	] as const;
 
 	const currentPath = $derived(page.url.pathname);

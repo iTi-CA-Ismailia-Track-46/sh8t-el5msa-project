@@ -121,15 +121,15 @@
 	<title>System Workflows | Sh8t El5msa Platform Docs</title>
 </svelte:head>
 
-<div class="space-y-10">
+<div class="space-y-8">
 	<!-- Header -->
-	<div class="space-y-4">
+	<div class="space-y-2">
 		<h1
-			class="bg-linear-to-r from-foreground via-foreground to-foreground/80 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent lg:text-4xl"
+			class="bg-linear-to-r from-foreground via-foreground to-foreground/80 bg-clip-text text-2xl font-bold tracking-tight text-transparent lg:text-3xl"
 		>
 			System Workflows
 		</h1>
-		<p class="max-w-4xl text-xl leading-relaxed text-muted-foreground/90">
+		<p class="max-w-4xl text-base leading-relaxed text-muted-foreground/90">
 			Detailed execution pathways showing how microservices align to complete authentication,
 			deployment, and live socket console connections.
 		</p>
@@ -137,23 +137,23 @@
 
 	<!-- 1. Scraper Auth -->
 	<Card class="border-border/40 bg-card shadow-sm">
-		<CardHeader class="space-y-2">
+		<CardHeader class="space-y-1.5 pb-3">
 			<div
-				class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 dark:bg-emerald-500/5"
+				class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 dark:bg-emerald-500/5"
 			>
-				<Key class="h-6 w-6 text-emerald-500" />
+				<Key class="h-5 w-5 text-emerald-500" />
 			</div>
 			<div class="flex flex-col">
-				<CardTitle class="text-2xl font-bold text-foreground"
+				<CardTitle class="text-lg font-bold text-foreground"
 					>1. Scraping-based Student Authentication</CardTitle
 				>
-				<CardDescription class="text-base text-muted-foreground/80"
+				<CardDescription class="text-sm text-muted-foreground/80"
 					>Tracing cookie generation and security token extraction from the ASP.NET portal.</CardDescription
 				>
 			</div>
 		</CardHeader>
-		<CardContent class="space-y-6">
-			<p class="text-base leading-relaxed text-muted-foreground/90 lg:text-[17px]">
+		<CardContent class="space-y-4">
+			<p class="text-sm leading-relaxed text-muted-foreground/90">
 				Because ITI portal system is a legacy .NET forms platform, our Go Auth service
 				programmatically simulates the login flow. It first performs a GET request to scrape active
 				verification keys before pushing user credentials.

@@ -74,15 +74,15 @@
 	<title>System Architecture | Sh8t El5msa Platform Docs</title>
 </svelte:head>
 
-<div class="space-y-10">
+<div class="space-y-8">
 	<!-- Header -->
-	<div class="space-y-4">
+	<div class="space-y-2">
 		<h1
-			class="bg-linear-to-r from-foreground via-foreground to-foreground/80 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent lg:text-4xl"
+			class="bg-linear-to-r from-foreground via-foreground to-foreground/80 bg-clip-text text-2xl font-bold tracking-tight text-transparent lg:text-3xl"
 		>
 			System Architecture
 		</h1>
-		<p class="max-w-4xl text-xl leading-relaxed text-muted-foreground/90">
+		<p class="max-w-4xl text-base leading-relaxed text-muted-foreground/90">
 			The platform is designed as an event-driven, decoupled system of microservices, splitting
 			state coordination, webhook verification, container operations, and secure live shells.
 		</p>
@@ -90,31 +90,31 @@
 
 	<!-- High-Level Diagram Card -->
 	<Card class="border-border/40 bg-card shadow-sm">
-		<CardHeader class="space-y-2">
+		<CardHeader class="space-y-1.5 pb-3">
 			<div
-				class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-indigo-500/10 dark:bg-indigo-500/5"
+				class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-500/10 dark:bg-indigo-500/5"
 			>
-				<Network class="h-6 w-6 text-indigo-500" />
+				<Network class="h-5 w-5 text-indigo-500" />
 			</div>
 			<div class="flex flex-col">
-				<CardTitle class="text-2xl font-bold text-foreground"
+				<CardTitle class="text-lg font-bold text-foreground"
 					>High-Level Service Interaction Topology</CardTitle
 				>
-				<CardDescription class="text-base text-muted-foreground/80"
+				<CardDescription class="text-sm text-muted-foreground/80"
 					>Visualizing endpoints connections, database interactions, and API proxy routing.</CardDescription
 				>
 			</div>
 		</CardHeader>
-		<CardContent class="space-y-6">
-			<div class="mermaid-container rounded-lg border border-border/40 bg-muted/10 p-8 md:p-10">
+		<CardContent class="space-y-4">
+			<div class="mermaid-container rounded-lg border border-border/40 bg-muted/10 p-6 md:p-8">
 				<div class="flex justify-center overflow-x-auto">
-					<div class="flex min-w-212.5 justify-center py-8 text-center">
+					<div class="flex min-w-212.5 justify-center py-6 text-center">
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 						{@html svg}
 					</div>
 				</div>
 			</div>
-			<p class="text-base leading-relaxed text-muted-foreground/95 lg:text-[17px]">
+			<p class="text-sm leading-relaxed text-muted-foreground/90">
 				This visual map details the path of developer requests: SvelteKit client actions proxy
 				through the SvelteKit server backend, which uses Bearer JWT verification against the Go Auth
 				service, coordinates application metadata via PostgreSQL databases, and deploys tasks
@@ -124,23 +124,23 @@
 	</Card>
 
 	<!-- Technical Sub-spec Grid -->
-	<div class="grid gap-8 md:grid-cols-2">
+	<div class="grid gap-6 md:grid-cols-2">
 		<!-- Database Specs -->
 		<Card class="border-border/40 bg-card shadow-xs">
-			<CardHeader class="space-y-2">
+			<CardHeader class="space-y-1.5 pb-3">
 				<div
-					class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 dark:bg-emerald-500/5"
+					class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 dark:bg-emerald-500/5"
 				>
-					<Database class="h-6 w-6 text-emerald-500" />
+					<Database class="h-5 w-5 text-emerald-500" />
 				</div>
 				<div class="flex flex-col">
-					<CardTitle class="text-2xl font-bold text-foreground">Data Persistence Layer</CardTitle>
-					<CardDescription class="text-base text-muted-foreground/80"
+					<CardTitle class="text-lg font-bold text-foreground">Data Persistence Layer</CardTitle>
+					<CardDescription class="text-sm text-muted-foreground/80"
 						>Canonical databases and database mapping schemas.</CardDescription
 					>
 				</div>
 			</CardHeader>
-			<CardContent class="space-y-4 text-base leading-relaxed text-muted-foreground/90">
+			<CardContent class="space-y-3 text-sm leading-relaxed text-muted-foreground/90">
 				<p>
 					The canonical state of the system is managed by <strong class="text-foreground"
 						>PostgreSQL</strong
@@ -152,7 +152,7 @@
 					records, connected databases, and encrypted environment variables.
 				</p>
 				<div
-					class="space-y-2 rounded-lg border border-border/40 bg-muted/20 p-4.5 font-mono text-[14px] leading-relaxed text-foreground/95"
+					class="space-y-1.5 rounded-lg border border-border/40 bg-muted/20 p-3.5 font-mono text-xs leading-relaxed text-foreground/95"
 				>
 					<span class="font-bold text-foreground">Postgres Table Definitions:</span><br />
 					<span>• apps : holds name, type, and deployment configs</span><br />
@@ -164,34 +164,34 @@
 
 		<!-- Namespace Allocation -->
 		<Card class="border-border/40 bg-card shadow-xs">
-			<CardHeader class="space-y-2">
+			<CardHeader class="space-y-1.5 pb-3">
 				<div
-					class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 dark:bg-blue-500/5"
+					class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 dark:bg-blue-500/5"
 				>
-					<Layers class="h-6 w-6 text-blue-500" />
+					<Layers class="h-5 w-5 text-blue-500" />
 				</div>
 				<div class="flex flex-col">
-					<CardTitle class="text-2xl font-bold text-foreground">Kubernetes Separation</CardTitle>
-					<CardDescription class="text-base text-muted-foreground/80"
+					<CardTitle class="text-lg font-bold text-foreground">Kubernetes Separation</CardTitle>
+					<CardDescription class="text-sm text-muted-foreground/80"
 						>Namespace separation and cluster control limits.</CardDescription
 					>
 				</div>
 			</CardHeader>
-			<CardContent class="space-y-4 text-base leading-relaxed text-muted-foreground/90">
+			<CardContent class="space-y-3 text-sm leading-relaxed text-muted-foreground/90">
 				<p>
 					Security isolation is enforced at the cluster namespace boundary. Platform resources (the
 					microservices grid, postgres, and minio) live in the <code>sh8t-el5msa</code> system space.
 				</p>
 				<p>
 					Building tasks (spawned by Momiji via Kaniko builders) are executed in <code
-						>platform-builds</code
+						>build-pipeline</code
 					>. User applications and database resources are dynamically provisioned in
-					<code>user-workloads</code>.
+					<code>apps</code> and <code>databases</code>.
 				</p>
 				<div
-					class="flex gap-3 rounded-lg border border-destructive/20 bg-destructive/10 p-4.5 text-[15px] leading-relaxed text-foreground/90 shadow-2xs"
+					class="flex gap-2.5 rounded-lg border border-destructive/20 bg-destructive/10 p-3.5 text-xs leading-relaxed text-foreground/90 shadow-2xs"
 				>
-					<ShieldAlert class="mt-0.5 h-6 w-6 shrink-0 text-destructive" />
+					<ShieldAlert class="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
 					<span>
 						The <strong class="font-semibold text-foreground">Terminal service</strong> denylists namespaces
 						explicitly in code, blocking any WebSocket attempts to attach exec targets in cluster control
