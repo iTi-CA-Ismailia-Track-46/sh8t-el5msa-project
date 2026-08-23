@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "marzoq"
+version = "0.1.0"
+description = "marzoq – team CLI for automation & pipelines"
+requires-python = ">=3.10"
+dependencies = [
+    "typer>=0.12.0",
+    "rich>=13.0.0",
+    "python-dotenv>=1.0.0",
+    "httpx>=0.27.0",
+]
+
+[project.scripts]
+marzoq = "marzoq.cli:app"
+mzq    = "marzoq.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["marzoq*"]
