@@ -124,7 +124,8 @@ public class AppController {
 
         AppProvisionResult result = appLifecycleOrchestrator.provisionNewApp(
             app,
-            envVars
+            envVars,
+            req.organizationId()
         );
 
         AppCreatedDto responseBody = new AppCreatedDto(
@@ -154,7 +155,7 @@ public class AppController {
     @GetMapping
     @Operation(
         summary = "List all applications",
-        description = "Retrieves a list of all applications belonging to the authenticated user."
+        description = "Retrieves a list of all applications belonging to the authenticated user or filtered by organization."
     )
     @ApiResponses(
         value = {
@@ -169,14 +170,19 @@ public class AppController {
             ),
         }
     )
-    public List<AppDto> getApps() {
+    public List<AppDto> getApps(
+        @org.springframework.web.bind.annotation.RequestParam(
+            required = false
+        ) Integer organizationId
+    ) {
         log.atDebug()
             .setMessage("Listing applications for user")
             .addKeyValue("action", "list_apps")
+            .addKeyValue("organization_id", organizationId)
             .log();
 
         var apps = appService
-            .getAppsForUser()
+            .getAppsForUser(organizationId)
             .stream()
             .map(appMapper::toDto)
             .toList();

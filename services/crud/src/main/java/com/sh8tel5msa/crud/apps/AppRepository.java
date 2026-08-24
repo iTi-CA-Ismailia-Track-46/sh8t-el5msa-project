@@ -4,14 +4,38 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface AppRepository extends JpaRepository<App, Integer> {
     boolean existsByAppName(String appName);
+
+    @EntityGraph(attributePaths = { "envVars", "organization" })
     List<App> findAllByUser_UsernameOrderByUpdatedAtDesc(String username);
 
-    @EntityGraph(attributePaths = { "envVars" })
+    @EntityGraph(attributePaths = { "envVars", "organization" })
+    List<App> findAllByUser_UsernameAndOrganizationIsNullOrderByUpdatedAtDesc(
+        String username
+    );
+
+    @EntityGraph(attributePaths = { "envVars", "organization" })
+    List<App> findAllByOrganization_IdOrderByUpdatedAtDesc(
+        Integer organizationId
+    );
+
+    @EntityGraph(attributePaths = { "envVars", "organization" })
+    @Query(
+        "SELECT DISTINCT a FROM App a LEFT JOIN a.organization o LEFT JOIN o.members m " +
+        "WHERE a.id = :appId AND (a.user.username = :username OR m.user.username = :username)"
+    )
+    Optional<App> findAccessibleByIdAndUsername(
+        @Param("appId") Integer appId,
+        @Param("username") String username
+    );
+
+    @EntityGraph(attributePaths = { "envVars", "organization" })
     Optional<App> findByIdAndUser_Username(Integer appId, String username);
 
-    @EntityGraph(attributePaths = { "envVars" })
+    @EntityGraph(attributePaths = { "envVars", "organization" })
     List<App> findAllByRepoUrlAndBranch(String repoUrl, String branch);
 }

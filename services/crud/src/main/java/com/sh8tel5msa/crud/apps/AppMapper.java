@@ -21,6 +21,8 @@ public interface AppMapper {
         source = "entity",
         qualifiedByName = "mapAppConfig"
     )
+    @Mapping(target = "organizationId", source = "entity.organization.id")
+    @Mapping(target = "organizationName", source = "entity.organization.name")
     AppDto toDto(App entity);
 
     // Relations

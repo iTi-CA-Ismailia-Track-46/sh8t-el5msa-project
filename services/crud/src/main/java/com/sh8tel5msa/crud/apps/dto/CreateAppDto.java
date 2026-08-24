@@ -30,5 +30,15 @@ public record CreateAppDto(
     )
     @NotNull
     @Valid
-    AppConfig appConfig
-) {}
+    AppConfig appConfig,
+    Integer organizationId
+) {
+    public CreateAppDto(
+        String appName,
+        AppType appType,
+        List<EnvVarDto> envVars,
+        AppConfig appConfig
+    ) {
+        this(appName, appType, envVars, appConfig, null);
+    }
+}

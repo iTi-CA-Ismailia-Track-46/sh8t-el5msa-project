@@ -81,7 +81,8 @@ public class DatabaseController {
 
         var db = databaseService.createDatabase(
             request.dbType(),
-            request.dbName()
+            request.dbName(),
+            request.organizationId()
         );
 
         log.atInfo()
@@ -90,6 +91,7 @@ public class DatabaseController {
             .addKeyValue("db_id", db.getId())
             .addKeyValue("db_name", db.getDbName())
             .addKeyValue("db_type", db.getDbType())
+            .addKeyValue("organization_id", request.organizationId())
             .log();
 
         return databaseMapper.toDto(db);
@@ -98,7 +100,7 @@ public class DatabaseController {
     @GetMapping
     @Operation(
         summary = "List all databases",
-        description = "Retrieves a list of all databases belonging to the authenticated user."
+        description = "Retrieves a list of all databases belonging to the authenticated user or filtered by organization."
     )
     @ApiResponses(
         value = {
@@ -113,14 +115,19 @@ public class DatabaseController {
             ),
         }
     )
-    public List<DatabaseListItemDto> getAllDatabases() {
+    public List<DatabaseListItemDto> getAllDatabases(
+        @org.springframework.web.bind.annotation.RequestParam(
+            required = false
+        ) Integer organizationId
+    ) {
         log.atDebug()
             .setMessage("Listing databases for user")
             .addKeyValue("action", "list_databases")
+            .addKeyValue("organization_id", organizationId)
             .log();
 
         var databases = databaseService
-            .getUserDatabases()
+            .getUserDatabases(organizationId)
             .stream()
             .map(databaseMapper::toListItemDto)
             .toList();

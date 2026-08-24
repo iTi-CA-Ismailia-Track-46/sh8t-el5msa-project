@@ -24,8 +24,20 @@ public class DatabaseService {
     private final UserService userService;
     private final MomijiService momijiService;
     private final UserContext userContext;
+    private final com.sh8tel5msa.crud.organizations.OrganizationRepository organizationRepository;
 
-    public DatabaseInstance createDatabase(DatabaseType dbType, String dbName) {
+    public DatabaseInstance createDatabase(
+        DatabaseType dbType,
+        String dbName
+    ) {
+        return createDatabase(dbType, dbName, null);
+    }
+
+    public DatabaseInstance createDatabase(
+        DatabaseType dbType,
+        String dbName,
+        Integer organizationId
+    ) {
         if (databaseRepository.existsByDbName(dbName)) {
             throw new ResourceAlreadyExistsException(DatabaseInstance.class);
         }
@@ -44,6 +56,18 @@ public class DatabaseService {
         db.setPassword(dbPassword);
 
         db.setUser(user);
+
+        if (organizationId != null) {
+            var org = organizationRepository
+                .findByIdAndUserId(organizationId, user.getId())
+                .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                        com.sh8tel5msa.crud.organizations.Organization.class,
+                        organizationId
+                    )
+                );
+            db.setOrganization(org);
+        }
 
         switch (dbType) {
             case MYSQL -> {
@@ -72,8 +96,12 @@ public class DatabaseService {
     }
 
     public void deleteDatabase(Integer id) {
+        String username = userContext.getUsername();
         var db = databaseRepository
-            .findByIdAndUserUsername(id, userContext.getUsername())
+            .findByIdAndUserUsername(id, username)
+            .or(() ->
+                databaseRepository.findAccessibleByIdAndUsername(id, username)
+            )
             .orElseThrow(() ->
                 new ResourceNotFoundException(DatabaseInstance.class, id)
             );
@@ -97,14 +125,34 @@ public class DatabaseService {
     }
 
     public List<DatabaseInstance> getUserDatabases() {
+        return getUserDatabases(null);
+    }
+
+    public List<DatabaseInstance> getUserDatabases(Integer organizationId) {
+        if (organizationId != null) {
+            User user = userService.getCurrentUser();
+            organizationRepository
+                .findByIdAndUserId(organizationId, user.getId())
+                .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                        com.sh8tel5msa.crud.organizations.Organization.class,
+                        organizationId
+                    )
+                );
+            return databaseRepository.findAllByOrganization_Id(organizationId);
+        }
         return databaseRepository.findAllByUserUsername(
             userContext.getUsername()
         );
     }
 
     public DatabaseInstance getDatabase(Integer id) {
+        String username = userContext.getUsername();
         return databaseRepository
-            .findByIdAndUserUsername(id, userContext.getUsername())
+            .findByIdAndUserUsername(id, username)
+            .or(() ->
+                databaseRepository.findAccessibleByIdAndUsername(id, username)
+            )
             .orElseThrow(() ->
                 new ResourceNotFoundException(DatabaseInstance.class, id)
             );

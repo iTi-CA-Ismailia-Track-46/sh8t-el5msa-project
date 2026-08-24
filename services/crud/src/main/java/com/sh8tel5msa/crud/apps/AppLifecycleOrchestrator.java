@@ -120,12 +120,22 @@ public class AppLifecycleOrchestrator {
 
     @Transactional
     public AppProvisionResult provisionNewApp(App app, List<EnvVar> envVars) {
+        return provisionNewApp(app, envVars, null);
+    }
+
+    @Transactional
+    public AppProvisionResult provisionNewApp(
+        App app,
+        List<EnvVar> envVars,
+        Integer organizationId
+    ) {
         log.atInfo()
             .setMessage("Starting application provisioning")
             .addKeyValue("action", "provision_app")
             .addKeyValue("app_name", app.getAppName())
             .addKeyValue("repo_url", app.getRepoUrl())
             .addKeyValue("branch", app.getBranch())
+            .addKeyValue("organization_id", organizationId)
             .log();
 
         try {
@@ -168,7 +178,9 @@ public class AppLifecycleOrchestrator {
                     .log();
             }
 
-            var newApp = appService.createApp(app, envVars);
+            var newApp = organizationId != null
+                ? appService.createApp(app, envVars, organizationId)
+                : appService.createApp(app, envVars);
             log.atInfo()
                 .setMessage("Created application record")
                 .addKeyValue("action", "provision_app_db_record_created")

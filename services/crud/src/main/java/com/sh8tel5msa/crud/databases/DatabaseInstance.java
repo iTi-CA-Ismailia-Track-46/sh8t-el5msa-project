@@ -43,4 +43,8 @@ public class DatabaseInstance extends BaseAuditableEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organization_id")
+    private com.sh8tel5msa.crud.organizations.Organization organization;
 }

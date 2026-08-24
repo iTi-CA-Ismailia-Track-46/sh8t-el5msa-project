@@ -134,10 +134,17 @@ public class DeploymentService {
     }
 
     public Deployment getLatestDeployment(Integer appId) {
+        String username = userContext.getUsername();
         return deploymentRepository
             .findFirstByAppIdAndAppUserUsernameOrderByCreatedAtDesc(
                 appId,
-                userContext.getUsername()
+                username
+            )
+            .or(() ->
+                deploymentRepository
+                    .findAccessibleByAppIdAndUsername(appId, username)
+                    .stream()
+                    .findFirst()
             )
             .orElseThrow(() ->
                 new ResourceNotFoundException(Deployment.class, appId)
@@ -145,11 +152,15 @@ public class DeploymentService {
     }
 
     public Deployment getDeployment(Integer appId, Integer deploymentId) {
+        String username = userContext.getUsername();
         return deploymentRepository
-            .findByIdAndAppIdAndAppUserUsername(
-                deploymentId,
-                appId,
-                userContext.getUsername()
+            .findByIdAndAppIdAndAppUserUsername(deploymentId, appId, username)
+            .or(() ->
+                deploymentRepository.findAccessibleByIdAndAppIdAndUsername(
+                    deploymentId,
+                    appId,
+                    username
+                )
             )
             .orElseThrow(() ->
                 new ResourceNotFoundException(Deployment.class, deploymentId)
@@ -160,9 +171,10 @@ public class DeploymentService {
         Integer appId,
         Pageable pageable
     ) {
-        return deploymentRepository.findAllByAppIdAndAppUserUsername(
+        String username = userContext.getUsername();
+        return deploymentRepository.findAllAccessibleByAppIdAndUsername(
             appId,
-            userContext.getUsername(),
+            username,
             pageable
         );
     }
