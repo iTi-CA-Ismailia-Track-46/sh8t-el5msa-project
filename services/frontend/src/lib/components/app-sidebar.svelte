@@ -6,6 +6,9 @@
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import * as Sidebar from '$lib/components/ui/sidebar';
 	import ItiLogo from './iti-logo.svelte';
+	import WorkspaceSwitcher from './workspace-switcher.svelte';
+	import { workspace } from '$lib/stores/workspace.svelte';
+	import { onMount } from 'svelte';
 	import {
 		BookOpen,
 		Database,
@@ -16,7 +19,8 @@
 		Settings,
 		Sun,
 		UserCircle,
-		MessageSquare
+		MessageSquare,
+		Users
 	} from 'lucide-svelte';
 
 	interface Props {
@@ -24,6 +28,10 @@
 	}
 
 	let { onLogout }: Props = $props();
+
+	onMount(() => {
+		workspace.loadOrganizations();
+	});
 
 	const sidebar = Sidebar.useSidebar();
 
@@ -35,6 +43,7 @@
 	const databaseNavItems = [{ label: 'Databases', href: '/databases', icon: Database }] as const;
 
 	const workspaceNavItems = [
+		{ label: 'Teams', href: '/teams', icon: Users },
 		{ label: 'Documentation', href: '/docs', icon: BookOpen },
 		{ label: 'Global Settings', href: '/settings', icon: Settings },
 		{ label: 'Contact Us', href: '/contact', icon: MessageSquare }
@@ -55,8 +64,8 @@
 </script>
 
 <Sidebar.Root collapsible="icon" variant="inset" class="border-border">
-	<Sidebar.Header class="py-4">
-		<a href={resolve('/apps')} class="flex items-center gap-4">
+	<Sidebar.Header class="gap-2 py-4">
+		<a href={resolve('/apps')} class="flex items-center gap-4 px-2">
 			<ItiLogo class="h-14 w-auto shrink-0" />
 			{#if sidebar.open}
 				<div class="flex flex-col leading-tight">
@@ -65,6 +74,9 @@
 				</div>
 			{/if}
 		</a>
+		{#if sidebar.open}
+			<WorkspaceSwitcher />
+		{/if}
 	</Sidebar.Header>
 
 	<Sidebar.Content class="px-2">

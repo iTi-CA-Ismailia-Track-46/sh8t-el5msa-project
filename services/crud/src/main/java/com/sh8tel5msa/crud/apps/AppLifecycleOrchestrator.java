@@ -38,10 +38,30 @@ public class AppLifecycleOrchestrator {
     private final DeploymentOrchestrator deploymentOrchestrator;
     private final AppDatabaseRepository appDatabaseRepository;
     private final DatabaseMapper databaseMapper;
+    private final com.sh8tel5msa.crud.common.auth.UserContext userContext;
+    private final com.sh8tel5msa.crud.organizations.OrganizationMemberRepository organizationMemberRepository;
 
     @Transactional
     public App deleteApplication(Integer appId) {
         App app = appService.getApp(appId);
+
+        if (app.getOrganization() != null) {
+            String username = userContext.getUsername();
+            boolean isCreator =
+                app.getUser() != null &&
+                username.equals(app.getUser().getUsername());
+            boolean isAdmin =
+                organizationMemberRepository.existsByOrganization_IdAndUser_UsernameAndAdminTrue(
+                    app.getOrganization().getId(),
+                    username
+                );
+            if (!isCreator && !isAdmin) {
+                throw new org.springframework.security.authorization.AuthorizationDeniedException(
+                    "Only team admins or the app creator can delete team applications"
+                );
+            }
+        }
+
         log.atInfo()
             .setMessage("Deleting application resources")
             .addKeyValue("action", "delete_app_resources")
@@ -120,12 +140,22 @@ public class AppLifecycleOrchestrator {
 
     @Transactional
     public AppProvisionResult provisionNewApp(App app, List<EnvVar> envVars) {
+        return provisionNewApp(app, envVars, null);
+    }
+
+    @Transactional
+    public AppProvisionResult provisionNewApp(
+        App app,
+        List<EnvVar> envVars,
+        Integer organizationId
+    ) {
         log.atInfo()
             .setMessage("Starting application provisioning")
             .addKeyValue("action", "provision_app")
             .addKeyValue("app_name", app.getAppName())
             .addKeyValue("repo_url", app.getRepoUrl())
             .addKeyValue("branch", app.getBranch())
+            .addKeyValue("organization_id", organizationId)
             .log();
 
         try {
@@ -168,7 +198,9 @@ public class AppLifecycleOrchestrator {
                     .log();
             }
 
-            var newApp = appService.createApp(app, envVars);
+            var newApp = organizationId != null
+                ? appService.createApp(app, envVars, organizationId)
+                : appService.createApp(app, envVars);
             log.atInfo()
                 .setMessage("Created application record")
                 .addKeyValue("action", "provision_app_db_record_created")

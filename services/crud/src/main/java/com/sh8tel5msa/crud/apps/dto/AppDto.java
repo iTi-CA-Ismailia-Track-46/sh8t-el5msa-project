@@ -4,7 +4,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.sh8tel5msa.crud.apps.AppStatus;
 import com.sh8tel5msa.crud.apps.AppType;
 import com.sh8tel5msa.crud.common.momiji.AppConfig;
-
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -33,5 +32,31 @@ public record AppDto(
     @Valid
     AppConfig appConfig,
     @NotNull Instant createdAt,
-    @NotNull Instant updatedAt
-) {}
+    @NotNull Instant updatedAt,
+    Integer organizationId,
+    String organizationName
+) {
+    public AppDto(
+        Integer id,
+        String appName,
+        AppType appType,
+        AppStatus status,
+        String url,
+        AppConfig appConfig,
+        Instant createdAt,
+        Instant updatedAt
+    ) {
+        this(
+            id,
+            appName,
+            appType,
+            status,
+            url,
+            appConfig,
+            createdAt,
+            updatedAt,
+            null,
+            null
+        );
+    }
+}

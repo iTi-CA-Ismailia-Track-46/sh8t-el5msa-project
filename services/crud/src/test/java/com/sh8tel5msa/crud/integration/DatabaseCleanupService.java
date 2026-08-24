@@ -26,6 +26,8 @@ public class DatabaseCleanupService {
             "apps_databases",
             "database_instances",
             "apps",
+            "organization_members",
+            "organizations",
             "users",
         };
 

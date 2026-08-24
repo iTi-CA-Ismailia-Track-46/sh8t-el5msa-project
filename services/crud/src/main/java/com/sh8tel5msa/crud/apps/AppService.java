@@ -23,9 +23,15 @@ public class AppService {
     private final AppDatabaseRepository appDatabaseRepository;
     private final UserService userService;
     private final UserContext userContext;
+    private final com.sh8tel5msa.crud.organizations.OrganizationRepository organizationRepository;
 
     @Transactional
     public App createApp(App app, List<EnvVar> envVars) {
+        return createApp(app, envVars, null);
+    }
+
+    @Transactional
+    public App createApp(App app, List<EnvVar> envVars, Integer organizationId) {
         var user = userService.getCurrentUser();
 
         log.atInfo()
@@ -43,6 +49,17 @@ public class AppService {
         }
 
         app.setUser(user);
+        if (organizationId != null) {
+            var org = organizationRepository
+                .findByIdAndUserId(organizationId, user.getId())
+                .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                        com.sh8tel5msa.crud.organizations.Organization.class,
+                        organizationId
+                    )
+                );
+            app.setOrganization(org);
+        }
         envVars.forEach(app::addEnvVar);
 
         var savedApp = appRepository.save(app);
@@ -57,16 +74,35 @@ public class AppService {
     }
 
     public List<App> getAppsForUser() {
-        // Assume authenticated + authorized
-        return appRepository.findAllByUser_UsernameOrderByUpdatedAtDesc(
-            userContext.getUsername()
+        return getAppsForUser(null);
+    }
+
+    public List<App> getAppsForUser(Integer organizationId) {
+        String username = userContext.getUsername();
+        if (organizationId != null) {
+            var user = userService.getCurrentUser();
+            organizationRepository
+                .findByIdAndUserId(organizationId, user.getId())
+                .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                        com.sh8tel5msa.crud.organizations.Organization.class,
+                        organizationId
+                    )
+                );
+            return appRepository.findAllByOrganization_IdOrderByUpdatedAtDesc(
+                organizationId
+            );
+        }
+        return appRepository.findAllByUser_UsernameAndOrganizationIsNullOrderByUpdatedAtDesc(
+            username
         );
     }
 
-    /** Gets the associated application with this user and appId */
+    /** Gets the associated application accessible to this user (either personal or via organization) in a single query */
     public App getApp(Integer appId) {
+        String username = userContext.getUsername();
         return appRepository
-            .findByIdAndUser_Username(appId, userContext.getUsername())
+            .findAccessibleByIdAndUsername(appId, username)
             .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
     }
 
@@ -127,26 +163,17 @@ public class AppService {
     }
 
     public Set<EnvVar> getEnvVarsForApp(Integer appId) {
-        return appRepository
-            .findByIdAndUser_Username(appId, userContext.getUsername())
-            .map(App::getEnvVars)
-            .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
+        return getApp(appId).getEnvVars();
     }
 
     public void addEnvVar(Integer appId, EnvVar envVar) {
-        var app = appRepository
-            .findByIdAndUser_Username(appId, userContext.getUsername())
-            .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
-
+        var app = getApp(appId);
         app.addEnvVar(envVar);
         appRepository.save(app);
     }
 
     public void deleteEnvVar(Integer appId, String key) {
-        var app = appRepository
-            .findByIdAndUser_Username(appId, userContext.getUsername())
-            .orElseThrow(() -> new ResourceNotFoundException(App.class, appId));
-
+        var app = getApp(appId);
         app.deleteEnvVar(key);
         appRepository.save(app);
     }
@@ -167,9 +194,7 @@ public class AppService {
     }
 
     public List<AppDatabase> getAppDatabases(Integer appId) {
-        return appDatabaseRepository.findAllByAppIdAndAppUserUsername(
-            appId,
-            userContext.getUsername()
-        );
+        getApp(appId);
+        return appDatabaseRepository.findAllByAppId(appId);
     }
 }

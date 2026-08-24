@@ -24,8 +24,21 @@ public class DatabaseService {
     private final UserService userService;
     private final MomijiService momijiService;
     private final UserContext userContext;
+    private final com.sh8tel5msa.crud.organizations.OrganizationRepository organizationRepository;
+    private final com.sh8tel5msa.crud.organizations.OrganizationMemberRepository organizationMemberRepository;
 
-    public DatabaseInstance createDatabase(DatabaseType dbType, String dbName) {
+    public DatabaseInstance createDatabase(
+        DatabaseType dbType,
+        String dbName
+    ) {
+        return createDatabase(dbType, dbName, null);
+    }
+
+    public DatabaseInstance createDatabase(
+        DatabaseType dbType,
+        String dbName,
+        Integer organizationId
+    ) {
         if (databaseRepository.existsByDbName(dbName)) {
             throw new ResourceAlreadyExistsException(DatabaseInstance.class);
         }
@@ -44,6 +57,18 @@ public class DatabaseService {
         db.setPassword(dbPassword);
 
         db.setUser(user);
+
+        if (organizationId != null) {
+            var org = organizationRepository
+                .findByIdAndUserId(organizationId, user.getId())
+                .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                        com.sh8tel5msa.crud.organizations.Organization.class,
+                        organizationId
+                    )
+                );
+            db.setOrganization(org);
+        }
 
         switch (dbType) {
             case MYSQL -> {
@@ -72,11 +97,31 @@ public class DatabaseService {
     }
 
     public void deleteDatabase(Integer id) {
+        String username = userContext.getUsername();
         var db = databaseRepository
-            .findByIdAndUserUsername(id, userContext.getUsername())
+            .findByIdAndUserUsername(id, username)
+            .or(() ->
+                databaseRepository.findAccessibleByIdAndUsername(id, username)
+            )
             .orElseThrow(() ->
                 new ResourceNotFoundException(DatabaseInstance.class, id)
             );
+
+        if (db.getOrganization() != null) {
+            boolean isCreator =
+                db.getUser() != null &&
+                username.equals(db.getUser().getUsername());
+            boolean isAdmin =
+                organizationMemberRepository.existsByOrganization_IdAndUser_UsernameAndAdminTrue(
+                    db.getOrganization().getId(),
+                    username
+                );
+            if (!isCreator && !isAdmin) {
+                throw new org.springframework.security.authorization.AuthorizationDeniedException(
+                    "Only team admins or the database creator can delete team databases"
+                );
+            }
+        }
 
         var isUsed = appDatabaseRepository.existsByDbId(id);
 
@@ -97,14 +142,31 @@ public class DatabaseService {
     }
 
     public List<DatabaseInstance> getUserDatabases() {
-        return databaseRepository.findAllByUserUsername(
+        return getUserDatabases(null);
+    }
+
+    public List<DatabaseInstance> getUserDatabases(Integer organizationId) {
+        if (organizationId != null) {
+            User user = userService.getCurrentUser();
+            organizationRepository
+                .findByIdAndUserId(organizationId, user.getId())
+                .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                        com.sh8tel5msa.crud.organizations.Organization.class,
+                        organizationId
+                    )
+                );
+            return databaseRepository.findAllByOrganization_Id(organizationId);
+        }
+        return databaseRepository.findAllByUserUsernameAndOrganizationIsNull(
             userContext.getUsername()
         );
     }
 
     public DatabaseInstance getDatabase(Integer id) {
+        String username = userContext.getUsername();
         return databaseRepository
-            .findByIdAndUserUsername(id, userContext.getUsername())
+            .findAccessibleByIdAndUsername(id, username)
             .orElseThrow(() ->
                 new ResourceNotFoundException(DatabaseInstance.class, id)
             );

@@ -9,7 +9,32 @@ public record DatabaseListItemDto(
     String username,
     String host,
     Integer port,
-    // TODO: Add connected apps
     String connectionUrl,
-    Instant createdAt
-) {}
+    Instant createdAt,
+    Integer organizationId,
+    String organizationName
+) {
+    public DatabaseListItemDto(
+        Integer id,
+        DatabaseType dbType,
+        String dbName,
+        String username,
+        String host,
+        Integer port,
+        String connectionUrl,
+        Instant createdAt
+    ) {
+        this(
+            id,
+            dbType,
+            dbName,
+            username,
+            host,
+            port,
+            connectionUrl,
+            createdAt,
+            null,
+            null
+        );
+    }
+}

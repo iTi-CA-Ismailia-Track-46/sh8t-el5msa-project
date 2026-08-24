@@ -8,6 +8,8 @@ import org.mapstruct.Named;
 
 @Mapper(componentModel = "spring")
 public interface DatabaseMapper {
+    @Mapping(target = "organizationId", source = "entity.organization.id")
+    @Mapping(target = "organizationName", source = "entity.organization.name")
     DatabaseDto toDto(DatabaseInstance entity);
 
     @Mapping(
@@ -15,6 +17,8 @@ public interface DatabaseMapper {
         source = "entity",
         qualifiedByName = "generateConnectionString"
     )
+    @Mapping(target = "organizationId", source = "entity.organization.id")
+    @Mapping(target = "organizationName", source = "entity.organization.name")
     DatabaseListItemDto toListItemDto(DatabaseInstance entity);
 
     @Mapping(target = "id", source = "db.id")
