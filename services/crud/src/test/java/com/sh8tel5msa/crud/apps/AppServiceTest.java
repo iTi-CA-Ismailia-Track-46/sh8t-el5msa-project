@@ -80,7 +80,7 @@ class AppServiceTest {
     @Test
     void getApp_WhenNotFound_ShouldThrowException() {
         when(userContext.getUsername()).thenReturn("testuser");
-        when(appRepository.findByIdAndUser_Username(1, "testuser")).thenReturn(Optional.empty());
+        when(appRepository.findAccessibleByIdAndUsername(1, "testuser")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> appService.getApp(1))
             .isInstanceOf(ResourceNotFoundException.class);
@@ -98,7 +98,7 @@ class AppServiceTest {
         updatedApp.setPort(9000);
 
         when(userContext.getUsername()).thenReturn("testuser");
-        when(appRepository.findByIdAndUser_Username(1, "testuser")).thenReturn(Optional.of(existingApp));
+        when(appRepository.findAccessibleByIdAndUsername(1, "testuser")).thenReturn(Optional.of(existingApp));
         when(appRepository.save(any(App.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         App result = appService.updateApp(1, updatedApp);
@@ -119,7 +119,7 @@ class AppServiceTest {
         updatedApp.setBuildCommand("npm run build");
 
         when(userContext.getUsername()).thenReturn("testuser");
-        when(appRepository.findByIdAndUser_Username(2, "testuser")).thenReturn(Optional.of(existingApp));
+        when(appRepository.findAccessibleByIdAndUsername(2, "testuser")).thenReturn(Optional.of(existingApp));
         when(appRepository.save(any(App.class))).thenAnswer(i -> i.getArgument(0));
 
         App result = appService.updateApp(2, updatedApp);
@@ -140,7 +140,7 @@ class AppServiceTest {
         updatedApp.setPort(3000);
 
         when(userContext.getUsername()).thenReturn("testuser");
-        when(appRepository.findByIdAndUser_Username(3, "testuser")).thenReturn(Optional.of(existingApp));
+        when(appRepository.findAccessibleByIdAndUsername(3, "testuser")).thenReturn(Optional.of(existingApp));
         when(appRepository.save(any(App.class))).thenAnswer(i -> i.getArgument(0));
 
         App result = appService.updateApp(3, updatedApp);
@@ -152,7 +152,7 @@ class AppServiceTest {
     @Test
     void getEnvVars_WhenNotFound_ShouldThrowException() {
         when(userContext.getUsername()).thenReturn("testuser");
-        when(appRepository.findByIdAndUser_Username(1, "testuser")).thenReturn(Optional.empty());
+        when(appRepository.findAccessibleByIdAndUsername(1, "testuser")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> appService.getEnvVarsForApp(1))
             .isInstanceOf(ResourceNotFoundException.class);
@@ -166,7 +166,7 @@ class AppServiceTest {
         newVar.setName("NEW");
 
         when(userContext.getUsername()).thenReturn("testuser");
-        when(appRepository.findByIdAndUser_Username(1, "testuser")).thenReturn(Optional.of(app));
+        when(appRepository.findAccessibleByIdAndUsername(1, "testuser")).thenReturn(Optional.of(app));
 
         appService.addEnvVar(1, newVar);
 
@@ -184,7 +184,7 @@ class AppServiceTest {
         app.addEnvVar(envVar);
 
         when(userContext.getUsername()).thenReturn("testuser");
-        when(appRepository.findByIdAndUser_Username(1, "testuser")).thenReturn(Optional.of(app));
+        when(appRepository.findAccessibleByIdAndUsername(1, "testuser")).thenReturn(Optional.of(app));
 
         appService.deleteEnvVar(1, "KEY");
 

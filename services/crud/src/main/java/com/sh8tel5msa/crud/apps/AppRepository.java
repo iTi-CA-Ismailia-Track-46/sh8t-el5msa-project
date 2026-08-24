@@ -25,8 +25,12 @@ public interface AppRepository extends JpaRepository<App, Integer> {
 
     @EntityGraph(attributePaths = { "envVars", "organization" })
     @Query(
-        "SELECT DISTINCT a FROM App a LEFT JOIN a.organization o LEFT JOIN o.members m " +
-        "WHERE a.id = :appId AND (a.user.username = :username OR m.user.username = :username)"
+        "SELECT DISTINCT a FROM App a " +
+        "LEFT JOIN a.user u " +
+        "LEFT JOIN a.organization o " +
+        "LEFT JOIN o.members m " +
+        "LEFT JOIN m.user mu " +
+        "WHERE a.id = :appId AND ((a.organization IS NULL AND u.username = :username) OR (mu.username = :username))"
     )
     Optional<App> findAccessibleByIdAndUsername(
         @Param("appId") Integer appId,

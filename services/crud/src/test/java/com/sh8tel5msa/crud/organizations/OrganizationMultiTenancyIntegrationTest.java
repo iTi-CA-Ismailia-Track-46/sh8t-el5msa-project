@@ -2,6 +2,7 @@ package com.sh8tel5msa.crud.organizations;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -12,6 +13,7 @@ import com.sh8tel5msa.crud.apps.AppType;
 import com.sh8tel5msa.crud.apps.deployments.BuildStatus;
 import com.sh8tel5msa.crud.apps.deployments.Deployment;
 import com.sh8tel5msa.crud.apps.deployments.DeploymentRepository;
+import com.sh8tel5msa.crud.apps.dto.EnvVarDto;
 import com.sh8tel5msa.crud.common.momiji.MomijiService;
 import com.sh8tel5msa.crud.databases.DatabaseInstance;
 import com.sh8tel5msa.crud.databases.DatabaseRepository;
@@ -22,6 +24,7 @@ import com.sh8tel5msa.crud.users.User;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 class OrganizationMultiTenancyIntegrationTest extends BaseIntegrationTest {
@@ -34,6 +37,9 @@ class OrganizationMultiTenancyIntegrationTest extends BaseIntegrationTest {
 
     @Autowired
     private OrganizationMemberRepository organizationMemberRepository;
+
+    @Autowired
+    private OrganizationService organizationService;
 
     @Autowired
     private AppRepository appRepository;
@@ -133,6 +139,148 @@ class OrganizationMultiTenancyIntegrationTest extends BaseIntegrationTest {
         mockMvc
             .perform(get("/apps/" + app.getId()))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("Kicked user cannot access team app even if they originally created it (IDOR fix)")
+    void kickedMemberCannotAccessTeamAppEvenIfTheyCreatedIt() throws Exception {
+        Organization org = new Organization();
+        org.setName("Security Team");
+        org.setCreatedBy(testUser);
+
+        OrganizationMember adminMember = new OrganizationMember();
+        adminMember.setUser(testUser);
+        adminMember.setAdmin(true);
+        org.addMember(adminMember);
+
+        User author = new User();
+        author.setUsername("ex-author");
+        author = userRepository.save(author);
+
+        OrganizationMember authorMember = new OrganizationMember();
+        authorMember.setUser(author);
+        authorMember.setAdmin(false);
+        org.addMember(authorMember);
+
+        org = organizationRepository.save(org);
+
+        App app = new App();
+        app.setAppName("author-app");
+        app.setAppType(AppType.SERVER);
+        app.setUser(author); // Created by ex-author
+        app.setOrganization(org);
+        app = appRepository.save(app);
+
+        // Remove ex-author from team via service (admin action)
+        when(userContext.getUsername()).thenReturn(testUser.getUsername());
+        organizationService.removeMember(org.getId(), author.getId());
+
+        // Switch context to ex-author
+        when(userContext.getUsername()).thenReturn("ex-author");
+
+        mockMvc
+            .perform(get("/apps/" + app.getId()))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("Personal workspace only returns personal apps, not team apps")
+    void personalWorkspaceOnlyReturnsPersonalApps() throws Exception {
+        Organization org = new Organization();
+        org.setName("Org Team");
+        org.setCreatedBy(testUser);
+
+        OrganizationMember adminMember = new OrganizationMember();
+        adminMember.setUser(testUser);
+        adminMember.setAdmin(true);
+        org.addMember(adminMember);
+        org = organizationRepository.save(org);
+
+        // 1. Personal App (org is null)
+        App personalApp = new App();
+        personalApp.setAppName("my-personal-app");
+        personalApp.setAppType(AppType.SERVER);
+        personalApp.setUser(testUser);
+        personalApp.setOrganization(null);
+        appRepository.save(personalApp);
+
+        // 2. Team App (org is set)
+        App teamApp = new App();
+        teamApp.setAppName("team-app-xyz");
+        teamApp.setAppType(AppType.SERVER);
+        teamApp.setUser(testUser);
+        teamApp.setOrganization(org);
+        appRepository.save(teamApp);
+
+        when(userContext.getUsername()).thenReturn(testUser.getUsername());
+
+        // Personal workspace query (no organizationId)
+        mockMvc
+            .perform(get("/apps"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].appName").value("my-personal-app"));
+
+        // Team workspace query (with organizationId)
+        mockMvc
+            .perform(get("/apps?organizationId=" + org.getId()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].appName").value("team-app-xyz"));
+    }
+
+    @Test
+    @DisplayName("Team member can view and add environment variables on team app")
+    void teamMemberCanManageEnvVarsOnTeamApp() throws Exception {
+        Organization org = new Organization();
+        org.setName("DevOps Team");
+        org.setCreatedBy(testUser);
+
+        OrganizationMember adminMember = new OrganizationMember();
+        adminMember.setUser(testUser);
+        adminMember.setAdmin(true);
+        org.addMember(adminMember);
+
+        User teammate = new User();
+        teammate.setUsername("devops-lead");
+        teammate = userRepository.save(teammate);
+
+        OrganizationMember teamMember = new OrganizationMember();
+        teamMember.setUser(teammate);
+        teamMember.setAdmin(false);
+        org.addMember(teamMember);
+
+        org = organizationRepository.save(org);
+
+        App app = new App();
+        app.setAppName("devops-app");
+        app.setAppType(AppType.SERVER);
+        app.setUser(testUser);
+        app.setOrganization(org);
+        app = appRepository.save(app);
+
+        when(userContext.getUsername()).thenReturn("devops-lead");
+
+        // Teammate adds env var
+        EnvVarDto newVar = new EnvVarDto(
+            "DATABASE_URL",
+            "postgres://localhost:5432/db",
+            false
+        );
+        mockMvc
+            .perform(
+                put("/apps/" + app.getId() + "/env")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(newVar))
+            )
+            .andExpect(status().isOk());
+
+        // Teammate retrieves env vars
+        mockMvc
+            .perform(get("/apps/" + app.getId() + "/env"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].name").value("DATABASE_URL"))
+            .andExpect(jsonPath("$[0].value").value("postgres://localhost:5432/db"));
     }
 
     @Test

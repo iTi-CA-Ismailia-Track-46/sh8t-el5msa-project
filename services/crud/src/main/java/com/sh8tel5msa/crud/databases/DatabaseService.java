@@ -25,6 +25,7 @@ public class DatabaseService {
     private final MomijiService momijiService;
     private final UserContext userContext;
     private final com.sh8tel5msa.crud.organizations.OrganizationRepository organizationRepository;
+    private final com.sh8tel5msa.crud.organizations.OrganizationMemberRepository organizationMemberRepository;
 
     public DatabaseInstance createDatabase(
         DatabaseType dbType,
@@ -106,6 +107,22 @@ public class DatabaseService {
                 new ResourceNotFoundException(DatabaseInstance.class, id)
             );
 
+        if (db.getOrganization() != null) {
+            boolean isCreator =
+                db.getUser() != null &&
+                username.equals(db.getUser().getUsername());
+            boolean isAdmin =
+                organizationMemberRepository.existsByOrganization_IdAndUser_UsernameAndAdminTrue(
+                    db.getOrganization().getId(),
+                    username
+                );
+            if (!isCreator && !isAdmin) {
+                throw new org.springframework.security.authorization.AuthorizationDeniedException(
+                    "Only team admins or the database creator can delete team databases"
+                );
+            }
+        }
+
         var isUsed = appDatabaseRepository.existsByDbId(id);
 
         if (isUsed) {
@@ -141,7 +158,7 @@ public class DatabaseService {
                 );
             return databaseRepository.findAllByOrganization_Id(organizationId);
         }
-        return databaseRepository.findAllByUserUsername(
+        return databaseRepository.findAllByUserUsernameAndOrganizationIsNull(
             userContext.getUsername()
         );
     }
@@ -149,10 +166,7 @@ public class DatabaseService {
     public DatabaseInstance getDatabase(Integer id) {
         String username = userContext.getUsername();
         return databaseRepository
-            .findByIdAndUserUsername(id, username)
-            .or(() ->
-                databaseRepository.findAccessibleByIdAndUsername(id, username)
-            )
+            .findAccessibleByIdAndUsername(id, username)
             .orElseThrow(() ->
                 new ResourceNotFoundException(DatabaseInstance.class, id)
             );

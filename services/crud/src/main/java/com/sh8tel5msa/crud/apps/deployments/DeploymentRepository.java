@@ -19,7 +19,7 @@ public interface DeploymentRepository
 
     @Query(
         "SELECT d FROM Deployment d JOIN d.app a LEFT JOIN a.user u LEFT JOIN a.organization o LEFT JOIN o.members m LEFT JOIN m.user mu " +
-        "WHERE a.id = :appId AND (u.username = :username OR mu.username = :username) " +
+        "WHERE a.id = :appId AND ((a.organization IS NULL AND u.username = :username) OR (mu.username = :username)) " +
         "ORDER BY d.createdAt DESC"
     )
     List<Deployment> findAccessibleByAppIdAndUsername(
@@ -35,7 +35,7 @@ public interface DeploymentRepository
 
     @Query(
         "SELECT d FROM Deployment d JOIN d.app a LEFT JOIN a.user u LEFT JOIN a.organization o LEFT JOIN o.members m LEFT JOIN m.user mu " +
-        "WHERE d.id = :id AND a.id = :appId AND (u.username = :username OR mu.username = :username)"
+        "WHERE d.id = :id AND a.id = :appId AND ((a.organization IS NULL AND u.username = :username) OR (mu.username = :username))"
     )
     Optional<Deployment> findAccessibleByIdAndAppIdAndUsername(
         @Param("id") Integer id,
@@ -51,9 +51,9 @@ public interface DeploymentRepository
 
     @Query(
         value = "SELECT d FROM Deployment d JOIN d.app a LEFT JOIN a.user u LEFT JOIN a.organization o LEFT JOIN o.members m LEFT JOIN m.user mu " +
-        "WHERE a.id = :appId AND (u.username = :username OR mu.username = :username)",
+        "WHERE a.id = :appId AND ((a.organization IS NULL AND u.username = :username) OR (mu.username = :username))",
         countQuery = "SELECT count(d) FROM Deployment d JOIN d.app a LEFT JOIN a.user u LEFT JOIN a.organization o LEFT JOIN o.members m LEFT JOIN m.user mu " +
-        "WHERE a.id = :appId AND (u.username = :username OR mu.username = :username)"
+        "WHERE a.id = :appId AND ((a.organization IS NULL AND u.username = :username) OR (mu.username = :username))"
     )
     Page<Deployment> findAllAccessibleByAppIdAndUsername(
         @Param("appId") Integer appId,

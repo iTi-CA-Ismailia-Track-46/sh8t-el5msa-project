@@ -35,8 +35,7 @@
 		ArrowLeft,
 		Trash2,
 		CheckCircle2,
-		AlertTriangle,
-		User
+		AlertTriangle
 	} from 'lucide-svelte';
 
 	const teamId = $derived(parseInt(page.params.id ?? '0'));

@@ -38,10 +38,30 @@ public class AppLifecycleOrchestrator {
     private final DeploymentOrchestrator deploymentOrchestrator;
     private final AppDatabaseRepository appDatabaseRepository;
     private final DatabaseMapper databaseMapper;
+    private final com.sh8tel5msa.crud.common.auth.UserContext userContext;
+    private final com.sh8tel5msa.crud.organizations.OrganizationMemberRepository organizationMemberRepository;
 
     @Transactional
     public App deleteApplication(Integer appId) {
         App app = appService.getApp(appId);
+
+        if (app.getOrganization() != null) {
+            String username = userContext.getUsername();
+            boolean isCreator =
+                app.getUser() != null &&
+                username.equals(app.getUser().getUsername());
+            boolean isAdmin =
+                organizationMemberRepository.existsByOrganization_IdAndUser_UsernameAndAdminTrue(
+                    app.getOrganization().getId(),
+                    username
+                );
+            if (!isCreator && !isAdmin) {
+                throw new org.springframework.security.authorization.AuthorizationDeniedException(
+                    "Only team admins or the app creator can delete team applications"
+                );
+            }
+        }
+
         log.atInfo()
             .setMessage("Deleting application resources")
             .addKeyValue("action", "delete_app_resources")

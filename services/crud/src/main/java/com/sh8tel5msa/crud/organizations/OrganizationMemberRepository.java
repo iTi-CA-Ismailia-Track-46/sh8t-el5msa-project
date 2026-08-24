@@ -30,6 +30,11 @@ public interface OrganizationMemberRepository
         Integer userId
     );
 
+    boolean existsByOrganization_IdAndUser_UsernameAndAdminTrue(
+        Integer organizationId,
+        String username
+    );
+
     void deleteByOrganization_IdAndUser_Id(
         Integer organizationId,
         Integer userId

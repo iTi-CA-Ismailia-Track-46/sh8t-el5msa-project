@@ -2,12 +2,16 @@ package com.sh8tel5msa.crud.organizations;
 
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface OrganizationRepository
     extends JpaRepository<Organization, Integer> {
+    @EntityGraph(
+        attributePaths = { "members", "members.user", "apps", "databases" }
+    )
     @Query(
         "SELECT DISTINCT om.organization FROM OrganizationMember om " +
         "WHERE om.user.id = :userId " +
@@ -15,6 +19,9 @@ public interface OrganizationRepository
     )
     List<Organization> findAllByUserId(@Param("userId") Integer userId);
 
+    @EntityGraph(
+        attributePaths = { "members", "members.user", "apps", "databases" }
+    )
     @Query(
         "SELECT om.organization FROM OrganizationMember om " +
         "WHERE om.organization.id = :orgId AND om.user.id = :userId"

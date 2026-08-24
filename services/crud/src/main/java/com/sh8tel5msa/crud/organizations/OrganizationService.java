@@ -137,15 +137,14 @@ public class OrganizationService {
                 new ResourceNotFoundException(Organization.class, orgId)
             );
 
-        if (org.getCreatedBy().getId().equals(targetUserId) && isSelf) {
-            long adminCount = org
-                .getMembers()
-                .stream()
-                .filter(OrganizationMember::isAdmin)
-                .count();
-            if (adminCount <= 1) {
+        if (org.getCreatedBy().getId().equals(targetUserId)) {
+            if (isSelf) {
                 throw new IllegalStateException(
-                    "Organization creator cannot leave without transferring ownership or deleting the team"
+                    "Organization creator cannot leave the team; delete the team instead"
+                );
+            } else {
+                throw new IllegalStateException(
+                    "Organization creator cannot be removed from the team"
                 );
             }
         }

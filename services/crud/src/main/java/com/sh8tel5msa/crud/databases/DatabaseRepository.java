@@ -19,8 +19,12 @@ public interface DatabaseRepository
 
     @EntityGraph(attributePaths = { "organization" })
     @Query(
-        "SELECT DISTINCT d FROM DatabaseInstance d LEFT JOIN d.organization o LEFT JOIN o.members m " +
-        "WHERE d.id = :id AND (d.user.username = :username OR m.user.username = :username)"
+        "SELECT DISTINCT d FROM DatabaseInstance d " +
+        "LEFT JOIN d.user u " +
+        "LEFT JOIN d.organization o " +
+        "LEFT JOIN o.members m " +
+        "LEFT JOIN m.user mu " +
+        "WHERE d.id = :id AND ((d.organization IS NULL AND u.username = :username) OR (mu.username = :username))"
     )
     Optional<DatabaseInstance> findAccessibleByIdAndUsername(
         @Param("id") Integer id,
@@ -29,6 +33,11 @@ public interface DatabaseRepository
 
     @EntityGraph(attributePaths = { "organization" })
     List<DatabaseInstance> findAllByUserUsername(String username);
+
+    @EntityGraph(attributePaths = { "organization" })
+    List<DatabaseInstance> findAllByUserUsernameAndOrganizationIsNull(
+        String username
+    );
 
     @EntityGraph(attributePaths = { "organization" })
     List<DatabaseInstance> findAllByOrganization_Id(Integer organizationId);

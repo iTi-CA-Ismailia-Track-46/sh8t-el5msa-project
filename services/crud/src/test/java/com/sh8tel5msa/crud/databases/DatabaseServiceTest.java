@@ -119,7 +119,7 @@ class DatabaseServiceTest {
         db.setDbType(DatabaseType.POSTGRES);
         when(userContext.getUsername()).thenReturn("testuser");
         when(
-            databaseRepository.findByIdAndUserUsername(1, "testuser")
+            databaseRepository.findAccessibleByIdAndUsername(1, "testuser")
         ).thenReturn(Optional.of(db));
         when(appDatabaseRepository.existsByDbId(1)).thenReturn(false);
 
@@ -138,7 +138,7 @@ class DatabaseServiceTest {
     void getDatabase_WhenNotFound_ShouldThrowException() {
         when(userContext.getUsername()).thenReturn("testuser");
         when(
-            databaseRepository.findByIdAndUserUsername(1, "testuser")
+            databaseRepository.findAccessibleByIdAndUsername(1, "testuser")
         ).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> databaseService.getDatabase(1)).isInstanceOf(
