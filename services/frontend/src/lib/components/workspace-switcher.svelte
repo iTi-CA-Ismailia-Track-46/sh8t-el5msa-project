@@ -120,8 +120,7 @@
 
 			{#if !workspace.isPersonal && workspace.activeOrgId}
 				<DropdownMenu.Item
-					onSelect={() =>
-						goto(resolve('/teams/[id]', { id: String(workspace.activeOrgId) }))}
+					onSelect={() => goto(resolve('/teams/[id]', { id: String(workspace.activeOrgId) }))}
 					class="cursor-pointer gap-2 py-2"
 				>
 					<Settings class="h-4 w-4 text-muted-foreground" />

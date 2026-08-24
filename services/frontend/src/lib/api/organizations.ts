@@ -80,10 +80,7 @@ export const addOrganizationMember = async (
 	return res.json();
 };
 
-export const removeOrganizationMember = async (
-	orgId: number,
-	userId: number
-): Promise<void> => {
+export const removeOrganizationMember = async (orgId: number, userId: number): Promise<void> => {
 	const res = await fetch(`/api/organizations/${orgId}/members/${userId}`, {
 		method: 'DELETE'
 	});

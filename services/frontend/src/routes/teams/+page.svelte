@@ -2,9 +2,19 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { workspace } from '$lib/stores/workspace.svelte';
-	import { createOrganization, getOrganizations, type OrganizationListItem } from '$lib/api/organizations';
+	import {
+		createOrganization,
+		getOrganizations,
+		type OrganizationListItem
+	} from '$lib/api/organizations';
 	import { Button } from '$lib/components/ui/button';
-	import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '$lib/components/ui/card';
+	import {
+		Card,
+		CardContent,
+		CardDescription,
+		CardHeader,
+		CardTitle
+	} from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Input } from '$lib/components/ui/input';
@@ -89,12 +99,16 @@
 		<CardHeader class="pb-3">
 			<div class="flex items-center justify-between">
 				<div class="flex items-center gap-3">
-					<div class="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-800 text-zinc-300">
+					<div
+						class="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-800 text-zinc-300"
+					>
 						<User class="h-4 w-4" />
 					</div>
 					<div>
 						<CardTitle class="text-base font-semibold">Personal Workspace</CardTitle>
-						<CardDescription class="text-xs">Your private applications and databases</CardDescription>
+						<CardDescription class="text-xs"
+							>Your private applications and databases</CardDescription
+						>
 					</div>
 				</div>
 				{#if workspace.isPersonal}
@@ -130,12 +144,15 @@
 			</div>
 		{:else if teams.length === 0}
 			<Card class="border-dashed border-border/80 p-8 text-center">
-				<div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted/50 text-muted-foreground">
+				<div
+					class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted/50 text-muted-foreground"
+				>
 					<Users class="h-6 w-6" />
 				</div>
 				<h3 class="mt-3 text-base font-semibold text-foreground">No Teams Yet</h3>
 				<p class="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
-					You aren't part of any teams yet. Create a team to start collaborating with other developers.
+					You aren't part of any teams yet. Create a team to start collaborating with other
+					developers.
 				</p>
 				<Button
 					class="mt-4 gap-2"
@@ -154,7 +171,9 @@
 						<CardHeader class="pb-3">
 							<div class="flex items-start justify-between gap-3">
 								<div class="flex items-center gap-3">
-									<div class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+									<div
+										class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"
+									>
 										<Users class="h-4 w-4" />
 									</div>
 									<div>
@@ -165,12 +184,18 @@
 									</div>
 								</div>
 								{#if team.isAdmin}
-									<Badge variant="outline" class="gap-1 border-primary/40 bg-primary/5 text-primary text-[10px]">
+									<Badge
+										variant="outline"
+										class="gap-1 border-primary/40 bg-primary/5 text-[10px] text-primary"
+									>
 										<ShieldCheck class="h-3 w-3" />
 										Admin
 									</Badge>
 								{:else}
-									<Badge variant="outline" class="gap-1 border-zinc-700 bg-zinc-800/40 text-zinc-300 text-[10px]">
+									<Badge
+										variant="outline"
+										class="gap-1 border-zinc-700 bg-zinc-800/40 text-[10px] text-zinc-300"
+									>
 										<UserCheck class="h-3 w-3" />
 										Member
 									</Badge>
@@ -180,14 +205,20 @@
 						<CardContent class="pt-0">
 							<div class="flex items-center justify-between text-xs text-muted-foreground">
 								<div class="flex gap-4">
-									<span><strong>{team.memberCount}</strong> {team.memberCount === 1 ? 'member' : 'members'}</span>
+									<span
+										><strong>{team.memberCount}</strong>
+										{team.memberCount === 1 ? 'member' : 'members'}</span
+									>
 									<span><strong>{team.appCount}</strong> apps</span>
 									<span><strong>{team.databaseCount}</strong> databases</span>
 								</div>
 							</div>
 							<div class="mt-4 flex items-center justify-between border-t border-border/40 pt-3">
 								{#if workspace.activeOrgId === team.id}
-									<Badge variant="secondary" class="border-primary/30 bg-primary/10 text-primary text-[11px]">
+									<Badge
+										variant="secondary"
+										class="border-primary/30 bg-primary/10 text-[11px] text-primary"
+									>
 										Active
 									</Badge>
 								{:else}
@@ -195,7 +226,12 @@
 										Switch Workspace
 									</Button>
 								{/if}
-								<Button href={resolve('/teams/[id]', { id: String(team.id) })} variant="outline" size="sm" class="gap-1">
+								<Button
+									href={resolve('/teams/[id]', { id: String(team.id) })}
+									variant="outline"
+									size="sm"
+									class="gap-1"
+								>
 									Manage Team
 									<ArrowRight class="h-3 w-3" />
 								</Button>

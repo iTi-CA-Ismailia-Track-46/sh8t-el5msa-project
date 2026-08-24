@@ -161,7 +161,7 @@
 	<div class="flex items-center justify-between">
 		<a
 			href={resolve('/teams')}
-			class="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+			class="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
 		>
 			<ArrowLeft class="h-4 w-4" />
 			<span>Back to Teams</span>
@@ -185,7 +185,7 @@
 				<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 					<div class="flex items-center gap-4">
 						<div
-							class="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20"
+							class="flex h-14 w-14 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary"
 						>
 							<Users class="h-7 w-7" />
 						</div>
@@ -195,7 +195,7 @@
 								{#if org.isAdmin}
 									<Badge
 										variant="outline"
-										class="gap-1 border-primary/40 bg-primary/5 text-primary text-xs"
+										class="gap-1 border-primary/40 bg-primary/5 text-xs text-primary"
 									>
 										<ShieldCheck class="h-3.5 w-3.5" />
 										Admin
@@ -203,7 +203,7 @@
 								{:else}
 									<Badge
 										variant="outline"
-										class="gap-1 border-zinc-700 bg-zinc-800/40 text-zinc-300 text-xs"
+										class="gap-1 border-zinc-700 bg-zinc-800/40 text-xs text-zinc-300"
 									>
 										<UserCheck class="h-3.5 w-3.5" />
 										Member
@@ -222,7 +222,7 @@
 						{#if workspace.activeOrgId === org.id}
 							<Badge
 								variant="secondary"
-								class="gap-1.5 border-primary/30 bg-primary/10 px-3 py-1.5 text-primary text-xs font-semibold"
+								class="gap-1.5 border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"
 							>
 								<CheckCircle2 class="h-3.5 w-3.5" />
 								Active Workspace
@@ -240,12 +240,14 @@
 		<!-- 2-Column Responsive Layout -->
 		<div class="grid gap-6 lg:grid-cols-3">
 			<!-- Left / Main Column: Team Members -->
-			<div class="lg:col-span-2 space-y-6">
+			<div class="space-y-6 lg:col-span-2">
 				<Card class="border-border/60 bg-card/60">
 					<CardHeader class="p-6">
 						<div class="flex items-center justify-between">
 							<div>
-								<CardTitle class="text-lg font-semibold">Team Members ({org.members.length})</CardTitle>
+								<CardTitle class="text-lg font-semibold"
+									>Team Members ({org.members.length})</CardTitle
+								>
 								<CardDescription class="text-xs">
 									Collaborators with shared access to applications and databases.
 								</CardDescription>
@@ -265,9 +267,13 @@
 						</div>
 					</CardHeader>
 					<CardContent class="p-6 pt-0">
-						<div class="divide-y divide-border/40 rounded-lg border border-border/40 bg-background/50">
+						<div
+							class="divide-y divide-border/40 rounded-lg border border-border/40 bg-background/50"
+						>
 							{#each org.members as member (member.id)}
-								<div class="flex items-center justify-between p-4 transition-colors hover:bg-muted/30">
+								<div
+									class="flex items-center justify-between p-4 transition-colors hover:bg-muted/30"
+								>
 									<div class="flex items-center gap-3.5">
 										{#if member.githubAvatarUrl}
 											<img
@@ -277,7 +283,7 @@
 											/>
 										{:else}
 											<div
-												class="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-800 text-xs font-bold text-zinc-200 border border-border/60"
+												class="flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-zinc-800 text-xs font-bold text-zinc-200"
 											>
 												{member.username.slice(0, 2).toUpperCase()}
 											</div>
@@ -286,7 +292,8 @@
 											<div class="flex items-center gap-2">
 												<span class="text-sm font-semibold text-foreground">{member.username}</span>
 												{#if member.githubUsername}
-													<span class="text-xs text-muted-foreground">@{member.githubUsername}</span>
+													<span class="text-xs text-muted-foreground">@{member.githubUsername}</span
+													>
 												{/if}
 											</div>
 											<p class="text-[11px] text-muted-foreground">
@@ -299,14 +306,14 @@
 										{#if member.admin}
 											<Badge
 												variant="outline"
-												class="border-primary/40 bg-primary/5 text-primary text-[11px]"
+												class="border-primary/40 bg-primary/5 text-[11px] text-primary"
 											>
 												Admin
 											</Badge>
 										{:else}
 											<Badge
 												variant="outline"
-												class="border-zinc-700 bg-zinc-800/40 text-zinc-300 text-[11px]"
+												class="border-zinc-700 bg-zinc-800/40 text-[11px] text-zinc-300"
 											>
 												Member
 											</Badge>
@@ -316,7 +323,7 @@
 											<Button
 												variant="outline"
 												size="sm"
-												class="h-7 px-2 text-[11px] gap-1"
+												class="h-7 gap-1 px-2 text-[11px]"
 												onclick={() => handleToggleAdmin(member)}
 											>
 												{#if member.admin}
@@ -329,7 +336,7 @@
 											<Button
 												variant="ghost"
 												size="icon"
-												class="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+												class="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
 												onclick={() => {
 													memberToRemove = member;
 												}}
@@ -352,12 +359,12 @@
 					<CardHeader class="p-5 pb-3">
 						<CardTitle class="text-sm font-semibold">Workspace Info</CardTitle>
 					</CardHeader>
-					<CardContent class="p-5 pt-0 text-xs space-y-3 text-muted-foreground">
-						<div class="flex justify-between py-1 border-b border-border/30">
+					<CardContent class="space-y-3 p-5 pt-0 text-xs text-muted-foreground">
+						<div class="flex justify-between border-b border-border/30 py-1">
 							<span>Created By</span>
 							<strong class="text-foreground">{org.createdByUsername}</strong>
 						</div>
-						<div class="flex justify-between py-1 border-b border-border/30">
+						<div class="flex justify-between border-b border-border/30 py-1">
 							<span>Total Members</span>
 							<strong class="text-foreground">{org.members.length}</strong>
 						</div>
@@ -377,7 +384,7 @@
 								<CardTitle class="text-sm font-semibold">Danger Zone</CardTitle>
 							</div>
 						</CardHeader>
-						<CardContent class="p-5 pt-0 space-y-3">
+						<CardContent class="space-y-3 p-5 pt-0">
 							<p class="text-xs text-muted-foreground">
 								Deleting the team will revoke access for all members.
 							</p>
